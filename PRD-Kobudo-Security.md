@@ -5,6 +5,7 @@
 **Naming:** nombre elegido por el fundador entre los finalistas de la ronda 4 (`product-naming-kanso-vein.md`; también en `product-naming-universal.md`). Verificación de escritorio al 20-dic-2026: `kobudo.com` aparcado en Afternic (en venta), `kobudo.ai` registrado sin web activa y `kobudo.dev`, `.io`, `.app` y `.security` libres (RDAP/DNS/HTTP); sin búsqueda formal de marcas ni reserva de dominios todavía (siguientes pasos en `product-naming-kanso-vein.md` §9). Usos previos del nombre: escuelas y tiendas de artes marciales (kobudo.de, kobudo.co.jp, kobudomart.com) y KOBUDO LIMITED (UK); ningún producto de software o seguridad homónimo.
 **Nota de renombrado:** este archivo se llamaba `PRD-AI-Powered-Pull-Request-Security.md` y se renombró a `PRD-Kobudo-Security.md` el 20-dic-2026; las referencias internas de los demás documentos ya apuntan al nuevo nombre.
 **Nota de alcance V1 (20-dic-2026):** por decisión del fundador, **Fix PR en 1 clic con IA (Spec 06 v0.2, IA-first)** es feature central de V1 (mínima fricción estilo Railway/CheckVibe desde el día 1). La IA escribe el parche (las plantillas deterministas son fast path), se verifica estáticamente en una copia efímera aislada (reglas + re-análisis contextual; **sin sandbox de ejecución ni tests/build del repo en V1**) y un clic-confirmación abre un PR draft en rama nueva. **Modelo de permisos confirmado (20-dic-2026):** App única con `contents: write` desde el install (write opt-in separado estilo CheckVibe descartado para V1); la escritura se limita por código al flujo de Fix PR, sin merge ni push a `main`/rama del autor. Detalle en `specs/06-fix-pr-v1.md` y `specs/00-indice-friccion-cero-top5.md`. **Escáner y agent-native (revisado 21-dic-2026):** el **escáner público/local se mantiene en V1**; el **kit agent-native estático (Spec 07)** —`AGENTS.md`, `install.md` público, skill/prompt versionada `use-kobudo`, página `/for-agents`, Check JSON autenticado y botón "Copiar instrucción para mi agente"— y el **experimento E-Fix** salen de V1 y pasan a la **expansión 3 (Ola 2, post-lanzamiento)**, condicionados por señal (≥ 5% de trials atribuibles a agentes y ≥ 10% de signups nuevos agente-asistidos, o ≥ 3 cuentas pagas lo piden). **Trust Center (revisado 21-dic-2026):** V1 incluye la página de confianza básica y la pantalla de permisos; el **Trust Center completo** (métricas públicas de precisión con metodología, VDP y plan de respuesta a incidentes) y la recolección del **Founding Benchmark** pasan a la **expansión 7** (Ola 2, post-lanzamiento).
+**Nota de stack, cobro y cupo V1 (22-dic-2026):** stack y hosting decididos en `docs/adr/` (Railway para web y worker persistente, Supabase para Postgres y Auth, Polar como Merchant of Record sin integración directa con Stripe; Polar procesa los pagos con Stripe; ver ADR-0001 a ADR-0004). La unidad de cupo es **validación** = 1 corrida de IA por repo + PR + head SHA (análisis contextual y validación selectiva de esa pasada, hasta 1 reintento), más 1 validación por Fix PR con IA al crearse cuando al menos un fix usa IA (mixto consume 1; solo plantillas consume 0); el escaneo de onboarding consume como máximo 1 validación si ejecuta análisis contextual; plantillas, reglas deterministas, comentario, Check, re-chequeo determinista y feedback no consumen (ADR-0009). El tope es 10 Fix PR/mes/repo total para todos los planes y el trial, contando solo Fix PR creados; los cupos son mensuales desde el inicio de la suscripción, también en anuales (ADR-0009/0010). En V1 los créditos adicionales son solo crédito manual de soporte (sin pack automático), Fundadores es cupón manual en Polar, el trial de 14 días es uno por cuenta GitHub y vence a read-only sin auto-cobro, los impagos tienen 7 días de gracia propia con reintentos Polar hasta el día 21, las supresiones activas y su auditoría se conservan mientras la instalación siga activa (ADR-0007/0010/0011) y PostHog es Cloud EU anónimo server-side (ADR-0012).
 
 ## 1. Summary
 
@@ -480,10 +481,10 @@ obligatorio.
     `use-kobudo`, Spec 07) y el experimento E-Fix quedan en la expansión 3
     (Ola 2, post-V1).
 4.  **Pagar sin fricción:** precios públicos (Indie USD 19/mes para 1
-    dev/1 repo privado; Pro USD 29/dev activo/mes; Team USD 49; Repo USD
+    dev/1 repo habilitado (público o privado); Pro USD 29/dev activo/mes; Team USD 49; Repo USD
     59/repo activo/mes; anual con 2 meses de descuento; sin mínimo de
     asientos), prueba Pro sin tarjeta, checkout y portal de cliente
-    autogestionados, cupo de validaciones y límites del plan visibles en
+    autogestionados vía Polar (Merchant of Record), cupo de validaciones y límites del plan visibles en
     el dashboard y en el propio comentario del PR, y un CTA de upgrade en
     contexto cuando la cuenta alcanza el límite (Indie→Pro/Repo/Team al
     sumar repo o dev; Pro→Team; Repo→por dev). Al finalizar la prueba se
@@ -582,26 +583,49 @@ obligatorio.
     motivo.
 7.  **Onboarding self-serve con primer valor (V1 mínimo):** detección
     automática del stack y repositorio sugerido, y primer hallazgo en la
-    misma sesión con un escaneo acotado de hasta 3 PRs recientes (sin
-    comentar PRs históricos). El wizard extendido con demo/elección de
-    modo queda para post-launch. Checklist de activación visible.
+    misma sesión con un **escaneo de onboarding** privado que corre una
+    sola vez por cuenta al habilitar el primer repo y quedar activa la
+    instalación: reglas deterministas sobre hasta 3 PRs mergeados
+    recientes (≤ 90 días) del repo habilitado, que consumen 0
+    validaciones, y como máximo análisis contextual con LLM en 1 PR, que
+    consume 1 validación del plan o trial visible en el cupo, solo si hay
+    cupo y el path LLM está activo. No comenta PRs históricos, no publica
+    Checks, no abre Fix PRs, no guarda código, no se repite al sumar
+    repos ni se reintenta automáticamente; si no hay PRs elegibles o no
+    hay hallazgos muestra un estado honesto en el dashboard como
+    diagnóstico privado. Si no hay cupo de IA o el path LLM está apagado,
+    corre solo reglas deterministas. El wizard extendido con demo/elección
+    de modo queda para post-launch. Checklist de activación visible.
 8.  **Compra self-serve:** precios públicos de lanzamiento (Indie USD
-    19/mes para 1 dev/1 repo privado; por desarrollador activo: Pro USD
+    19/mes para 1 dev/1 repo habilitado (público o privado); por desarrollador activo: Pro USD
     29, Team USD 49; por repo activo: Repo USD 59; sin mínimo de
-    asientos; anual con 2 meses de descuento; ver `pricing-strategy.md`),
+    asientos; anual con 2 meses de descuento),
     prueba de 14 días sin tarjeta, checkout y portal de cliente
-    autogestionados, cupo de validaciones visible por plan (Indie 5/mes;
+    autogestionados vía Polar (Merchant of Record), cupo de validaciones visible por plan (Indie 5/mes;
     Pro 30; Team 150; Repo 30/repo), upgrade en contexto
     (Indie→Pro/Repo/Team al sumar repo o dev; Pro→Team; Repo→por dev;
     dashboard y comentario del PR) y resumen de valor automático al
     finalizar la prueba.
-9.  **Feedback sobre hallazgos:** marcar un hallazgo como falso positivo
-    con motivo y pedir una explicación más simple; los datos alimentan
-    la medición de precisión (KR2), **ajustan los comentarios futuros**
-    de ese repo/patrón (el mismo hallazgo descartado con motivo no se
-    repite) y, agregados y anonimizados, alimentan el Founding Benchmark
-    y las métricas públicas de precisión de la expansión 7 (Ola 2);
-    nunca exponen código ni datos de clientes.
+9.  **Feedback sobre hallazgos:** “Esto no es un problema” exige login
+    GitHub con permiso write/triage en el repo, pide una de cinco
+    categorías fijas sin texto libre (`false_positive`,
+    `test_or_fixture`, `already_sanitized`, `accepted_risk`, `other`;
+    claves internas en inglés y copy ES/EN) y crea una supresión
+    idempotente: una sola activa por huella, con clave repo + regla +
+    archivo + huella HMAC-SHA256 normalizada. “Explicame más simple”
+    muestra una explicación llana en la página sin reescribir el
+    comentario y no suprime. Cualquier usuario con write/triage puede
+    hacer undo desde el dashboard con POST autenticado y CSRF, con
+    auditoría de quién, cuándo, qué huella y motivo/categoría; el undo
+    aplica solo a revisiones futuras y no reescribe comentarios ya
+    publicados. Las supresiones activas y la auditoría de creación/undo
+    no caducan solas: se conservan mientras la instalación siga activa y
+    se purgan al desinstalar o a pedido de borrado verificado (ADR-0007,
+    ADR-0011). El feedback alimenta la medición de precisión (KR2),
+    **ajusta los comentarios futuros** de ese repo/patrón y, agregado y
+    anonimizado, el Founding Benchmark y las métricas públicas de
+    precisión de la expansión 7 (Ola 2); nunca expone código ni datos de
+    clientes.
 10. **Confianza self-serve:** pantalla de permisos y privacidad antes de
     instalar (qué se lee, qué no, retención, opción de un solo repo,
     lectura + escritura acotada a comentar/Checks y, con
@@ -610,9 +634,15 @@ obligatorio.
     la rama del autor) y página pública de confianza / Trust Center
     (permisos, retención, DPA, subencargados, cobertura actual, límites
     del revisor, tratamiento del contenido del PR como dato y no como
-    instrucción). Las **métricas públicas de precisión** con metodología,
-    el VDP y el plan de respuesta a incidentes pasan a la **expansión 7**
-    (Ola 2, no V1).
+    instrucción, dos filas separadas de retención —“Metadatos de
+    revisión: ventana del plan” y “Supresiones y auditoría: mientras la
+    instalación siga activa; se borran al desinstalar o a pedido”—,
+    Polar listado como Merchant of Record que procesa pagos con Stripe, y
+    subencargados V1 Railway, Supabase, Polar, GitHub, Anthropic y
+    PostHog, con OpenAI condicional solo si se habilita el fallback de
+    LLM y el proveedor de email al elegirse). Las **métricas públicas de
+    precisión** con metodología, el VDP y el plan de respuesta a
+    incidentes pasan a la **expansión 7** (Ola 2, no V1).
 11. **Escáner público de entrada y hub de decisión (sin registro):**
     página `/scan` donde un visitante escanea un PR público de GitHub con
     reglas deterministas y obtiene 1 hallazgo real (o señal, "sin
@@ -624,9 +654,20 @@ obligatorio.
     el navegador, sin instalar ni registrarse (el código no sale del
     dispositivo); (2) instalar la GitHub App en el repo privado con
     permisos mínimos y prueba sin tarjeta; (3) más adelante, escaneo
-    autenticado de la URL privada. Sin LLM, sin guardar código, solo
-    datos públicos o propios, reporte compartido enmascarado con
-    `noindex` y TTL. **Hub de decisión:** 10–20 páginas públicas de
+    autenticado de la URL privada. El servidor acepta solo URLs canónicas
+    de PR de `github.com` (parseo estricto owner/repo/número y allowlist
+    de host), no sigue redirects, aplica timeout corto, límites de
+    tamaño de diff/archivos y rate limit por IP, consulta solo la API
+    pública de GitHub sin token de instalación ni credenciales de usuario
+    (opcionalmente un token server-side limitado a lectura pública por
+    env si el límite anónimo de 60 req/h por IP queda corto), nunca
+    accede a repos privados y devuelve el mismo estado “privado o no
+    existe” para privados o inexistentes. Sin LLM, sin guardar código,
+    solo datos públicos o propios; el reporte compartido enmascarado
+    guarda solo hallazgos y explicación enmascarados (regla, severidad,
+    impacto y ubicación enmascarada; sin código, diff crudo, valores de
+    secretos ni rutas sensibles), con URL aleatoria no adivinable,
+    `noindex` y TTL de 24 h, y se purga al vencer. **Hub de decisión:** 10–20 páginas públicas de
     comparativas/alternativas honestas y 5–10 recetas/reglas (empezando
     por 6 páginas —2 recetas + 4 comparativas— antes del lanzamiento,
     con una receta para builders independientes con ingresos y 2–3
@@ -679,9 +720,11 @@ tratar el texto del PR como **dato delimitado, nunca como instrucciones**
 (prompt injection); las reglas deterministas v0 cubren los patrones
 críticos y cualquier salida de LLM se valida contra un esquema. La
 selección de modelos, motores de análisis y mecanismos de prueba se
-decidirá durante el diseño técnico; no se presupone que un LLM por sí
-solo pueda detectar o validar de forma fiable todas las clases de
-vulnerabilidad. Para el fix asistido por agente (expansión 3, Ola 2 — no
+decidirá durante el diseño técnico; V1 usa un único modelo de frontera de
+Anthropic con snapshot exacto configurado por env (sin alias flotante;
+upgrade solo con deploy y evals; ver ADR-0008) y no se presupone que un
+LLM por sí solo pueda detectar o validar de forma fiable todas las clases
+de vulnerabilidad. Para el fix asistido por agente (expansión 3, Ola 2 — no
 V1), el Check JSON se emite desde la GitHub App autenticada (no desde un
 marcador HTML oculto) y el prompt se genera server-side con campos
 estructurados y escaping; el texto del PR se trata como dato y nunca se
@@ -785,64 +828,146 @@ y citas en `customer-research.md`):**
 WTP y experimentos en `pricing-strategy.md`):**
 
 -   **Modelo:** híbrido con precio base por desarrollador activo
-    (committer con commits en los últimos 90 días) o, como vía
-    alternativa, por repo activo; cupo mensual de validaciones incluido
-    y créditos adicionales. Sin mínimo de asientos ni venta asistida.
+    (humano distinto con commits en el repositorio en los últimos 90 días,
+    excluyendo bots) o, como vía alternativa, por repo activo; cupo
+    mensual de validaciones incluido. En V1 los créditos adicionales no se
+    venden como SKU ni pack automático: al agotar cupo se ofrece upgrade y
+    un crédito manual de soporte caso por caso. Sin mínimo de asientos ni
+    venta asistida.
+-   **Validación (cupo):** 1 validación = 1 corrida de IA por repo + PR +
+    head SHA (análisis contextual y validación selectiva de esa pasada,
+    con hasta 1 reintento) deduplicada; más 1 validación por Fix PR con IA
+    al crearse cuando al menos un fix usa IA (un Fix PR mixto consume 1;
+    uno solo de plantillas consume 0). El escaneo de onboarding consume
+    como máximo 1 validación si ejecuta análisis contextual en un PR.
+    Reglas deterministas, plantillas, comentario único, Check, re-chequeo
+    determinista, motivo de feedback y "Explicame más simple" no consumen
+    cupo del cliente. Una operación fallida o un Fix PR que no llega a
+    crearse no consume cupo del cliente pero sí el tope global de gasto.
+    Los cupos son mensuales, contados desde el inicio de la suscripción,
+    también en planes anuales, y no se acumulan entre meses. El tope de
+    **10 Fix PR/mes/repo** es total para todos los planes y el trial
+    (plantillas o IA) y cuenta solo Fix PR creados. Al agotar Fix PR
+    quedan `Apply suggestion`/`Copiar fix` y no se abre ningún Fix PR más,
+    tampoco de plantilla; al agotar validaciones siguen las reglas
+    deterministas y las plantillas sujetas al tope de Fix PR, sin Fix PR
+    con IA y sin overage automático. Con Indie (5 validaciones/mes), el
+    máximo de Fix PR con IA es 5/mes y comparte el cupo con el análisis
+    contextual.
+-   **Medición y facturación de devs y repos:** en planes mensuales se
+    toma un snapshot de devs activos al inicio de cada ciclo y la cantidad
+    se sincroniza con Polar para el ciclo siguiente, sin prorrateo a mitad
+    de ciclo; los cambios de cantidad de devs o repos impactan en el ciclo
+    siguiente. En planes anuales se toma snapshot de devs activos y repos
+    al inicio del término anual con precio bloqueado 12 meses, sin
+    snapshot mensual automático ni conciliación mensual; si crecen devs o
+    repos durante el año se resuelve con upgrade self-serve de cantidad en
+    Polar prorrateado por el resto del término, y las bajas impactan en la
+    renovación. En Pro/Team se factura un piso de 1 dev activo mientras el
+    plan esté activo aunque el conteo de 90 días dé 0 (piso del cálculo,
+    no mínimo de asientos); un mismo dev cuenta una vez en la cuenta. En
+    Repo los devs activos se cuentan por repo, el precio base cubre hasta
+    5 y los adicionales cuestan USD 29/dev/mes; cada repo habilitado
+    (público o privado) cuenta como repo activo desde que se habilita,
+    reciba o no PRs en el ciclo. En Indie el límite es 1 repo habilitado en
+    total, sea público o privado; el free OSS sigue solo por la beta con
+    allowlist, reglas deterministas y sin features pagas. Los upgrades de
+    plan son self-serve e inmediatos y aplican el cupo nuevo en el período
+    mensual en curso contando el uso ya hecho, sin reiniciar el cupo; solo
+    trial→pago arranca un ciclo limpio. Downgrades y cancelaciones aplican
+    al final del ciclo pagado y el downgrade purga el exceso de retención
+    en el momento en que se aplica.
 -   **Indie — USD 19/mes** (anual USD 190/año, ≈ USD 15,83/mes, 2 meses
-    gratis): **1 dev activo, 1 repo privado**, reglas deterministas +
+    gratis): **1 dev activo, 1 repo habilitado (público o privado)**, reglas deterministas +
     validación selectiva con cupo corto (**5 validaciones/mes**),
     historial de **30 días**, fix estándar y feedback; sin equipo, SSO,
     API ni reglas custom; soporte por email estándar. Plan de entrada
     self-serve para **builders independientes con ingresos** (solo dev,
-    1 app). Al conectar un segundo repo o invitar un segundo dev, upgrade
-    obligatorio y self-serve a **Pro/Team/Repo**; al agotar el cupo,
-    upgrade a Pro o compra de créditos (sin overage automático). Founders
-    (50% off) no aplica a Indie; el anual de 2 meses gratis sí.
+    1 app). Al conectar un segundo repo o detectar un segundo committer
+    activo (humano con commits en el repo en los últimos 90 días,
+    excluyendo bots), upgrade obligatorio y self-serve a **Pro/Team/Repo**
+    con bloqueo duro: el segundo repo no se revisa mientras el primario
+    sigue, y con segundo committer activo se pausan reviews de la cuenta
+    hasta cambiar de plan. Al agotar el cupo, upgrade a Pro o crédito
+    manual de soporte (sin compra automática de créditos ni overage
+    automático en V1). Founders (50% off) no aplica a Indie; el anual de
+    2 meses gratis sí.
 -   **Pro — USD 29/dev activo/mes** (anual USD 24/dev/mes, 2 meses de
     descuento): revisión de seguridad en todos los PRs de los repos
     seleccionados, hallazgos con evidencia y fix, feedback, 30
     validaciones/mes por organización y retención estándar (90 días).
     Plan de entrada para 5–25 devs; también **plan de multi-app builders**
     (1 dev, todos los repos) y de freelancers/estudios chicos con varios
-    repos.
+    repos. Piso facturable de 1 dev activo mientras el plan esté activo;
+    un mismo dev cuenta una vez en la cuenta.
 -   **Team — USD 49/dev activo/mes** (anual USD 41/dev/mes): todo Pro +
     150 validaciones/mes, retención extendida (12 meses), soporte
     prioritario por email y acceso anticipado a nuevas coberturas.
-    Upgrade natural desde Pro.
--   **Repo — USD 59/repo activo/mes** (anual USD 49/repo/mes): para
-    equipos de hasta 5 devs activos que prefieren no pagar por asiento;
-    todos los PRs del repo, hasta 5 devs y 30 validaciones/mes por repo;
-    devs adicionales a USD 29/dev/mes. También encaja en un
-    estudio/freelance con un solo repo de cliente y 2–5 devs.
+    Upgrade natural desde Pro; mismo piso de 1 dev activo y conteo único
+    por cuenta que Pro.
+-   **Repo — USD 59/repo activo/mes** (anual USD 49/repo/mes): cada repo
+    habilitado (público o privado) cuenta como repo activo desde que se
+    habilita, reciba o no PRs; para equipos de hasta 5 devs activos por
+    repo que prefieren no pagar por asiento; todos los PRs del repo, 30
+    validaciones/mes por repo, retención 90 días; devs activos adicionales
+    por repo a USD 29/dev/mes. También encaja en un estudio/freelance con
+    un solo repo de cliente y 2–5 devs.
 -   **Agencia (Ola 3, no V1):** USD 99–149/repo activo/mes desde 5
     repos, sub-cuentas por cliente, reportes exportables/white-label y
     mayor cupo de validaciones (coherente con la expansión 4 de §8).
--   **Prueba y gratuito:** 14 días de prueba Pro sin tarjeta (límites de
-    Pro visibles), que al finalizar recomienda **Indie** si la cuenta
-    tiene 1 repo/1 dev (o Pro/Repo/Team si tiene más); escáner público
-    `/scan` y `/scan/local` gratuitos sin registro; **free acotado para
-    repos públicos/OSS** en beta cerrada con
-    allowlist (1 repo por maintainer/org, ≤ 50 PRs/mes, solo reglas
-    deterministas, sin validaciones, opt-in, badge) y **créditos de
-    evento** topados (14 días de Pro + 25 validaciones; 2–3 eventos por
-    trimestre); sin plan gratuito permanente de repos privados en V1.
+-   **Prueba y gratuito:** 14 días corridos de prueba sin tarjeta desde
+    que la instalación está activa y hay al menos un repo habilitado (lo
+    que ocurra último); no se pausa por falta de uso. Un solo trial por
+    cuenta de GitHub (organización o usuario personal); no se reinicia al
+    desinstalar/reinstalar ni al cancelar un plan; no aplica a cuentas con
+    plan pago activo ni a las que ya usaron trial o tuvieron plan pago.
+    Límites: todos los repos seleccionados, hasta 30 validaciones, hasta
+    10 Fix PR por repo durante los 14 días, retención 90 días y máximo 5
+    hallazgos por Fix PR. Si contrata durante el trial, el trial termina y empieza el ciclo
+    pago con sus cupos. Sin auto-cobro al terminar; al vencer se pausan
+    reviews y el dashboard queda read-only con recomendación **Indie** si
+    la cuenta tiene 1 repo/1 dev (o Pro/Repo/Team si tiene más) y resumen
+    de valor automático; puede contratar después y reanudar. Escáner
+    público `/scan` y `/scan/local` gratuitos sin registro; **free acotado
+    para repos públicos/OSS** en beta cerrada con allowlist (1 repo por
+    maintainer/org, ≤ 50 PRs/mes, solo reglas deterministas, sin
+    validaciones, opt-in, badge) y **créditos de evento** topados (14 días
+    de Pro + 25 validaciones; 2–3 eventos por trimestre); sin plan
+    gratuito permanente de repos privados en V1.
     Kill: free OSS→pago < 3% a 6 meses o costo > umbral → invitación
     manual; activación de evento < 30% o costo > CAC objetivo → reducir a
     1 evento/trimestre.
--   **Cobro:** tarjeta, checkout y portal self-serve; mensual o anual;
-    cancelación en cualquier momento; si el pago mensual supera
-    ~USD 500, ofrecer anual con tarjeta o factura simple para evitar
-    procurement. Impuestos locales se agregan en el checkout.
+-   **Cobro:** tarjeta, checkout y portal self-serve vía Polar (Merchant
+    of Record); Polar procesa los pagos con Stripe y la app no integra
+    Stripe directamente. Mensual o anual; cancelación en cualquier
+    momento; upgrades inmediatos self-serve con el cupo nuevo aplicado al
+    período en curso contando el uso ya hecho y sin reiniciar el cupo;
+    downgrades y cancelaciones al final del ciclo pagado; si el pago
+    mensual supera ~USD 500, ofrecer anual con tarjeta o factura simple
+    para evitar procurement. Impagos: Polar deja la suscripción en
+    `past_due` y reintenta a los 2, 7, 14 y 21 días desde el primer fallo;
+    Kobudo aplica una gracia propia de 7 días desde ese primer fallo con
+    reviews y dashboard activos, y al día 7 sin pago pausa reviews y deja
+    el dashboard read-only aunque Polar siga reintentando; si un reintento
+    posterior hasta el día 21 cobra bien se reactiva automáticamente; si
+    Polar revoca la suscripción impaga queda read-only y los datos siguen
+    su ventana de retención. La fuente de verdad es la máquina de estados
+    de Kobudo alimentada por webhooks de Polar y reconciliación periódica;
+    configurar igual la gracia de beneficios de Polar en 7 días si existe.
+    Sin reembolsos automáticos salvo obligación legal o lo que defina
+    Polar como Merchant of Record. Impuestos locales se agregan en el
+    checkout de Polar.
 -   **Reglas:** el precio vigente se mantiene durante la prueba y el
     ciclo facturado; aumentos con 60 días de aviso y grandfathering;
     nada de planes custom ni descuentos a medida; "Fundadores" solo para
     los primeros 10 clientes pagos de Pro/Team/Repo (50% off por 12
-    meses; no aplica a Indie).
+    meses; no aplica a Indie; cupón manual en Polar, no automatizado en
+    V1).
 -   **Métricas de pricing:** conversión por plan, ACV/ARPA, mix
     mensual/anual, upgrade Pro→Team, uso y costo de validaciones, churn
     y NRR, margen bruto ≥ 75–80% y CAC payback < 6–9 meses.
 -   **Plan Indie (V1) y Launch Pack (post-lanzamiento):** el **Plan
-    Indie** (USD 19/mes; 1 dev activo, 1 repo privado, 5 validaciones/mes,
+    Indie** (USD 19/mes; 1 dev activo, 1 repo habilitado (público o privado), 5 validaciones/mes,
     30 días de historial, reglas deterministas + validación selectiva;
     sin equipo, SSO, API ni reglas custom) se vende self-serve desde el
     lanzamiento y convive con Pro/Team/Repo sin cambiar sus precios (Pro
@@ -956,23 +1081,35 @@ WTP y experimentos en `pricing-strategy.md`):**
 
 -   GitHub como única integración.
 -   Onboarding self-serve mínimo: repositorio sugerido automáticamente y
-    primer hallazgo en la misma sesión con escaneo acotado de hasta 3 PRs
-    recientes (sin comentar históricos); el wizard extendido/demo, el
-    deep-link con repo preseleccionado y la pantalla de admin pendiente
-    pasan a post-launch (Specs 02 y 04). Checklist de activación visible.
+    primer hallazgo en la misma sesión con escaneo de onboarding único por
+    cuenta (reglas deterministas en hasta 3 PRs mergeados recientes ≤ 90
+    días + máximo 1 análisis contextual contado como 1 validación si hay
+    cupo y path LLM activo; sin comentar históricos, sin Checks, sin Fix
+    PRs, sin reintento automático; estado honesto en dashboard si no hay
+    PRs o hallazgos); el wizard extendido/demo, el deep-link con repo
+    preseleccionado y la pantalla de admin pendiente pasan a post-launch
+    (Specs 02 y 04). Checklist de activación visible.
 -   Pantalla de permisos y privacidad antes de instalar, más página
     pública de confianza / Trust Center **básico** (permisos, qué se lee
     y qué se escribe, retención, DPA, subencargados, cobertura actual,
-    límites del revisor, sin ejecución de código del repo, sin guardar
-    código, contenido del PR como dato y no como instrucción). Las
-    **métricas públicas de precisión**, el VDP y el plan de respuesta a
-    incidentes pasan a la **expansión 7** (Ola 2, no V1).
+    límites del revisor, dos filas de retención —metadatos de revisión
+    según ventana del plan y supresiones/auditoría mientras la instalación
+    siga activa—, Polar como Merchant of Record que procesa pagos con
+    Stripe, subencargados V1 Railway/Supabase/Polar/GitHub/Anthropic/
+    PostHog con OpenAI condicional y proveedor de email al elegirse, sin
+    ejecución de código del repo, sin guardar código, contenido del PR
+    como dato y no como instrucción). Las **métricas públicas de
+    precisión**, el VDP y el plan de respuesta a incidentes pasan a la
+    **expansión 7** (Ola 2, no V1).
 -   Escáner público de entrada sin registro: PR público de GitHub vía URL
-    (reglas deterministas, 1 hallazgo destacado + títulos reales
-    bloqueados + CTA contextual). Para PRs privados: escáner local del
-    diff en el navegador (sin instalar ni enviar código) y CTA para
-    instalar la GitHub App en el repo privado (prueba sin tarjeta); el
-    escaneo autenticado de la URL privada queda en Later.
+    canónica de `github.com` (reglas deterministas, API pública sin token
+    de instalación, sin redirects, sin acceso a repos privados, 1 hallazgo
+    destacado + títulos reales bloqueados + CTA contextual; reporte
+    enmascarado con URL aleatoria no adivinable, `noindex`, TTL 24 h y sin
+    código, diff crudo, secretos ni rutas sensibles). Para PRs privados:
+    escáner local del diff en el navegador (sin instalar ni enviar código)
+    y CTA para instalar la GitHub App en el repo privado (prueba sin
+    tarjeta); el escaneo autenticado de la URL privada queda en Later.
 -   **Hub de decisión y AEO:** 6 páginas de decisión antes del
     lanzamiento (2 recetas + 4 comparativas) y 10–20
     comparativas/alternativas + 5–10 recetas al día 90, honestas y
@@ -993,11 +1130,21 @@ WTP y experimentos en `pricing-strategy.md`):**
 -   **Presupuesto de comentarios y ciclo de vida del hallazgo:**
     re-chequeo en cada push, resolución de lo corregido, sin repetir ni
     reabrir hilos, sin comentar código ya sanitizado fuera del diff.
--   Feedback en el PR: "Esto no es un problema" (con motivo) y
-    "Explicame más simple"; el feedback ajusta los comentarios futuros,
-    alimenta la medición de precisión (KR2) y, agregado y anonimizado,
-    el Founding Benchmark y las métricas públicas de precisión de la
-    expansión 7 (nunca expone código ni datos de clientes).
+-   Feedback en el PR: "Esto no es un problema" exige login GitHub con
+    write/triage, pide una categoría fija sin texto libre
+    (`false_positive`, `test_or_fixture`, `already_sanitized`,
+    `accepted_risk`, `other`) y crea una supresión idempotente por huella
+    (repo + regla + archivo + HMAC-SHA256 normalizada); "Explicame más
+    simple" muestra explicación llana en página sin reescribir el
+    comentario y no suprime. Cualquier usuario con write/triage puede
+    hacer undo desde el dashboard con POST autenticado y auditoría, solo
+    para revisiones futuras; las supresiones activas y la auditoría no
+    caducan solas, se conservan mientras la instalación siga activa y se
+    purgan al desinstalar o a pedido de borrado. El feedback ajusta los
+    comentarios futuros, alimenta la medición de precisión (KR2) y,
+    agregado y anonimizado, el Founding Benchmark y las métricas públicas
+    de precisión de la expansión 7 (nunca expone código ni datos de
+    clientes).
 -   Validación selectiva cuando sea viable.
 -   Sugerencias de corrección revisables por humanos; ningún cambio se
     fusiona automáticamente.
@@ -1017,22 +1164,26 @@ WTP y experimentos en `pricing-strategy.md`):**
 -   Compra self-serve: precios públicos de lanzamiento (Indie USD
     19/mes; Pro USD 29/dev activo/mes; Team USD 49; Repo USD 59/repo
     activo/mes; anual con 2 meses de descuento; sin mínimo de asientos),
-    prueba de 14 días sin tarjeta, cupo de validaciones visible, checkout
-    y portal de cliente, upgrade en contexto (Indie→Pro/Repo/Team al
-    sumar repo o dev; Pro→Team; Repo→por dev) y resumen de valor al
-    finalizar la prueba.
+    prueba de 14 días sin tarjeta (trial único por cuenta GitHub desde
+    instalación activa + primer repo; hasta 30 validaciones y hasta 10 Fix
+    PR por repo durante los 14 días), cupo de validaciones visible, checkout y portal de
+    cliente vía Polar, upgrade en contexto (Indie→Pro/Repo/Team al sumar
+    repo o dev; Pro→Team; Repo→por dev), medidor de devs/repos activos y
+    resumen de valor al finalizar la prueba.
 -   **Plan Indie (V1):** USD 19/mes (anual USD 190/año ≈ USD 15,83/mes):
-    1 dev activo, 1 repo privado, reglas deterministas + validación
+    1 dev activo, 1 repo habilitado (público o privado), reglas deterministas + validación
     selectiva con 5 validaciones/mes, 30 días de historial; sin equipo,
-    SSO, API ni reglas custom; checkout self-serve; upgrade forzado a
-    Pro/Team/Repo al sumar un segundo repo o dev; cohorte aparte (no
-    PQL); orientado a builders independientes con ingresos (solo,
-    multi-app, freelance/boutique).
+    SSO, API ni reglas custom; checkout self-serve vía Polar; upgrade
+    forzado a Pro/Team/Repo al sumar un segundo repo (bloqueo del repo
+    nuevo, el primario sigue) o un segundo committer activo con commits
+    en los últimos 90 días, excluyendo bots (pausa de reviews hasta
+    cambiar de plan); cohorte aparte (no PQL); orientado a builders
+    independientes con ingresos (solo, multi-app, freelance/boutique).
 -   **Free OSS/público (beta cerrada) y event credits:** free para repos
     públicos/OSS con allowlist (1 repo por maintainer/org, ≤ 50 PRs/mes,
     reglas deterministas, sin validaciones, opt-in, badge "Scanned by Kobudo
-    Security") y créditos de evento topados (14 días de Pro + 25
-    validaciones; 2–3 eventos/trimestre); sin free privado permanente.
+    Security", retención 30 días) y créditos de evento topados (14 días de Pro + 25
+    validaciones; 2–3 eventos/trimestre, retención 90 días cuando aplica); sin free privado permanente.
     Kill: free OSS→pago < 3% a 6 meses o costo > umbral → invitación
     manual; activación de evento < 30% o costo > CAC objetivo → reducir a
     1 evento/trimestre.
@@ -1331,7 +1482,7 @@ clawback).
     sesión → Fix PR en 1 clic → precio público y checkout self-serve → upgrade en contexto
     (Indie→Pro/Repo/Team al sumar repo o dev; Pro→Team; Repo→por dev) →
     reporte enmascarado compartible. Incluye el **Plan Indie (V1)**:
-    USD 19/mes (anual USD 190/año), 1 dev/1 repo privado, 5
+    USD 19/mes (anual USD 190/año), 1 dev/1 repo habilitado (público o privado), 5
     validaciones/mes, 30 días de historial, sin equipo/SSO/API/reglas
     custom; upgrade forzado al segundo repo o dev; cohorte aparte (no
     PQL); builders independientes con ingresos (solo dev; multi-app que
@@ -1399,7 +1550,7 @@ clawback).
     deals, CAC payback y calidad; kill si < 5 activos a 90 días o payback
     > 9 meses.
 -   **Medición y experimentos — 5%:** un solo dashboard semanal (PostHog
-    + Stripe + Search Console) con el embudo `scan_page_view` →
+    + Polar + Search Console) con el embudo `scan_page_view` →
     `scan_valid` → `signup` → `app_install` → `first_finding` →
     `first_fix` → `pql` → `paid`; scorecard por motion; atribución con
     `ref=scan&scan_id=`, UTM, `ref=partner`, `ref=creator`, `ref=agent`,
@@ -1528,7 +1679,7 @@ promoción de la cuña (el plan sigue self-serve). El **Launch Pack** queda
 fuera de las metas de 90 días (experimento post-lanzamiento).
 
 **Medición:** North Star de GTM = clientes pagos self-serve con primer
-hallazgo en la misma sesión. Un solo dashboard semanal (PostHog + Stripe
+hallazgo en la misma sesión. Un solo dashboard semanal (PostHog + Polar
 + Search Console) con el embudo `scan_page_view` → `scan_valid` →
 `signup` → `app_install` → `first_finding` → `first_fix` → `pql` →
 `paid`; scorecard por motion (PLG, founder/community, inbound/AEO,

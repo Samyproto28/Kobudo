@@ -1,7 +1,7 @@
 # Workflow completo — Kobudo Security V1
 
 **Documento operativo único del sprint**
-**Versión:** 1.0 — 21-dic-2026
+**Versión:** 1.1 — 22-dic-2026 (decisiones del grill y stack actualizado)
 **Workspace:** raíz del repo. Si construís en WSL, copiá esta carpeta a `~/kobudo` antes del Paso 0 (ver §6).
 **Alcance:** toda la V1 definida en `PRD-Kobudo-Security.md`. Sin expansiones.
 **Meta agresiva:** V1 feature-complete en staging/privado el **15-ene-2027**.
@@ -20,11 +20,11 @@
 3. [Conceptos, roles y comandos](#3-conceptos-roles-y-comandos)
 4. [Reglas no negociables](#4-reglas-no-negociables)
 5. [Archivos y dónde queda guardado todo](#5-archivos-y-dónde-queda-guardado-todo)
-6. [Preparación única — hoy 21-dic-2026](#6-preparación-única--hoy-21-dic-2026)
+6. [Preparación única — hoy 22-dic-2026](#6-preparación-única--hoy-22-dic-2026)
 7. [El ciclo estándar de una slice](#7-el-ciclo-estándar-de-una-slice)
 8. [Las slices en detalle](#8-las-slices-en-detalle)
 9. [Calendario completo](#9-calendario-completo)
-10. [Decisiones que el grill debe cerrar y defaults](#10-decisiones-que-el-grill-debe-cerrar-y-defaults)
+10. [Decisiones cerradas en el grill (22-dic-2026) y defaults](#10-decisiones-cerradas-en-el-grill-22-dic-2026-y-defaults)
 11. [Gates y criterios de aceptación de la V1](#11-gates-y-criterios-de-aceptación-de-la-v1)
 12. [Rutina diaria, git y manejo de bloqueos](#12-rutina-diaria-git-y-manejo-de-bloqueos)
 13. [Prohibiciones y errores comunes](#13-prohibiciones-y-errores-comunes)
@@ -55,18 +55,18 @@
 
 La V1 es **completa** según `PRD-Kobudo-Security.md` §7 y §8. Incluye:
 
-- GitHub como única integración; App única con `contents: write`, `pull_requests: write`, `checks: write` y `metadata: read` según `06-fix-pr-v1.md`; escritura limitada por código a ramas `kobudo/fix/...` y solo tras confirmación humana.
+- GitHub como única integración; App única con `contents: write`, `pull_requests: write`, `checks: write` y `metadata: read` según `06-fix-pr-v1.md`; escritura limitada por código a ramas `kobudo/fix/...` y solo tras POST de confirmación humana. Login de usuarios con la autorización de usuario de la misma App (Supabase Auth); sesión mínima en Slice 2, onboarding completo en 5a.
 - Análisis automático de PRs con cobertura acotada a lenguajes y clases priorizados; reglas deterministas + análisis contextual; validación selectiva cuando sea viable.
 - Hallazgos explicables con evidencia y severidad orientativa, agrupados en **un solo comentario por PR**; tarjeta de fix; Fix PR en 1 clic con IA (plantillas deterministas como fast path); verificación estática en copia efímera aislada; PR draft; merge humano.
 - Presupuesto de comentarios y ciclo de vida: re-chequeo en cada push, resolución de lo corregido, sin repetir ni reabrir, sin comentar código ya sanitizado fuera del diff.
-- Feedback en el PR: “Esto no es un problema” con motivo y “Explicame más simple”; ajusta comentarios futuros del repo/patrón y alimenta medición de precisión sin exponer código.
-- Onboarding self-serve mínimo: pantalla de permisos antes de instalar, repo sugerido, escaneo acotado de hasta 3 PRs recientes sin comentar históricos, primer hallazgo en la misma sesión, checklist de activación visible.
-- Trust Center básico: permisos, qué se lee y qué se escribe, retención, DPA, subencargados, cobertura actual, límites del revisor, sin ejecución de código del repo, sin guardar código, contenido del PR como dato y no como instrucción.
-- Escáner público `/scan` y `/scan/local`, reporte enmascarado con `noindex` y TTL, estados honestos, CTA; escaneo autenticado de URL privada queda en Later.
-- Compra self-serve: Indie, Pro, Team y Repo; precios públicos; anual con 2 meses de descuento; sin mínimo de asientos; trial de 14 días sin tarjeta; Checkout y portal; cupos visibles; upgrades en contexto; resumen de valor al finalizar el trial.
+- Feedback en el PR con links firmados a páginas de Kobudo y POST autenticado (nunca por GET): “Esto no es un problema” exige login GitHub con permiso write/triage, pide una de cinco categorías fijas sin texto libre (`false_positive`, `test_or_fixture`, `already_sanitized`, `accepted_risk`, `other`) y crea una supresión idempotente (una activa por huella repo + regla + archivo + HMAC-SHA256 normalizada) con undo auditado desde el dashboard por write/triage solo para revisiones futuras; “Explicame más simple” se muestra en la página sin reescribir el comentario y no suprime; las supresiones activas y su auditoría se conservan mientras la instalación siga activa y se purgan al desinstalar o a pedido; ajusta comentarios futuros y alimenta precisión sin exponer código.
+- Onboarding self-serve mínimo: pantalla de permisos antes de instalar, repo sugerido, escaneo de onboarding privado una sola vez por cuenta al habilitar el primer repo con la instalación activa (reglas deterministas en hasta 3 PRs mergeados recientes ≤90 días, 0 validaciones, y máximo 1 análisis contextual en 1 PR que consume 1 validación si hay cupo y path LLM activo; sin comentar históricos, sin Checks, sin Fix PRs, sin repetir al sumar repos ni reintentar automáticamente; estado honesto en dashboard si no hay PRs o hallazgos), primer hallazgo en la misma sesión, checklist de activación visible.
+- Trust Center básico: permisos, qué se lee y qué se escribe, retención con dos filas separadas (“Metadatos de revisión: ventana del plan” y “Supresiones y auditoría: mientras la instalación siga activa; se borran al desinstalar o a pedido”), DPA, subencargados V1 (Railway, Supabase, Polar, GitHub, Anthropic y PostHog; OpenAI condicional solo si se habilita el fallback de LLM y proveedor de email al elegirse), Polar como Merchant of Record que procesa pagos con Stripe, cobertura actual, límites del revisor, sin ejecución de código del repo, sin guardar código, contenido del PR como dato y no como instrucción.
+- Escáner público `/scan` y `/scan/local`: `/scan` acepta solo URLs canónicas de PR de `github.com`, consulta solo la API pública sin token de instalación ni credenciales de usuario, sin redirects, con timeout, límites de diff/archivos y rate limit por IP, nunca accede a repos privados (privado o inexistente = mismo estado “privado o no existe”); sin LLM; reporte enmascarado con URL aleatoria no adivinable, `noindex`, TTL 24 h, sin código, diff crudo, valores de secretos ni rutas sensibles, purgado al vencer; estados honestos, CTA; escaneo autenticado de URL privada queda en Later.
+- Compra self-serve: Indie, Pro, Team y Repo; precios públicos; anual con 2 meses de descuento; sin mínimo de asientos; trial de 14 días corridos desde instalación activa + primer repo, único por cuenta GitHub y sin reset, con hasta 30 validaciones y hasta 10 Fix PR por repo durante los 14 días; checkout y portal vía Polar (Merchant of Record, pagos procesados con Stripe sin integración directa); cupos y medidor de devs/repos activos visibles; upgrades en contexto; resumen de valor al finalizar el trial; sin auto-cobro al vencer el trial (pausa reviews, dashboard read-only con recomendación y resumen de valor); impagos con gracia propia de 7 días y reintentos Polar hasta el día 21.
 - Free OSS/público en beta cerrada con allowlist y badge; event credits topados; sin free privado permanente.
 - Página de evidencia por cliente en formato concierge para 5 design partners (manual, no productizada).
-- 6 páginas de decisión antes del lanzamiento (2 recetas + 4 comparativas), `llms.txt` como higiene, listings (GitHub Marketplace gratuito, G2, Capterra, TrustRadius, AlternativeTo, SaaSHub), analítica del embudo y atribución.
+- 6 páginas de decisión antes del lanzamiento (2 recetas + 4 comparativas), `llms.txt` como higiene, listings (GitHub Marketplace gratuito, G2, Capterra, TrustRadius, AlternativeTo, SaaSHub), analítica del embudo y atribución con PostHog Cloud EU anónimo server-side, sin cookies, replay/autocapture, IP ni PII (ADR-0012).
 
 ### 2.2 Fuera de alcance (no hacer en este sprint)
 
@@ -76,14 +76,15 @@ La V1 es **completa** según `PRD-Kobudo-Security.md` §7 y §8. Incluye:
 - Trust Center completo con métricas públicas de precisión, VDP, plan de respuesta a incidentes; Founding Benchmark.
 - Launch Pack, Plan Agencia, facturación vía GitHub Marketplace (el listing gratuito sí es V1), multi-proveedor Git, sandbox de ejecución, tests/build del repo en Fix PR, auto-merge, escaneo autenticado de URL privada, wizard extendido con demo, deep-link con repo preseleccionado y pantalla completa de admin pendiente (Spec 04).
 - Cobertura amplia multi-lenguaje, pSEO masivo, paid ads, outbound, ABM, programas de partners/creadores.
+- Pack automático de compra de créditos en Polar; en V1 los créditos adicionales son solo crédito manual de soporte.
 - Cualquier feature que no esté en el PRD V1 o en este documento.
 
 ### 2.3 Fechas y gates
 
 | Fecha | Hito |
 |---|---|
-| **Hoy, lun 21-dic-2026** | Repo git, decisiones (grill), planning Slice 1, wizard de cuentas base |
-| **22–24 dic** | Slice 1 construida y verificada en staging |
+| **Hoy, mar 22-dic-2026** | Repo git, decisiones (grill), planning Slice 1, wizard de cuentas base |
+| **23–24 dic** | Slice 1 construida y verificada en staging |
 | **25–27 dic** | Slice 2 construida y verificada |
 | **28–31 dic** | Slice 3 construida y verificada (fast path + write path) |
 | **1–4 ene 2027** | Slice 4 construida y verificada (IA + verificación estática) |
@@ -100,7 +101,7 @@ La V1 es **completa** según `PRD-Kobudo-Security.md` §7 y §8. Incluye:
 
 No es una promesa; es un cálculo para que no te mientas a vos misma:
 
-- Disponible del 21-dic al 15-ene: 26 días × 9–10 h = **234–260 h** ≈ 29–32 jornadas de 8 h.
+- Disponible del 22-dic al 15-ene inclusive: 25 días calendario (24 días completos después de hoy) × 9–10 h = **225–250 h** ≈ 28–31 jornadas de 8 h.
 - Estimación de la V1 completa (ver detalle en el chat de planificación, resumido acá):
 
 | Bloque | Días-persona (8 h) |
@@ -168,7 +169,7 @@ No es una promesa; es un cálculo para que no te mientas a vos misma:
 | `/implement-spec` | Construye todos los tickets de una spec: rama de integración, subagentes en worktrees, TDD, `/code-review`. | Driver de Slices 1, 2, 5a, 5b, 6 y 7. |
 | `/poteto-mode` | Playbook Feature: traza, arquitecta, delega a subagentes, verifica y commitea. | Driver de Slices 3 y 4, **un ticket por chat**. |
 | `/interrogate` | Revisión adversarial del diff; solo sobreviven hallazgos probados con corrida real o test. | Antes de mergear/activar diff de Slice 3, Slice 4, Slice 5b y en hardening si hubo cambios de riesgo. |
-| `/wizard` | Script interactivo para pasos humanos: cuentas, claves, `.env`, secrets. | Hoy (cuentas base) y antes de Slice 5b (Stripe). |
+| `/wizard` | Script interactivo para pasos humanos: cuentas, claves, `.env`, secrets. | Hoy (cuentas base) y antes de Slice 5b (Polar). |
 | `/create-verification-skill` | Crea `.claude/skills/verify/` y su mapa de features inicial. | Una sola vez, después de construir Slice 1 y desplegar staging. |
 | `/maintain-verification-skill` | Actualiza la verify skill y su mapa cuando la app cambia. | Al cerrar cada slice desde la 2 en adelante. |
 | `verify` | Ejecuta el recorrido real y captura evidencia. | En el gate de cada slice. |
@@ -240,7 +241,7 @@ No es una promesa; es un cálculo para que no te mientas a vos misma:
 
 ---
 
-## 6. Preparación única — hoy 21-dic-2026
+## 6. Preparación única — hoy 22-dic-2026
 
 Orden exacto de hoy:
 
@@ -344,7 +345,7 @@ Abrí un chat nuevo. Este chat va a hacer cuatro cosas en orden, **sin cerrarse 
 Copiá y enviá exactamente:
 
 ```text
-/grill-with-docs Arranco el sprint solo-dev para construir TODA la V1 de Kobudo Security definida en PRD-Kobudo-Security.md, sin expansiones. Tengo 26 días (21-dic-2026 a 15-ene-2027) a 9–10 h/día y agentes que escriben código; yo dirijo, pruebo y doy los gates. Cerrá con timebox de 60 minutos: (1) stack aburrido y gestionado —default: TypeScript + Next.js + Postgres gestionado + Vercel + Stripe + GitHub App + LLM con salida estructurada—; (2) confirmá o ajustá, con justificación, las slices verticales ya definidas en WORKFLOW-KOBUDO-V1.md sección 8 y su orden (no las inventes desde cero); (3) las decisiones abiertas de permisos, seguridad, LLM y cobro. Usá PRD-Kobudo-Security.md como fuente de alcance, 06-fix-pr-v1.md para Fix PR, pricing-strategy.md para planes y 00-indice-friccion-cero-top5.md solo para orden de construcción. Spec 07, Trust Center completo, Founding Benchmark y E-Fix quedan fuera de V1. Dejá GLOSSARY.md y ADRs en docs/adr/. No implementes código.
+/grill-with-docs Arranco el sprint solo-dev para construir TODA la V1 de Kobudo Security definida en PRD-Kobudo-Security.md, sin expansiones. Tengo 25 días calendario (22-dic-2026 a 15-ene-2027; 24 completos después de hoy) a 9–10 h/día y agentes que escriben código; yo dirijo, pruebo y doy los gates. Cerrá con timebox de 60 minutos: (1) stack aburrido y gestionado —default: TypeScript + Next.js + Railway (web + worker persistente) + Supabase (Postgres + Auth) + Polar (Merchant of Record) + GitHub App + LLM con salida estructurada—; (2) confirmá o ajustá, con justificación, las slices verticales ya definidas en WORKFLOW-KOBUDO-V1.md sección 8 y su orden (no las inventes desde cero); (3) las decisiones abiertas de permisos, seguridad, LLM y cobro. Usá PRD-Kobudo-Security.md como fuente de alcance, 06-fix-pr-v1.md para Fix PR y este WORKFLOW para orden de construcción. Spec 07, Trust Center completo, Founding Benchmark y E-Fix quedan fuera de V1. Dejá GLOSSARY.md y ADRs en docs/adr/. No implementes código.
 ```
 
 **Qué tenés que hacer mientras responde:**
@@ -363,7 +364,7 @@ Copiá y enviá exactamente:
 Copiá y enviá:
 
 ```text
-/to-spec Spec de la Slice 1 — esqueleto vertical. Objetivo: instalar la GitHub App de staging en un repo de prueba, recibir el webhook de PR, leer el diff, correr 2–3 reglas deterministas de alta señal sobre un lenguaje (default TypeScript/JavaScript), publicar un único comentario agregado por PR y un Check, y re-chequear en cada push resolviendo lo corregido sin repetir ni reabrir. Sin Fix PR, sin LLM, sin cobro, sin escáner ni onboarding; eso pertenece a otras slices. Mostrame los seams de prueba y confirmalos conmigo antes de publicar la spec. Publicá en .scratch/slice-1-esqueleto/spec.md y dejá el contexto listo para /architect y /to-tickets.
+/to-spec Spec de la Slice 1 — esqueleto vertical. Objetivo: instalar la GitHub App de staging en un repo de prueba, recibir el webhook de PR, leer el diff, correr 2–3 reglas deterministas de alta señal sobre un lenguaje (default TypeScript/JavaScript) dentro de packages/rules puro e isomorfo, publicar un único comentario agregado por PR y un Check básico (estado + resumen + link, sin JSON para agentes), y re-chequear en cada push resolviendo lo corregido sin repetir ni reabrir. Sumá un seam de eventos de embudo PostHog no-op tipado. Sin Fix PR, sin LLM, sin cobro, sin escáner ni onboarding; eso pertenece a otras slices. Mostrame los seams de prueba y confirmalos conmigo antes de publicar la spec. Publicá en .scratch/slice-1-esqueleto/spec.md y dejá el contexto listo para /architect y /to-tickets.
 ```
 
 **Qué hacés:** cuando proponga los seams, pedí que te explique en una frase qué vas a poder probar en cada uno; confirmá. No inventes cambios de alcance.
@@ -375,7 +376,7 @@ Copiá y enviá:
 Copiá y enviá:
 
 ```text
-/architect Diseñá la forma de la Slice 1 antes de escribir código: Finding con ID estable, ReviewRun, estado del PR/comentario, Rule como función pura sobre el diff, formatter del comentario único, adaptador de GitHub, persistencia y re-chequeo. Dame dos formas alternativas, elegí una y explicá el porqué. Guardá el sketch aprobado (tipos, firmas, módulos, seams de prueba, alternativa descartada y rationale) en .scratch/slice-1-esqueleto/architecture.md. No implementes código.
+/architect Diseñá la forma de la Slice 1 antes de escribir código: Finding con ID estable, ReviewRun, estado del PR/comentario, Rule como función pura sobre el diff en packages/rules isomorfo, formatter del comentario único, adaptador de GitHub, persistencia y re-chequeo. Dame dos formas alternativas, elegí una y explicá el porqué. Guardá el sketch aprobado (tipos, firmas, módulos, seams de prueba, alternativa descartada y rationale) en .scratch/slice-1-esqueleto/architecture.md. No implementes código.
 ```
 
 **Qué hacés:** pedí que te explique la opción elegida en dos frases y aprobala. Verificá que el archivo `.scratch/slice-1-esqueleto/architecture.md` exista al terminar. Si la decisión de arquitectura es difícil de revertir, pedí además un ADR en `docs/adr/`.
@@ -415,7 +416,7 @@ Recién ahora cerrá el Chat A o hacé `/clear`. **No uses `/compact` para pasar
 Abrí un chat nuevo. El wizard es un script bash: en WSL corre nativo; si estás en Windows, usá Git Bash o WSL. Copiá y enviá:
 
 ```text
-/wizard Usá las decisiones de GLOSSARY.md y docs/adr/ para guiarme a dejar listas las cuentas de staging de la V1: GitHub App única de staging con los permisos indicados en 06-fix-pr-v1.md, repo de prueba con PRs sembrados (uno con vulnerabilidad resoluble por plantilla, uno contextual y uno limpio), hosting, Postgres gestionado, API key del LLM con retención cero y tope de gasto, y dominio si ya lo tengo. Abrí cada URL, decime qué clic hacer y qué copiar, guardá los valores en .env.local y en los secrets de GitHub, y no muestres secretos en el chat. Dejame un resumen de qué quedó configurado y qué falta.
+/wizard Usá las decisiones de GLOSSARY.md y docs/adr/ para guiarme a dejar listas las cuentas de staging de la V1: GitHub App única de staging con los permisos indicados en 06-fix-pr-v1.md, repo de prueba con PRs sembrados (uno con vulnerabilidad resoluble por plantilla, uno contextual y uno limpio), Railway (web + worker), Supabase (Postgres + Auth GitHub), API key de Anthropic con modelo de frontera pinned por env (snapshot exacto, sin alias flotante; no-entrenamiento/ZDR verificado) y tope de gasto, y dominio si ya lo tengo. Abrí cada URL, decime qué clic hacer y qué copiar, guardá los valores en .env.local y en los secrets de GitHub, y no muestres secretos en el chat. Dejame un resumen de qué quedó configurado y qué falta.
 ```
 
 **Qué hace el wizard:** genera un script bash interactivo que abre cada URL, te indica qué clic y qué copiar, guarda los valores en `.env.local` y secrets, y confirma cada etapa.
@@ -427,11 +428,11 @@ Abrí un chat nuevo. El wizard es un script bash: en WSL corre nativo; si estás
 - Si el script falla, pedile al agente que lo corrija y lo vuelva a generar; no lo edites a ciegas.
 - Si los PRs sembrados no los crea el wizard, abrí un chat corto y pedí: “Creá en el repo de prueba los 3 PRs sembrados descritos en `GLOSSARY.md`/spec, con un README de qué demuestra cada uno”.
 
-**Cuándo se vuelve a usar `/wizard`:** antes de la Slice 5b, para Stripe test (productos/precios Indie, Pro, Team, Repo mensual y anual, webhook, portal de cliente y tarjeta de prueba). No hace falta en cada slice.
+**Cuándo se vuelve a usar `/wizard`:** antes de la Slice 5b, para Polar en modo test/sandbox (productos/precios Indie, Pro, Team, Repo mensual y anual, webhook, portal de cliente y pago de prueba). No hace falta en cada slice.
 
-**Listo cuando:** GitHub App de staging existe, repo de prueba con PRs sembrados existe, hosting/Postgres/LLM key configurados, `.env.local` y secrets cargados.
+**Listo cuando:** GitHub App de staging existe, repo de prueba con PRs sembrados existe, Railway (web + worker)/Supabase/LLM key configurados, `.env.local` y secrets cargados.
 
-### Paso 3 — Chat C: construir Slice 1 (22–24 dic; chat nuevo)
+### Paso 3 — Chat C: construir Slice 1 (23–24 dic; chat nuevo)
 
 Abrí un chat nuevo. Copiá y enviá:
 
@@ -454,7 +455,7 @@ Leé también GLOSSARY.md y docs/adr/. Al terminar, mostrame: tickets cerrados, 
 **Qué hacés al terminar:**
 
 - Si el resumen está limpio y no hay hallazgos graves abiertos, mergeá la rama de integración a `main` como indique el agente (o pedile que te diga el comando exacto y ejecutalo).
-- El hosting conectado a `main` despliega staging automáticamente.
+- Railway (web + worker) conectado a `main` despliega staging automáticamente.
 - Si algo falló o quedó abierto, no avances: pedí que lo arregle en la misma sesión o abrí un ticket de fix y resolvelo.
 
 ### Paso 4 — Chat D: crear el robot de verificación y dar el gate de Slice 1 (1–2 h)
@@ -531,7 +532,7 @@ Después: merge a `main` si la revisión está limpia → staging se despliega.
 
 - `fix_pr`: nace apagada; se activa en staging para Slice 3 y en prod solo tras gate y en repo de prueba.
 - `fix_pr_llm`: nace apagada; se activa en staging para Slice 4; en prod solo tras gate, primero en repo de prueba.
-- `billing`: nace apagada; en staging usa Stripe test; en prod solo tras gate.
+- `billing`: nace apagada; en staging usa Polar test/sandbox; en prod solo tras gate.
 - `scanner`: nace apagada; en staging se activa para Slice 6; en prod tras gate.
 - Cualquier kill switch definido en las specs (Fix PR, IA) debe quedar implementado y probado.
 
@@ -541,10 +542,13 @@ Después: merge a `main` si la revisión está limpia → staging se despliega.
 
 **Las slices ya están definidas en este documento.** No se inventan desde cero en el grill ni en cada chat de planificación. El grill del Paso 1 solo las confirma o propone un ajuste justificado (fusionar, dividir o reordenar); si lo hay, se aprueba y se actualiza esta sección y el calendario. Lo que **todavía no existe** y se crea en el chat de planificación de cada slice es su `spec.md`, su `architecture.md` (cuando corresponde) y sus tickets en `.scratch/<slug>/`.
 
+**Ajustes confirmados en el grill (22-dic-2026), sin reordenar slices:** Slice 2 suma login GitHub/sesión mínima y página de feedback con POST (reutilizada por Slice 3 y 5a); las reglas deterministas nacen en `packages/rules` puro e isomorfo en Slice 1; seam de eventos PostHog no-op desde Slice 1 y encendido en Slice 7; Check V1 básico sin JSON para agentes y tarjeta de fix con tres acciones (sin botón para agentes).
+
 ### 8.1 Slice 1 — Esqueleto vertical
 
 - **Slug:** `slice-1-esqueleto`
-- **Fechas:** planificación hoy 21-dic; construcción y verificación 22–24 dic.
+- **Fechas:** planificación hoy 22-dic; construcción y verificación 23–24 dic.
+- **Contrato de V1:** reglas en `packages/rules` puro e isomorfo; seam de eventos PostHog no-op; Check básico (estado + resumen + enlace) sin JSON para agentes.
 - **Driver:** `/implement-spec`.
 - **Arquitectura:** obligatoria, ya hecha en Paso 1.
 - **Gate:** el de la sección 6, Paso 4.
@@ -554,18 +558,18 @@ Después: merge a `main` si la revisión está limpia → staging se despliega.
 
 - **Slug:** `slice-2-inteligencia`
 - **Fechas:** 25–27 dic.
-- **Objetivo:** análisis contextual con LLM (contexto acotado, salida estructurada validada contra esquema, proveedor con retención cero/no entrenamiento, tope de gasto, texto del PR como dato y no instrucción); validación selectiva cuando sea viable; feedback “Esto no es un problema” con motivo y “Explicame más simple”; el feedback ajusta comentarios futuros del mismo repo/patrón; eventos de precisión sin exponer código.
-- **Fuera:** Fix PR, cobro, onboarding, escáner.
+- **Objetivo:** análisis contextual con LLM (contexto acotado, salida estructurada validada contra esquema, Anthropic por defecto detrás de adaptador con no-entrenamiento/ZDR verificado en el wizard, modelo de frontera único con snapshot exacto pinned por env, tope de gasto, texto del PR como dato y no instrucción); validación selectiva cuando sea viable; spike de login mínimo GitHub con Supabase Auth (App + fallback OAuth App solo identidad `read:user user:email`, nunca `repo`) y sesión httpOnly; links firmados del comentario a páginas de Kobudo con POST autenticado (nunca GET) y CSRF/token de un solo uso; “Esto no es un problema” con cinco categorías fijas sin texto libre (`false_positive`, `test_or_fixture`, `already_sanitized`, `accepted_risk`, `other`), permiso write/triage (no solo lectura ni autor de PR de fork), supresión idempotente única activa por huella (repo + regla + archivo + HMAC-SHA256) y undo desde dashboard con auditoría (quién, cuándo, huella, categoría) solo para revisiones futuras; “Explicame más simple” se muestra en la página sin reescribir el comentario y no suprime; supresiones activas y auditoría se conservan mientras la instalación siga activa (excepción de retención ADR-0007/0011); la sesión mínima queda reusable por Slice 3 y 5a; eventos de precisión sin exponer código.
+- **Fuera:** Fix PR, cobro, onboarding completo, escáner.
 - **Driver:** `/implement-spec`; arquitectura obligatoria.
 
 **Chat de planificación (nuevo):**
 
 ```text
-/to-spec Spec de la Slice 2 — inteligencia y ciclo de vida del hallazgo. Objetivo: sumar análisis contextual con LLM (contexto acotado, salida estructurada, texto del PR como dato y no instrucción), validación selectiva cuando sea viable (ORM/parameterized, código muerto/fixtures, secretos cifrados/placeholders), feedback en el PR ("Esto no es un problema" con motivo y "Explicame más simple") que ajuste comentarios futuros del repo/patrón y alimente la medición de precisión sin exponer código. Reusar comentario único, Check y re-chequeo de Slice 1. Fuera: Fix PR, cobro, onboarding, escáner. Usá GLOSSARY.md y docs/adr/. Mostrame los seams y confirmalos antes de publicar en .scratch/slice-2-inteligencia/spec.md.
+/to-spec Spec de la Slice 2 — inteligencia y ciclo de vida del hallazgo. Objetivo: sumar análisis contextual con LLM (contexto acotado, salida estructurada, texto del PR como dato y no instrucción, Anthropic por defecto con retención cero/no entrenamiento verificado, un solo modelo de frontera con snapshot exacto pinned por env y tope de gasto), validación selectiva cuando sea viable (ORM/parameterized, código muerto/fixtures, secretos cifrados/placeholders), spike de login mínimo GitHub con Supabase Auth (App + fallback OAuth App identidad-only `read:user user:email`, nunca `repo`) y sesión httpOnly, y feedback con links firmados a páginas de Kobudo y POST autenticado: "Esto no es un problema" con cinco categorías fijas sin texto libre (`false_positive`, `test_or_fixture`, `already_sanitized`, `accepted_risk`, `other`) exige permiso write/triage y crea una supresión idempotente única por huella (repo + regla + archivo + HMAC-SHA256 normalizada), con undo auditado desde dashboard por write/triage solo para revisiones futuras; "Explicame más simple" se muestra en la página sin reescribir el comentario y no suprime. Supresiones activas y auditoría se conservan mientras la instalación siga activa (excepción de retención ADR-0007). Reusar comentario único, Check y re-chequeo de Slice 1. Fuera: Fix PR, cobro, onboarding completo, escáner. Usá GLOSSARY.md y docs/adr/. Mostrame los seams y confirmalos antes de publicar en .scratch/slice-2-inteligencia/spec.md.
 ```
 
 ```text
-/architect Diseñá el seam del analizador contextual y el validador selectivo: entrada (diff + contexto acotado), salida estructurada validada contra esquema, proveedor LLM con retención cero y tope de gasto, defensas de prompt injection, relación con hallazgos existentes y supresión por feedback. Guardá el sketch aprobado (tipos, firmas, módulos, seams y rationale) en .scratch/slice-2-inteligencia/architecture.md. No implementes código.
+/architect Diseñá el seam del analizador contextual y el validador selectivo: entrada (diff + contexto acotado), salida estructurada validada contra esquema, proveedor LLM con retención cero/no entrenamiento, modelo pinned y tope de gasto, defensas de prompt injection, relación con hallazgos existentes; y el flujo de feedback: login mínimo GitHub (spike App + Supabase Auth con fallback OAuth App identidad-only, sesión httpOnly), links firmados, página propia con POST autenticado y CSRF/token de un solo uso, permisos write/triage, cinco categorías fijas sin texto libre, supresión idempotente única por huella HMAC-normalizada por repo + regla + archivo, undo desde dashboard con auditoría y excepción de retención de supresiones/auditoría (ADR-0007). Guardá el sketch aprobado (tipos, firmas, módulos, seams y rationale) en .scratch/slice-2-inteligencia/architecture.md. No implementes código.
 ```
 
 ```text
@@ -577,15 +581,18 @@ Después: merge a `main` si la revisión está limpia → staging se despliega.
 **Verificación (`/maintain-verification-skill` + `verify`):**
 
 ```text
-/maintain-verification-skill Actualizá la skill verify y su mapa de features para la Slice 2: análisis contextual, validación selectiva y feedback. Agregá los journeys nuevos sin debilitar los existentes. Después corré verify contra staging con un PR sembrado contextual y un PR con patrón seguro, y mostrame evidencia y fallos.
+/maintain-verification-skill Actualizá la skill verify y su mapa de features para la Slice 2: análisis contextual, validación selectiva, spike de login mínimo GitHub/sesión con Supabase Auth y feedback con POST autenticado. Agregá los journeys nuevos sin debilitar los existentes: link firmado a página de Kobudo, “Explicame más simple” en página sin reescribir comentario y sin suprimir, “Esto no es un problema” exige login y write/triage, cinco categorías fijas sin texto libre, supresión única idempotente por huella, undo auditado por write/triage solo para revisiones futuras, supresiones/auditoría sobreviven a pausa/cambio de plan y se purgan al desinstalar o a pedido. Después corré verify contra staging con un PR sembrado contextual y un PR con patrón seguro, y mostrame evidencia y fallos.
 ```
 
 **Gate 27-dic:**
 
 - [ ] Un PR sembrado con problema contextual recibe un hallazgo explicable con evidencia.
 - [ ] Un patrón seguro (por ejemplo ORM/parameterized) no genera falso positivo.
-- [ ] “Esto no es un problema” con motivo evita que el mismo hallazgo se repita en el mismo repo/patrón.
-- [ ] “Explicame más simple” devuelve una explicación más llana.
+- [ ] “Esto no es un problema” exige login GitHub con permiso write/triage, pide una de las cinco categorías fijas (`false_positive`, `test_or_fixture`, `already_sanitized`, `accepted_risk`, `other`, sin texto libre), crea una supresión idempotente única por huella (repo + regla + archivo + HMAC-SHA256) y evita que el mismo hallazgo se repita en el mismo repo/patrón.
+- [ ] Un segundo intento de supresión de la misma huella devuelve la activa y no duplica; cualquier usuario con write/triage puede hacer undo desde el dashboard con POST + CSRF y auditoría (quién, cuándo, huella, categoría); el undo aplica solo a revisiones futuras sin reescribir comentarios publicados.
+- [ ] “Explicame más simple” muestra la explicación más llana en la página de feedback sin reescribir el comentario del PR y no suprime.
+- [ ] Feedbacks y links nunca mutan estado por GET; sin código en claro en base ni logs; las supresiones y auditoría se conservan mientras la instalación siga activa (excepción ADR-0007) y se purgan al desinstalar o a pedido.
+- [ ] Spike de autenticación: GitHub App + Supabase Auth o, si falla, OAuth App identidad-only `read:user user:email`; nunca scopes `repo`; lecturas/escrituras de repo solo por la GitHub App instalada.
 - [ ] Los logs/eventos no contienen código del cliente ni secretos.
 - [ ] `verify` E2E verde en staging con evidencia.
 
@@ -593,7 +600,7 @@ Después: merge a `main` si la revisión está limpia → staging se despliega.
 
 - **Slug:** `slice-3-fix-pr-base`
 - **Fechas:** 28–31 dic.
-- **Objetivo:** tarjeta de fix con acciones ordenadas; Fix PR fast path con plantillas deterministas; página de confirmación propia con POST autenticado (nunca escritura por GET); authz + CSRF; rama `kobudo/fix/<pr>-<batch>` desde el head del PR original; PR draft contra la rama head del PR original, mismo repo; forks y ramas protegidas caen a `Apply suggestion`/copiar; máximo 5 hallazgos por Fix PR; máximo 1 PR de fix abierto por PR original; dedupe; auditoría; flag `fix_pr` y kill switch; sin merge ni push a `main` ni a la rama del autor; nunca escribir sin clic.
+- **Objetivo:** tarjeta de fix con acciones ordenadas (`Abrir PR de fix`/`Abrir PR con los N fixes`, `Apply suggestion`, `Copiar fix`; sin botón para agentes); reutiliza la sesión mínima de Slice 2; Fix PR fast path con plantillas deterministas; página de confirmación propia con POST autenticado (nunca escritura por GET) y authz (permiso de escritura en el repo) + CSRF/token de un solo uso; rama `kobudo/fix/<pr>-<batch>` desde el head del PR original; PR draft contra la rama head del PR original, mismo repo; forks y ramas protegidas caen a `Apply suggestion`/copiar; máximo 5 hallazgos por Fix PR; máximo 1 PR de fix abierto por PR original; dedupe; auditoría; flag `fix_pr` y kill switch; sin merge ni push a `main` ni a la rama del autor; nunca escribir sin clic.
 - **Fuentes:** `06-fix-pr-v1.md`, PRD §7.1/§7.2/§8, ADRs del grill.
 - **Driver:** `/poteto-mode` por ticket + `/interrogate` antes de activar/mergear cierre.
 - **Arquitectura:** obligatoria.
@@ -601,7 +608,7 @@ Después: merge a `main` si la revisión está limpia → staging se despliega.
 **Chat de planificación (nuevo):**
 
 ```text
-/to-spec Spec de la Slice 3 — Fix PR base y camino de escritura. Leé 06-fix-pr-v1.md y el PRD. Objetivo: tarjeta de fix con acciones ordenadas; plantillas deterministas como fast path; página de confirmación con POST autenticado, authz y CSRF (el enlace del comentario nunca escribe por GET); creación de rama kobudo/fix/<pr>-<batch> desde el head del PR original y PR draft contra la rama head del PR original, solo mismo repo; forks y ramas protegidas caen a Apply suggestion/copiar fix; máximo 5 hallazgos por Fix PR; máximo 1 PR de fix abierto por PR original; dedupe; auditoría; flag fix_pr y kill switch; prohibido merge, push a main o a la rama del autor. Fuera: path IA, sandbox de ejecución, tests/build del repo, botón en Checks (Spec 08) y /kobudo fix (Spec 09). Usá GLOSSARY.md y ADRs. Mostrame seams y confirmalos antes de publicar en .scratch/slice-3-fix-pr-base/spec.md.
+/to-spec Spec de la Slice 3 — Fix PR base y camino de escritura. Leé 06-fix-pr-v1.md, el PRD y los ADRs 0005 y 0006. Objetivo: tarjeta de fix con acciones ordenadas (sin botón para agentes); reutilizar la sesión mínima de Slice 2; plantillas deterministas como fast path; página de confirmación con POST autenticado, authz (permiso de escritura en el repo) y CSRF/token de un solo uso (el enlace del comentario nunca escribe por GET); creación de rama kobudo/fix/<pr>-<batch> desde el head del PR original y PR draft contra la rama head del PR original, solo mismo repo; forks y ramas protegidas caen a Apply suggestion/copiar fix; máximo 5 hallazgos por Fix PR; máximo 1 PR de fix abierto por PR original; dedupe; auditoría; flag fix_pr y kill switch; prohibido merge, push a main o a la rama del autor. Fuera: path IA, sandbox de ejecución, tests/build del repo, botón en Checks (Spec 08) y /kobudo fix (Spec 09). Usá GLOSSARY.md y ADRs. Mostrame seams y confirmalos antes de publicar en .scratch/slice-3-fix-pr-base/spec.md.
 ```
 
 ```text
@@ -636,7 +643,7 @@ git tag slice-3-start
 
 - [ ] Hallazgo con plantilla → `Abrir PR de fix` → página de confirmación → POST → rama `kobudo/fix/...` → PR draft contra la rama head → merge manual → “Fix verificado”.
 - [ ] Sin POST no hay escritura; abrir el enlace por GET no escribe.
-- [ ] Authz, CSRF, dedupe, allowlist, 1 PR abierto por PR original, máximo 5 hallazgos y kill switch probados.
+- [ ] Authz (sesión + permiso de escritura), CSRF, dedupe, allowlist, 1 PR abierto por PR original, máximo 5 hallazgos y kill switch probados.
 - [ ] Forks, ramas protegidas y parches no aplicables caen a `Apply suggestion`/copiar.
 - [ ] `/interrogate` no deja blockers abiertos.
 - [ ] `verify` E2E verde en staging con evidencia; `fix_pr` apagada por defecto en prod.
@@ -645,18 +652,18 @@ git tag slice-3-start
 
 - **Slug:** `slice-4-fix-pr-ia`
 - **Fechas:** 1–4 ene.
-- **Objetivo:** path IA para hallazgos sin plantilla: contexto acotado, salida estructurada, defensas de prompt injection, copia efímera aislada, aplicación del parche, verificación estática (el hallazgo desaparece y no aparecen hallazgos nuevos; re-análisis contextual en hallazgos contextuales; políticas de diff), máximo 1 reintento; cupo de IA/costos; flag `fix_pr_llm` y kill switch; fallback a plantilla/`Apply suggestion`/copiar. Sin sandbox de ejecución ni tests/build del repo.
+- **Objetivo:** path IA para hallazgos sin plantilla (reglas deterministas sin template + contextuales de alta confianza que pasen la segunda pasada): contexto acotado, salida estructurada, defensas de prompt injection, proveedor Anthropic único detrás de adaptador con no-entrenamiento/ZDR verificado, un solo modelo de frontera con snapshot exacto pinned por env (sin alias flotante ni cambio en runtime; upgrade solo con deploy y evals), copia efímera aislada en proceso dentro del worker (nunca en request web), aplicación del parche con parser puro y allowlist, verificación estática (el hallazgo desaparece y no aparecen hallazgos nuevos; re-análisis contextual en hallazgos contextuales; políticas de diff), máximo 1 reintento; tope global USD 200/mes inicial (sub-tope staging USD 25 / producción hasta USD 175 o equivalente) con alertas y apagado automático; flag `fix_pr_llm` y kill switch; fallback a plantilla/`Apply suggestion`/copiar. Sin sandbox de ejecución ni tests/build del repo.
 - **Driver:** `/poteto-mode` por ticket + `/interrogate`.
 - **Arquitectura:** obligatoria.
 
 **Chat de planificación (nuevo):**
 
 ```text
-/to-spec Spec de la Slice 4 — Fix PR IA-first y verificación estática. Leé 06-fix-pr-v1.md y el PRD. Objetivo: para hallazgos verificables sin plantilla, generar el parche server-side con contexto acotado y salida estructurada, defendido contra prompt injection (texto del PR como dato), aplicarlo en una copia efímera aislada sin red ni secretos, verificar estáticamente que el hallazgo desaparece y no aparecen hallazgos nuevos (reglas + re-análisis contextual), máximo 1 reintento, políticas de diff, cupo de IA/costos, flag fix_pr_llm y kill switch, fallback a plantilla/Apply suggestion/copiar. Sin sandbox de ejecución, sin ejecutar código del repo, sin tests/build del repo. Fuera: agente que corrige CI, check bloqueante, MCP/CLI. Usá GLOSSARY.md y ADRs. Mostrame seams y confirmalos antes de publicar en .scratch/slice-4-fix-pr-ia/spec.md.
+/to-spec Spec de la Slice 4 — Fix PR IA-first y verificación estática. Leé 06-fix-pr-v1.md, el PRD y los ADRs 0006, 0008 y 0009. Objetivo: para hallazgos verificables sin plantilla (reglas deterministas sin template + contextuales de alta confianza que pasen segunda pasada), generar el parche server-side con Anthropic Claude detrás de adaptador (modelo de frontera único con snapshot exacto pinned por env, sin alias flotante, upgrade solo con deploy y evals; no-entrenamiento/ZDR verificados), contexto acotado y salida estructurada, defendido contra prompt injection (texto del PR como dato), aplicarlo en copia efímera aislada en proceso dentro del worker (memoria/temp dir propio; sin git clone/apply, shell, subprocesos, red ni secretos), verificar estáticamente que el hallazgo desaparece y no aparecen hallazgos nuevos (reglas + re-análisis contextual), máximo 1 reintento, políticas de diff, cupo/costos con tope global USD 200/mes inicial (sub-tope staging USD 25 y producción hasta USD 175 o equivalente), flag fix_pr_llm y kill switch, fallback a plantilla/Apply suggestion/copiar. Sin sandbox de ejecución, sin ejecutar código del repo, sin tests/build del repo. Fuera: agente que corrige CI, check bloqueante, MCP/CLI. Usá GLOSSARY.md y ADRs. Mostrame seams y confirmalos antes de publicar en .scratch/slice-4-fix-pr-ia/spec.md.
 ```
 
 ```text
-/architect Diseñá el pipeline de parche con IA: constructor de contexto acotado, esquema de salida estructurada, frontera de prompt injection, abstracción de copia efímera aislada, aplicador de diff, verificador estático y contextual, políticas de diff, estados/reintento, cupo/costos y relación con el Fix PR base. Guardá el sketch aprobado en .scratch/slice-4-fix-pr-ia/architecture.md. No implementes código.
+/architect Diseñá el pipeline de parche con IA dentro del worker persistente: constructor de contexto acotado, esquema de salida estructurada, frontera de prompt injection, copia efímera aislada en proceso (parser puro + allowlist), aplicador de diff, verificador estático y contextual, políticas de diff, estados/reintento, modelo pinned por env, tope de gasto USD 200/mes global y cupo de validaciones, y relación con el Fix PR base. Guardá el sketch aprobado en .scratch/slice-4-fix-pr-ia/architecture.md. No implementes código.
 ```
 
 ```text
@@ -688,21 +695,21 @@ git tag slice-4-start
 - [ ] Hallazgo contextual elegible → confirmación → parche IA → copia efímera → verificación estática → PR draft; “Fix verificado” solo tras re-chequeo real.
 - [ ] Si la verificación falla o el parche no aplica, no se abre PR y queda el fallback.
 - [ ] Defensas de prompt injection y suite de inyección pasan; sin acceso a red/secretos en la copia efímera.
-- [ ] 1 PR abierto por PR original, máximo 5 hallazgos, cupo de IA/costos respetados, kill switch probado.
+- [ ] 1 PR abierto por PR original, máximo 5 hallazgos, cupo de validaciones y tope global de gasto (USD 200/mes, sub-tope staging) respetados, kill switch probado.
 - [ ] `/interrogate` sin blockers; `verify` E2E verde en staging.
 
 ### 8.5 Slice 5a — Onboarding mínimo y confianza
 
 - **Slug:** `slice-5a-onboarding-confianza`
 - **Fechas:** 5–6 ene.
-- **Objetivo:** onboarding self-serve mínimo: pantalla de permisos/privacidad antes de instalar; login GitHub; instalar App única; detección automática de stack y repo sugerido; escaneo acotado de hasta 3 PRs recientes (≤90 días) sin comentar PRs históricos; primer hallazgo en la misma sesión; checklist de activación visible; estados de fallback (sin hallazgos, sin PRs, admin pendiente mínimo, error/timeout). Trust Center básico: permisos, qué se lee y escribe, retención, DPA, subencargados, cobertura actual, límites del revisor, sin ejecutar código, sin guardar código, contenido del PR como dato y no como instrucción.
+- **Objetivo:** onboarding self-serve mínimo: pantalla de permisos/privacidad antes de instalar; login GitHub (reutiliza la sesión mínima de Slice 2 con Supabase Auth y su fallback identidad-only); instalar App única; detección automática de stack y repo sugerido; **escaneo de onboarding** privado que corre una sola vez por cuenta al habilitar el primer repo y quedar activa la instalación: reglas deterministas sobre hasta 3 PRs mergeados recientes (≤90 días) del repo habilitado (consumen 0 validaciones) y como máximo análisis contextual con LLM en 1 PR (consume 1 validación del plan o trial visible en el cupo, solo si hay cupo y el path LLM está activo); no comenta PRs históricos, no publica Checks, no abre Fix PRs, no guarda código, no se repite al sumar repos ni se reintenta automáticamente; si no hay cupo o el path LLM está apagado corre solo reglas deterministas; si no hay PRs elegibles o no hay hallazgos muestra un estado honesto en el dashboard como diagnóstico privado; primer hallazgo en la misma sesión; checklist de activación visible; estados de fallback (sin hallazgos, sin PRs, admin pendiente mínimo, error/timeout). Trust Center básico: permisos, qué se lee y escribe, retención con dos filas separadas (“Metadatos de revisión: ventana del plan” y “Supresiones y auditoría: mientras la instalación siga activa; se borran al desinstalar o a pedido”), DPA, subencargados V1 (Railway, Supabase, Polar, GitHub, Anthropic y PostHog; OpenAI condicional solo si se habilita el fallback de LLM y proveedor de email al elegirse), Polar como Merchant of Record que procesa pagos con Stripe, cobertura actual, límites del revisor, sin ejecutar código, sin guardar código, contenido del PR como dato y no como instrucción.
 - **Fuera:** wizard extendido con demo/elección de modo (Spec 02), deep-link con repo preseleccionado y pantalla completa de admin pendiente (Spec 04), Trust Center completo con métricas públicas/VDP/plan de incidentes, Founding Benchmark.
 - **Driver:** `/implement-spec`; arquitectura obligatoria solo si hay más de un estado de onboarding; si se corre `/architect`, guardar `architecture.md` igual que siempre.
 
 **Chat de planificación (nuevo):**
 
 ```text
-/to-spec Spec de la Slice 5a — onboarding mínimo y confianza. Objetivo: pantalla de permisos y privacidad antes de instalar; login con GitHub; instalación de la App única; detección automática de stack y repo sugerido; escaneo acotado de hasta 3 PRs recientes (≤90 días) sin comentar históricos; primer hallazgo en la misma sesión; checklist de activación visible; fallbacks para sin hallazgos, sin PRs, admin pendiente mínimo (mensaje y salida a /scan/local) y error/timeout. Trust Center básico con permisos, qué se lee y escribe, retención, DPA, subencargados, cobertura actual, límites del revisor, sin ejecutar código, sin guardar código y contenido del PR como dato. Fuera: Spec 02, Spec 04, wizard extendido, deep-link, pantalla completa de admin pendiente, Trust Center completo, métricas públicas, VDP, plan de incidentes, Founding Benchmark. Usá GLOSSARY.md y ADRs. Mostrame seams y confirmalos antes de publicar en .scratch/slice-5a-onboarding-confianza/spec.md.
+/to-spec Spec de la Slice 5a — onboarding mínimo y confianza. Objetivo: pantalla de permisos y privacidad antes de instalar; login con GitHub reutilizando la sesión mínima de Slice 2 (Supabase Auth o fallback OAuth App identidad-only); instalación de la App única; detección automática de stack y repo sugerido; escaneo de onboarding privado una sola vez por cuenta al habilitar el primer repo y quedar activa la instalación: reglas deterministas sobre hasta 3 PRs mergeados recientes (≤90 días) del repo habilitado con 0 validaciones y como máximo análisis contextual en 1 PR con 1 validación visible en el cupo, solo si hay cupo y el path LLM está activo (sin cupo/LLM: solo reglas); no comenta PRs históricos, no publica Checks, no abre Fix PRs, no guarda código, no se repite al sumar repos ni reintenta si no hubo PRs elegibles; estado honesto en dashboard si no hay PRs o hallazgos; primer hallazgo en la misma sesión; checklist de activación visible; fallbacks para sin hallazgos, sin PRs, admin pendiente mínimo (mensaje y salida a /scan/local) y error/timeout. Trust Center básico con permisos, qué se lee y escribe, dos filas de retención (metadatos de revisión: ventana del plan; supresiones y auditoría: mientras la instalación siga activa, se borran al desinstalar o a pedido), DPA, subencargados V1 (Railway, Supabase, Polar, GitHub, Anthropic, PostHog; OpenAI condicional solo si se habilita fallback de LLM; proveedor de email al elegirse), Polar como Merchant of Record que procesa pagos con Stripe, cobertura actual, límites del revisor, sin ejecutar código, sin guardar código y contenido del PR como dato. Fuera: Spec 02, Spec 04, wizard extendido, deep-link, pantalla completa de admin pendiente, Trust Center completo, métricas públicas, VDP, plan de incidentes, Founding Benchmark. Usá GLOSSARY.md y ADRs. Mostrame seams y confirmalos antes de publicar en .scratch/slice-5a-onboarding-confianza/spec.md.
 ```
 
 ```text
@@ -714,16 +721,16 @@ git tag slice-4-start
 **Verificación:**
 
 ```text
-/maintain-verification-skill Actualizá la skill verify y su mapa de features para la Slice 5a: pantalla de permisos, onboarding mínimo, repo sugerido, escaneo de hasta 3 PRs recientes sin comentar históricos, primer hallazgo en sesión y checklist de activación. Después corré verify contra staging con una cuenta/repo de prueba y mostrame evidencia y fallos.
+/maintain-verification-skill Actualizá la skill verify y su mapa de features para la Slice 5a: pantalla de permisos, onboarding mínimo, repo sugerido, escaneo de onboarding único por cuenta (reglas en hasta 3 PRs mergeados ≤90 días, 0 validaciones, + máximo 1 análisis contextual como 1 validación visible si hay cupo y path LLM activo; sin comentar históricos, sin Checks, sin Fix PRs, sin repetir al sumar repos; estado honesto en dashboard), primer hallazgo en sesión, checklist de activación y Trust Center básico con dos filas de retención y subencargados. Después corré verify contra staging con una cuenta/repo de prueba y mostrame evidencia y fallos.
 ```
 
 **Gate 6-ene:**
 
 - [ ] Cuenta nueva ve pantalla de permisos/privacidad antes de instalar.
-- [ ] Instala la App en un repo de prueba, ve repo sugerido y primer hallazgo en la misma sesión vía escaneo acotado de hasta 3 PRs recientes.
-- [ ] No comenta PRs históricos ni publica Checks en ellos.
+- [ ] Instala la App en un repo de prueba, ve repo sugerido y dispara el escaneo de onboarding una sola vez por cuenta sobre hasta 3 PRs mergeados recientes (≤90 días) del repo habilitado; primer hallazgo en la misma sesión si corresponde.
+- [ ] Reglas deterministas del escaneo consumen 0 validaciones; como máximo 1 análisis contextual consume 1 validación visible en el cupo; sin cupo o path LLM apagado, solo reglas; no se repite al sumar repos ni se reintenta si no hubo PRs elegibles; no comenta históricos, no publica Checks ni abre Fix PRs; estado honesto en dashboard si no hay PRs o hallazgos.
 - [ ] Checklist de activación visible; fallbacks funcionan.
-- [ ] Trust Center básico publicado y enlazado; sin métricas públicas/VDP/plan de incidentes.
+- [ ] Trust Center básico publicado y enlazado con las dos filas de retención, subencargados V1 (incluido OpenAI condicional), Polar como Merchant of Record que procesa pagos con Stripe y sin métricas públicas/VDP/plan de incidentes.
 - [ ] `verify` E2E verde en staging.
 
 ### 8.6 Slice 5b — Cobro self-serve, trial y planes
@@ -731,27 +738,29 @@ git tag slice-4-start
 - **Slug:** `slice-5b-cobro`
 - **Fechas:** 6–8 ene (se solapa el 6 con el cierre de 5a).
 - **Objetivo:**
-  - Trial de 14 días sin tarjeta como estado propio de la app, con límites de Pro visibles; no auto-cobra al terminar.
-  - Planes: **Indie** USD 19/mes (anual USD 190/año), 1 dev activo + 1 repo privado, 5 validaciones/mes, 30 días de historial, reglas deterministas + validación selectiva, fix estándar y feedback; sin equipo/SSO/API/reglas custom; upgrade forzado self-serve al sumar segundo repo o dev. **Pro** USD 29/dev activo/mes (anual USD 24/dev/mes), todos los repos seleccionados, 30 validaciones/mes por org, retención 90 días. **Team** USD 49/dev activo/mes (anual USD 41/dev/mes), todo Pro + 150 validaciones/mes, retención 12 meses, soporte prioritario por email y acceso anticipado. **Repo** USD 59/repo activo/mes (anual USD 49/repo/mes), hasta 5 devs activos, todos los PRs del repo, 30 validaciones/mes por repo; devs extra a USD 29/dev/mes. Sin mínimo de asientos; anual con 2 meses de descuento; impuestos en checkout.
-  - Stripe Checkout + portal de cliente; cupos visibles en dashboard y comentario del PR; CTA de upgrade en contexto (Indie→Pro/Repo/Team al sumar repo o dev; Pro→Team; Repo→por dev); al finalizar el trial, recomendación Indie si 1 repo/1 dev o Pro/Repo/Team si tiene más, y resumen de valor automático (PRs revisados, hallazgos reales, correcciones aplicadas, tiempo estimado ahorrado).
-  - Aplicar la cuota de Fix PR/IA decidida en ADR; default: 10 Fix PRs/mes/repo, cada Fix PR con IA consume 1 validación del plan, las plantillas no consumen cupo de IA.
-- **Fuera:** Launch Pack, Plan Agencia, facturación vía GitHub Marketplace, Descuento Fundadores automático (solo se menciona como regla comercial; no hace falta implementarlo si no está en el checkout), planes custom, overage automático de validaciones (se ofrece upgrade o créditos).
-- **Driver:** `/implement-spec`; arquitectura obligatoria; `/wizard` para Stripe; `/interrogate` antes de mergear/activar el diff de cobro.
+  - Trial de 14 días corridos sin tarjeta como estado propio de la app, visible con límites de Pro; empieza cuando la instalación queda activa y hay al menos un repo habilitado (lo que ocurra último) y no se pausa por falta de uso. Es un único trial por cuenta de GitHub (organización si la instalación es de organización; usuario si es personal), no se reinicia al desinstalar/reinstalar ni al cancelar un plan. Una cuenta con plan pago activo, que ya usó trial o que tuvo plan pago no tiene trial nuevo. Durante el trial: todos los repos seleccionados, hasta 30 validaciones, hasta 10 Fix PR por repo durante los 14 días, retención 90 días y máximo 5 hallazgos por Fix PR. Si contrata durante el trial, el trial termina y empieza el ciclo pago con sus cupos. Al vencer sin contratar no hay auto-cobro: se pausan reviews, el dashboard queda read-only con recomendación (Indie si 1 repo/1 dev; si no Pro/Repo/Team) y resumen de valor automático; puede contratar después y reanudar; los datos siguen la ventana de retención.
+  - Planes: **Indie** USD 19/mes (anual USD 190/año), 1 dev activo + 1 repo habilitado (público o privado), 5 validaciones/mes, 30 días de historial, reglas deterministas + validación selectiva, fix estándar y feedback; sin equipo/SSO/API/reglas custom; bloqueo duro al segundo repo (el nuevo no se revisa; el primario sigue) o segundo committer activo con commits en el repo en los últimos 90 días excluyendo bots (CTA de upgrade self-serve a Pro/Repo/Team y pausa de reviews hasta cambiar de plan). **Pro** USD 29/dev activo/mes (anual USD 24/dev/mes), todos los repos seleccionados, 30 validaciones/mes por org, retención 90 días, piso facturable de 1 dev activo mientras el plan esté activo aunque el conteo de 90 días dé 0; un mismo dev cuenta una vez en la cuenta. **Team** USD 49/dev activo/mes (anual USD 41/dev/mes), todo Pro + 150 validaciones/mes, retención 12 meses, soporte prioritario por email, acceso anticipado y mismo piso/conteo único por cuenta. **Repo** USD 59/repo activo/mes (anual USD 49/repo/mes): cada repo habilitado (público o privado) cuenta como repo activo desde que se habilita, reciba o no PRs; hasta 5 devs activos por repo, 30 validaciones/mes por repo, retención 90 días; devs activos adicionales por repo a USD 29/dev/mes. Sin mínimo de asientos; anual con 2 meses de descuento; impuestos en checkout.
+  - Polar como Merchant of Record (procesa los pagos con Stripe; Kobudo no integra Stripe directamente ni necesita keys/productos/webhooks de Stripe): Polar Checkout + portal de cliente; cupos visibles en dashboard y comentario del PR; CTA de upgrade en contexto (Indie→Pro/Repo/Team al sumar repo o dev; Pro→Team; Repo→por dev); al finalizar el trial, recomendación Indie si 1 repo/1 dev o Pro/Repo/Team si tiene más, y resumen de valor automático (PRs revisados, hallazgos reales, correcciones aplicadas, tiempo estimado ahorrado).
+  - Unidad de cupo y cuota de Fix PR/IA según ADR-0009 y ADR-0010: 1 validación = 1 corrida de IA por repo+PR+head SHA (análisis contextual + validación selectiva, hasta 1 reintento) deduplicada, más 1 validación por Fix PR con IA al crearse cuando al menos un fix usa IA (mixto consume 1; solo plantillas consume 0). Las plantillas y reglas deterministas no consumen; una operación fallida o un Fix PR no creado no consume cupo del cliente pero sí el tope global. Los cupos son mensuales contados desde el inicio de la suscripción, también en anuales, y no se acumulan; el tope de 10 Fix PR/mes/repo es total para todos los planes y el trial (plantillas o IA) y cuenta solo Fix PR creados. Al agotar Fix PR quedan `Apply suggestion`/`Copiar fix` y no se abre ningún Fix PR más, tampoco de plantilla; al agotar validaciones siguen reglas deterministas y plantillas sujetas al tope de Fix PR, sin Fix PR con IA y sin overage automático. Con Indie (5 validaciones/mes), el máximo de Fix PR con IA es 5/mes y comparte el cupo con el análisis contextual. Créditos adicionales en V1: solo CTA de upgrade y crédito manual de soporte (sin pack automático ni SKU/checkout en Polar). Fundadores: cupón manual en Polar (50% off por 12 meses a los primeros 10 clientes pagos Pro/Team/Repo; cuentas u organizaciones, no asientos; no aplica a Indie; no automatizado).
+  - Medición y facturación de devs/repos activos: en planes mensuales, snapshot de devs activos (humanos distintos con commits en el repo en los últimos 90 días, sin bots) al inicio de cada ciclo y sincronización de la cantidad con Polar para el ciclo siguiente, sin prorrateo a mitad de ciclo; cambios de cantidad de devs o repos impactan en el ciclo siguiente. En anuales, snapshot de devs activos y repos al inicio del término anual con precio bloqueado 12 meses, sin snapshot mensual automático ni conciliación mensual; si crecen devs o repos durante el año se resuelve con upgrade self-serve de cantidad en Polar prorrateado por el resto del término, y las bajas impactan recién en la renovación. Upgrades de plan self-serve inmediatos: aplican el cupo nuevo en el período mensual en curso contando el uso ya hecho, sin reiniciar el cupo; solo trial→pago arranca un ciclo limpio. Downgrades y cancelaciones aplican al final del ciclo pagado (upgrade prorrateado por Polar); el downgrade purga el exceso de retención en el momento en que se aplica. Free OSS sigue solo por la beta con allowlist, reglas deterministas y sin features pagas.
+  - Impagos: Polar deja la suscripción en `past_due` y reintenta a los 2, 7, 14 y 21 días desde el primer fallo. Kobudo aplica una gracia propia de 7 días desde `past_due_at` (primer fallo) con reviews y dashboard activos; al día 7 sin pago exitoso se pausan reviews y el dashboard queda read-only aunque Polar siga reintentando; si un reintento posterior hasta el día 21 cobra bien, la cuenta se reactiva automáticamente; si Polar termina revocando la suscripción impaga, queda read-only y los datos siguen su ventana. La fuente de verdad es la máquina de estados de Kobudo alimentada por webhooks de Polar y reconciliación periódica, no la gracia de beneficios de Polar; configurar igual la gracia de beneficios de Polar en 7 días si existe para que no se contradigan. Sin reembolsos automáticos salvo obligación legal o lo que defina Polar como Merchant of Record.
+- **Fuera:** Launch Pack, Plan Agencia, facturación vía GitHub Marketplace, planes custom, overage automático de validaciones, pack automático de créditos (solo crédito manual de soporte), automatización de Fundadores.
+- **Driver:** `/implement-spec`; arquitectura obligatoria; `/wizard` para Polar test/sandbox; `/interrogate` antes de mergear/activar el diff de cobro.
 
-**Antes de planificar: pasada de `/wizard` para Stripe test**
+**Antes de planificar: pasada de `/wizard` para Polar test/sandbox**
 
 ```text
-/wizard Vamos a preparar Stripe en modo test para la Slice 5b de Kobudo. Guiame para crear productos y precios Indie, Pro, Team y Repo en mensual y anual según PRD y pricing-strategy.md, configurar el portal de cliente, webhook y claves de test, y guardar los valores en .env.local y secrets. No muestres secretos en el chat.
+/wizard Vamos a preparar Polar en modo test/sandbox para la Slice 5b de Kobudo. Guiame para crear productos y precios Indie, Pro, Team y Repo en mensual y anual según el PRD §7.4/§8, configurar el portal de cliente, webhook y claves de test/sandbox, y guardar los valores en .env.local y secrets. No muestres secretos en el chat.
 ```
 
 **Chat de planificación (nuevo):**
 
 ```text
-/to-spec Spec de la Slice 5b — cobro self-serve, trial y planes. Leé pricing-strategy.md y el PRD §7.4/§8. Objetivo: trial de 14 días sin tarjeta como estado propio con límites de Pro visibles y sin auto-cobro; planes Indie (USD 19/mes, anual 190/año, 1 dev/1 repo privado, 5 validaciones/mes, 30 días historial), Pro (USD 29/dev activo/mes, anual 24/dev/mes, todos los repos seleccionados, 30 validaciones/mes por org, 90 días), Team (USD 49/dev/mes, anual 41/dev/mes, 150 validaciones/mes, 12 meses retención, soporte prioritario por email, acceso anticipado), Repo (USD 59/repo/mes, anual 49/repo/mes, hasta 5 devs, 30 validaciones/mes por repo, devs extra USD 29/dev/mes); sin mínimo de asientos; anual 2 meses de descuento; Stripe Checkout + portal; cupos visibles en dashboard y comentario; upgrades en contexto; recomendación y resumen de valor al finalizar el trial; cuota de Fix PR/IA según ADR (default 10 Fix PR/mes/repo, IA consume 1 validación, plantillas no consumen cupo IA). Fuera: Launch Pack, Plan Agencia, GitHub Marketplace billing, planes custom, overage automático. Usá GLOSSARY.md y ADRs. Mostrame seams y confirmalos antes de publicar en .scratch/slice-5b-cobro/spec.md.
+/to-spec Spec de la Slice 5b — cobro self-serve, trial y planes. Leé el PRD §7.4/§8 y los ADRs 0004, 0009 y 0010. Objetivo: trial de 14 días corridos sin tarjeta, único por cuenta GitHub, desde instalación activa + primer repo (lo que ocurra último), sin reset por desinstalar/reinstalar/cancelar, límites Pro visibles (todos los repos seleccionados, 30 validaciones, 10 Fix PR por repo durante los 14 días, 90 días, máx. 5 hallazgos), sin auto-cobro; al vencer pausa reviews y dashboard read-only con recomendación y resumen de valor; si contrata durante el trial empieza el ciclo pago con sus cupos. Planes Indie (USD 19/mes, anual 190/año, 1 dev/1 repo habilitado público o privado, 5 validaciones/mes, 30 días), Pro (USD 29/dev activo/mes, anual 24/dev/mes, todos los repos seleccionados, 30 validaciones/mes por org, 90 días, piso 1 dev activo, mismo dev una vez), Team (USD 49/dev/mes, anual 41/dev/mes, 150 validaciones/mes, 12 meses, soporte prioritario, acceso anticipado, mismo piso/conteo), Repo (USD 59/repo activo/mes, anual 49/repo/mes, cada repo habilitado público o privado cuenta como activo desde que se habilita reciba o no PRs, hasta 5 devs activos por repo, 30 validaciones/mes por repo, 90 días, extras USD 29/dev/mes); sin mínimo de asientos; anual 2 meses de descuento; Polar Checkout + portal (Merchant of Record; Polar procesa pagos con Stripe, sin integración directa con Stripe); cupos visibles en dashboard y comentario; upgrades en contexto; recomendación y resumen de valor; unidad de validación y cupos mensuales desde inicio de suscripción también en anuales, sin acumular; 10 Fix PR/mes/repo total (plantillas o IA) contando solo creados; Fix PR con IA consume 1 validación al crearse si algún fix usa IA (mixto 1, solo plantillas 0), fallidos no consumen cupo del cliente; agotamiento: Fix PR → solo Apply suggestion/Copiar fix; validaciones → reglas y plantillas sujetas al tope de Fix PR, sin IA; Indie máx. 5 Fix PR con IA/mes compartiendo cupo con análisis contextual; medición mensual vs anual con snapshot, piso 1 dev activo en Pro/Team, repo público/privado en Repo e Indie 1 repo total, upgrades inmediatos sin reset de cupo, downgrade/cancelación al final del ciclo, downgrade purga exceso de retención; impagos Polar past_due con reintentos 2/7/14/21 días, gracia propia Kobudo 7 días desde past_due_at, al día 7 read-only aunque Polar reintente, reactivación automática si cobra hasta día 21, fuente de verdad en máquina de estados Kobudo + webhooks Polar + reconciliación, Polar benefit grace 7 días como espejo si existe, sin reembolsos automáticos; créditos solo manuales y Fundadores cupón manual en Polar; bloqueo duro de Indie al segundo repo o committer activo (commits últimos 90 días, sin bots). Fuera: Launch Pack, Plan Agencia, GitHub Marketplace billing, planes custom, overage automático, pack automático de créditos. Usá GLOSSARY.md y ADRs. Mostrame seams y confirmalos antes de publicar en .scratch/slice-5b-cobro/spec.md.
 ```
 
 ```text
-/architect Diseñá el estado de trial, suscripción, plan, cupos y entitlements: máquina de estados trial → activo → vencido/cancelado, idempotencia de webhooks Stripe, relación cuenta/repo/dev activo, cupo de validaciones y cupo de IA/Fix PR, Chequeo de límites y upgrades en contexto. Guardá el sketch aprobado en .scratch/slice-5b-cobro/architecture.md. No implementes código.
+/architect Diseñá el estado de trial, suscripción, plan, cupos y entitlements: máquina de estados trial → activo → past_due (gracia Kobudo 7 días) → read-only → reactivado/cancelado, idempotencia de webhooks Polar y reconciliación periódica, relación cuenta/repo/dev activo (commits últimos 90 días, sin bots; Pro/Team piso 1 y conteo por cuenta; Repo por repo), cupo de validaciones y cuota de Fix PR/IA (10 Fix PR/mes/repo total; IA consume 1 validación al crear si algún fix usa IA; mixto 1; plantillas 0; fallidos no consumen cliente; períodos mensuales desde inicio de suscripción también en anuales; sin acumulación), bloqueo duro de Indie, medición mensual/anual y upgrades/downgrades, crédito manual de soporte y chequeo de límites y upgrades en contexto. Guardá el sketch aprobado en .scratch/slice-5b-cobro/architecture.md. No implementes código.
 ```
 
 ```text
@@ -764,26 +773,28 @@ git tag slice-4-start
 git tag slice-5b-start
 ```
 
-**Construcción:** `/implement-spec` con `slice-5b-cobro` (plantilla 7.2). Secuencia exacta: (1) mergear con `billing` apagada; (2) correr `/interrogate` sobre el diff de cobro; (3) corregir blockers y repetir; (4) activar `billing` en staging usando Stripe test; (5) correr `verify`. En producción sigue apagada hasta el gate; nunca cobros reales antes de tiempo.
+**Construcción:** `/implement-spec` con `slice-5b-cobro` (plantilla 7.2). Secuencia exacta: (1) mergear con `billing` apagada; (2) correr `/interrogate` sobre el diff de cobro; (3) corregir blockers y repetir; (4) activar `billing` en staging usando Polar test/sandbox; (5) correr `verify`. En producción sigue apagada hasta el gate; nunca cobros reales antes de tiempo.
 
 **Interrogatorio del diff de cobro (con `billing` todavía apagada):**
 
 ```text
-/interrogate Revisá el diff de la Slice 5b desde slice-5b-start hasta HEAD. Intentá romper: webhooks falsos o repetidos de Stripe, idempotencia, fechas de trial, acceso a plan pago sin pago, cupos negativos o infinitos, cambios de plan sin prorrateo, upgrade forzado de Indie, portal de cliente, manipulación de precios desde el cliente, fugas de datos de pago y carreras de suscripción. Solo reportá hallazgos probados con una corrida real o test.
+/interrogate Revisá el diff de la Slice 5b desde slice-5b-start hasta HEAD. Intentá romper: webhooks falsos o repetidos de Polar, idempotencia, fechas de trial, reset de trial por reinstalar/cancelar, cuentas que ya tuvieron trial o plan pago, acceso a plan pago sin pago o durante past_due después de la gracia, reactivación tras reintento Polar, cupos negativos o infinitos, acumulación de cupos entre meses, cambios de plan sin prorrateo, upgrade sin reset de cupo o con reset indebido, upgrade forzado de Indie, medición mensual/anual de devs y repos, piso de 1 dev activo en Pro/Team, repo público/privado en Repo o Indie, tope de 10 Fix PR totales incluyendo plantillas, conteo de Fix PR mixtos/IA, portal de cliente, manipulación de precios desde el cliente, fugas de datos de pago y carreras de suscripción. Solo reportá hallazgos probados con una corrida real o test.
 ```
 
 **Verificación:**
 
 ```text
-/maintain-verification-skill Actualizá la skill verify y su mapa de features para la Slice 5b: onboarding a trial, checkout con tarjeta de prueba, portal de cliente, cupos visibles, upgrade en contexto, recomendación y resumen de valor. Después corré verify contra staging y mostrame evidencia y fallos.
+/maintain-verification-skill Actualizá la skill verify y su mapa de features para la Slice 5b: onboarding a trial, elegibilidad y único trial por cuenta GitHub, inicio por instalación+repo, checkout con pago de prueba en Polar, portal de cliente, cupos visibles, upgrades en contexto, medición de devs/repos activos, recomendación y resumen de valor. Después corré verify contra staging y mostrame evidencia y fallos.
 ```
 
 **Gate 8-ene (gate intermedio del sprint):**
 
 - [ ] Cuenta nueva instala → primer hallazgo en sesión (5a) E2E.
-- [ ] Trial de 14 días sin tarjeta; límites Pro visibles; sin auto-cobro.
-- [ ] Checkout con tarjeta de prueba, portal de cliente, upgrade Indie→Pro y Pro→Team funcionan en Stripe test.
-- [ ] Cupos visibles y respetados; resumen de valor al finalizar el trial.
+- [ ] Trial de 14 días corridos desde instalación activa + primer repo (lo que ocurra último), único por cuenta GitHub, sin reset por desinstalar/reinstalar/cancelar; cuenta con plan pago activo o trial/plan pago previo no es elegible; límites Pro visibles (30 validaciones, 10 Fix PR por repo durante los 14 días, 90 días, máx. 5 hallazgos); sin auto-cobro; al vencer pausa reviews y dashboard read-only con recomendación y resumen de valor; contratar después reanuda.
+- [ ] Checkout con pago de prueba, portal de cliente, upgrade Indie→Pro y Pro→Team funcionan en Polar test/sandbox; upgrade inmediato aplica cupo nuevo sin reiniciar el cupo (solo trial→pago arranca limpio); downgrade/cancelación al final del ciclo; downgrade purga exceso de retención.
+- [ ] Medición y cobro: mensual con snapshot de devs activos al inicio y sync a Polar para el ciclo siguiente sin prorrateo; anual con snapshot de devs/repos al inicio, precio bloqueado 12 meses y upgrade de cantidad self-serve prorrateado; Pro/Team piso 1 dev activo y mismo dev contado una vez; Repo cuenta cada repo habilitado (público o privado) y devs por repo con base 5 + extras USD 29/dev/mes; Indie 1 repo habilitado total.
+- [ ] Cupos visibles y respetados: 10 Fix PR/mes/repo total (plantillas o IA, solo creados); IA consume 1 validación al crear si algún fix usa IA (mixto 1, plantillas 0; fallidos no consumen cliente); períodos mensuales desde inicio de suscripción también en anuales, sin acumular; al agotar Fix PR solo Apply suggestion/Copiar fix; al agotar validaciones reglas + plantillas sujetas al tope de Fix PR, sin IA; Indie máx. 5 Fix PR con IA/mes compartiendo cupo; créditos solo manuales; Fundadores cupón manual; bloqueo duro de Indie probado.
+- [ ] Impagos: Polar past_due con reintentos a los 2/7/14/21 días; gracia propia de 7 días desde past_due_at con reviews/dashboard activos; día 7 sin pago pausa reviews/read-only aunque Polar siga reintentando; reintento exitoso hasta día 21 reactiva automáticamente; si Polar revoca queda read-only con retención; fuente de verdad máquina Kobudo + webhooks + reconciliación; gracia de beneficios Polar en 7 días como espejo si existe; sin reembolsos automáticos salvo ley/Polar.
 - [ ] `verify` E2E verde en staging.
 - [ ] Si algo de esto está rojo, **no se llega al 15 con todo**: seguir en el colchón hasta 5-feb/9-feb sin recortar V1 ni activar cobros reales antes de tiempo.
 
@@ -791,18 +802,18 @@ git tag slice-5b-start
 
 - **Slug:** `slice-6-escaner`
 - **Fechas:** 9–11 ene.
-- **Objetivo:** `/scan`: pegar URL de PR público de GitHub, reglas deterministas leen el diff público, devuelve 1 hallazgo real destacado (o señal, “sin hallazgos” o “inconcluso” con motivo) con evidencia, explicación llana, impacto, fix copiable, títulos reales restantes bloqueados y CTA contextual. PR privado o inexistente: estado “privado o no existe” con tres salidas: (1) primaria, analizar diff en el navegador; (2) secundaria, instalar App con trial 14 días; (3) más adelante, escaneo autenticado (no V1). `/scan/local`: pegar diff (`gh pr diff <n>`, URL `.diff` o `git diff`), reglas 100 % en el cliente, sin registro, sin enviar código por red; mismo resultado acotado que reglas v0; CTA a instalar. Reporte compartido enmascarado con `noindex` y TTL. Sin LLM, sin guardar código, solo datos públicos o propios.
+- **Objetivo:** `/scan`: aceptar solo URLs canónicas de PR de GitHub (`github.com`, parseo estricto owner/repo/número y allowlist de host), sin seguir redirects, timeout corto, límite de tamaño de diff/archivos y rate limit por IP; consultar solo la API pública de GitHub sin token de instalación ni credenciales de usuario (opcionalmente token server-side limitado a lectura pública por env si el límite anónimo de 60 req/h por IP queda corto), nunca acceder a repos privados y devolver el mismo estado “privado o no existe” para privados o inexistentes. Con reglas deterministas lee el diff público y devuelve 1 hallazgo real destacado (o señal, “sin hallazgos” o “inconcluso” con motivo) con evidencia, explicación llana, impacto, fix copiable, títulos reales restantes bloqueados y CTA contextual. PR privado o inexistente: estado “privado o no existe” con tres salidas: (1) primaria, analizar diff en el navegador; (2) secundaria, instalar App con trial 14 días; (3) más adelante, escaneo autenticado (no V1). `/scan/local`: pegar diff (`gh pr diff <n>`, URL `.diff` o `git diff`), reglas 100 % en el cliente, sin registro, sin enviar código por red; mismo resultado acotado que reglas v0; CTA a instalar. Reporte compartido enmascarado: guarda solo hallazgos y explicación enmascarados (regla, severidad, impacto, ubicación enmascarada; sin código, diff crudo, valores de secretos ni rutas sensibles), URL aleatoria no adivinable, `noindex` y TTL de 24 h, con purga automática al vencer. Sin LLM, sin guardar código, solo datos públicos o propios.
 - **Fuera:** Spec 03 (vista previa del comentario real, copiar comentario, probar fix en navegador), escaneo autenticado de URL privada, más reglas/lenguajes, historial con cuenta.
 - **Driver:** `/implement-spec`; arquitectura obligatoria.
 
 **Chat de planificación (nuevo):**
 
 ```text
-/to-spec Spec de la Slice 6 — escáner público y local. Objetivo: /scan con URL de PR público (reglas deterministas, 1 hallazgo destacado o señal/sin hallazgos/inconcluso con motivo, evidencia, explicación llana, impacto, fix copiable, títulos reales restantes bloqueados, CTA contextual); estado privado/no existe con tres salidas, siendo la primaria analizar el diff en el navegador y la secundaria instalar la App con trial, y la tercera (escaneo autenticado) fuera de V1; /scan/local con diff pegado, reglas 100 % en el navegador, sin registro y sin enviar código por red, mismo resultado acotado; reporte compartido enmascarado con noindex y TTL; sin LLM ni guardado de código. Reusar el motor de reglas de Slice 1. Fuera: Spec 03, escaneo autenticado de URL privada, más lenguajes/reglas, historial con cuenta. Usá GLOSSARY.md y ADRs. Mostrame seams y confirmalos antes de publicar en .scratch/slice-6-escaner/spec.md.
+/to-spec Spec de la Slice 6 — escáner público y local. Objetivo: /scan con URL canónica de PR de github.com únicamente (parseo estricto owner/repo/número, allowlist de host, sin redirects, timeout corto, límite de tamaño de diff/archivos, rate limit por IP), solo API pública de GitHub sin token de instalación ni credenciales de usuario (opcionalmente token server-side de lectura pública por env si el límite anónimo de 60 req/h por IP queda corto), nunca acceso a repos privados (privado o inexistente = mismo estado “privado o no existe”); con reglas deterministas, 1 hallazgo destacado o señal/sin hallazgos/inconcluso con motivo, evidencia, explicación llana, impacto, fix copiable, títulos reales restantes bloqueados, CTA contextual; estado privado/no existe con tres salidas, primaria analizar el diff en el navegador y secundaria instalar la App con trial, tercera fuera de V1; /scan/local con diff pegado, reglas 100 % en el navegador, sin registro y sin enviar código por red, mismo resultado acotado; reporte compartido enmascarado con solo hallazgos y explicación enmascarados (regla, severidad, impacto, ubicación enmascarada; sin código, diff crudo, valores de secretos ni rutas sensibles), URL aleatoria no adivinable, noindex y TTL 24 h con purga automática; sin LLM ni guardado de código. Reusar el motor de reglas isomorfo `packages/rules` de Slice 1. Fuera: Spec 03, escaneo autenticado de URL privada, más lenguajes/reglas, historial con cuenta. Usá GLOSSARY.md y ADRs. Mostrame seams y confirmalos antes de publicar en .scratch/slice-6-escaner/spec.md.
 ```
 
 ```text
-/architect Diseñá el núcleo de reglas compartido cliente/servidor para el escáner (isomorfo, sin código del servidor en el bundle cliente), el parser de diff acotado, los estados de /scan y /scan/local, el reporte enmascarado y el token compartido con TTL/noindex, y la reutilización del mismo motor de reglas de Slice 1. Guardá el sketch aprobado en .scratch/slice-6-escaner/architecture.md. No implementes código.
+/architect Diseñá el núcleo de reglas compartido cliente/servidor para el escáner (reutilizando `packages/rules` isomorfo, sin código del servidor en el bundle cliente), el parser estricto de URLs de PR de github.com y el cliente de API pública de GitHub (sin token de instalación, sin redirects, timeout, límites de diff/archivos, rate limit por IP; token público opcional por env), los estados de /scan y /scan/local, el reporte enmascarado (solo hallazgos/explicación enmascarados sin código/diff crudo/secretos/rutas sensibles, URL aleatoria no adivinable, noindex, TTL 24 h, purga) y la reutilización del mismo motor de reglas de Slice 1. Guardá el sketch aprobado en .scratch/slice-6-escaner/architecture.md. No implementes código.
 ```
 
 ```text
@@ -814,15 +825,16 @@ git tag slice-5b-start
 **Verificación:**
 
 ```text
-/maintain-verification-skill Actualizá la skill verify y su mapa de features para la Slice 6: /scan con PR público, estado privado con salidas, /scan/local sin red con el diff y reporte enmascarado. Después corré verify contra staging y mostrame evidencia y fallos.
+/maintain-verification-skill Actualizá la skill verify y su mapa de features para la Slice 6: /scan con PR público canónico de github.com, rechazo de URL no canónica/otro host y redirects, estado privado o inexistente igual, /scan/local sin red con el diff, reporte enmascarado con URL aleatoria no adivinable, noindex y TTL 24 h, sin código/diff crudo/secretos/rutas sensibles, purgado al vencer. Después corré verify contra staging y mostrame evidencia y fallos.
 ```
 
 **Gate 11-ene:**
 
 - [ ] `/scan` con PR público real devuelve un hallazgo con evidencia, explicación, impacto, fix copiable y CTA; o estado honesto con motivo.
-- [ ] PR privado/inexistente muestra el estado y las salidas correctas; la primaria es analizar en el navegador.
+- [ ] `/scan` acepta solo URLs canónicas de PR de github.com (parseo estricto owner/repo/número y allowlist de host), no sigue redirects, aplica timeout/límites de diff y rate limit por IP, consulta solo API pública sin token de instalación ni credenciales de usuario (opcionalmente token público por env si el límite anónimo de 60 req/h por IP queda corto) y nunca accede a repos privados.
+- [ ] PR privado/inexistente muestra el mismo estado “privado o no existe” y las salidas correctas; la primaria es analizar en el navegador.
 - [ ] `/scan/local` funciona 100 % en el navegador; una prueba de red demuestra que el diff no sale del dispositivo.
-- [ ] Reporte compartido enmascarado con `noindex` y TTL; sin guardar código.
+- [ ] Reporte compartido enmascarado guarda solo hallazgos/explicación enmascarados (regla, severidad, impacto, ubicación enmascarada; sin código, diff crudo, secretos ni rutas sensibles), con URL aleatoria no adivinable, `noindex`, TTL 24 h y purga automática al vencer; sin guardar código.
 - [ ] `verify` E2E verde en staging.
 
 ### 8.8 Slice 7 — Lanzamiento V1: páginas, free OSS beta, evidencia y analítica
@@ -833,16 +845,16 @@ git tag slice-5b-start
   - 6 páginas de decisión públicas: 2 recetas + 4 comparativas honestas, enlazadas desde home/Trust Center y hacia `/scan` y trial; una receta para builders independientes con ingresos; medir visitante→escaneo/signup; sin pSEO masivo.
   - `llms.txt` como higiene.
   - Textos/listings para GitHub Marketplace (gratuito), G2, Capterra, TrustRadius, AlternativeTo y SaaSHub (la publicación manual en cada plataforma puede hacerla una persona; el entregable de la app es el contenido y los enlaces).
-  - Free OSS/público en beta cerrada: 1 repo por maintainer/org, ≤50 PRs/mes, solo reglas deterministas, sin validaciones, opt-in, badge “Scanned by Kobudo Security”; allowlist configurable. Event credits: 14 días de Pro + 25 validaciones, 2–3 eventos/trimestre, topados. Sin free privado permanente.
+  - Free OSS/público en beta cerrada: 1 repo por maintainer/org, ≤50 PRs/mes, solo reglas deterministas, sin validaciones, opt-in, badge “Scanned by Kobudo Security”, retención 30 días; allowlist configurable. Event credits: 14 días de Pro + 25 validaciones, 2–3 eventos/trimestre, topados, retención 90 días cuando aplica. Sin free privado permanente.
   - Plantilla de página de evidencia por cliente para 5 design partners (formato concierge, manual; no es certificación SOC 2/ISO; no productizada).
-  - Analítica: eventos `scan_page_view` → `scan_valid` → `signup` → `app_install` → `first_finding` → `first_fix` → `pql` → `paid`; atribución con `ref=scan&scan_id=`, UTM, `ref=partner`, `ref=creator`, `ref=agent`, `ref=indie`, self-reported “¿cómo nos conociste?”; sin PII. PQL = repo activo + primer PR revisado + primer fix aplicado + ≥2 devs activos.
+  - Analítica: PostHog Cloud EU (Frankfurt, AWS eu-central-1), cuenta/proyecto EU nuevo en Slice 7 (no existe cuenta US; no migrar datos ni compartir API keys entre regiones); eventos anónimos server-side, sin cookies de tracking, sin session replay ni autocapture, IP descartada, GeoIP deshabilitado, sin PII ni identificadores de GitHub. Eventos `scan_page_view` → `scan_valid` → `signup` → `app_install` → `first_finding` → `first_fix` → `pql` → `paid`; atribución con `ref=scan&scan_id=`, UTM, `ref=partner`, `ref=creator`, `ref=agent`, `ref=indie`, self-reported “¿cómo nos conociste?”; sin PII. PQL = repo activo + primer PR revisado + primer fix aplicado + ≥2 devs activos.
 - **Fuera:** 10–20 comparativas + 5–10 recetas al día 90; Product Hunt/Show HN (después de ≥100 instalaciones activas); programa partner/creator; Launch Pack; paid/outbound/ABM; pSEO masivo.
 - **Driver:** `/implement-spec`; arquitectura no obligatoria salvo que aparezca una forma nueva (config de allowlist/eventos); si se corre, guardar `architecture.md`.
 
 **Chat de planificación (nuevo):**
 
 ```text
-/to-spec Spec de la Slice 7 — lanzamiento V1. Objetivo: 6 páginas de decisión (2 recetas + 4 comparativas honestas, una receta para builders indie con ingresos) enlazadas a /scan y trial; llms.txt; textos para listings GitHub Marketplace gratuito, G2, Capterra, TrustRadius, AlternativeTo y SaaSHub; free OSS beta cerrada con allowlist (1 repo por maintainer/org, ≤50 PRs/mes, reglas deterministas, sin validaciones, opt-in, badge "Scanned by Kobudo Security") y event credits (14 días Pro + 25 validaciones, 2–3 eventos/trimestre); plantilla de página de evidencia concierge para 5 design partners; analítica PostHog del embudo scan_page_view → scan_valid → signup → app_install → first_finding → first_fix → pql → paid con refs scan/scan_id, UTM, partner, creator, agent, indie y self-reported, sin PII. Fuera: 10–20 comparativas/5–10 recetas al día 90, Product Hunt/Show HN, partner/creator, Launch Pack, paid/outbound/ABM, pSEO masivo. Usá PRD, pricing-strategy.md, gtm-plan.md y GLOSSARY.md/ADRs. Mostrame seams si aplica y confirmalos antes de publicar en .scratch/slice-7-lanzamiento/spec.md.
+/to-spec Spec de la Slice 7 — lanzamiento V1. Objetivo: 6 páginas de decisión (2 recetas + 4 comparativas honestas, una receta para builders indie con ingresos) enlazadas a /scan y trial; llms.txt; textos para listings GitHub Marketplace gratuito, G2, Capterra, TrustRadius, AlternativeTo y SaaSHub; free OSS beta cerrada con allowlist (1 repo por maintainer/org, ≤50 PRs/mes, reglas deterministas, sin validaciones, opt-in, badge "Scanned by Kobudo Security", retención 30 días) y event credits (14 días Pro + 25 validaciones, 2–3 eventos/trimestre, retención 90 días cuando aplica); plantilla de página de evidencia concierge para 5 design partners; analítica PostHog Cloud EU (cuenta/proyecto EU nuevo, sin cuenta US ni migrar datos ni compartir keys; eventos anónimos server-side, sin cookies de tracking, sin session replay ni autocapture, IP descartada, GeoIP deshabilitado, sin PII ni identificadores de GitHub) del embudo scan_page_view → scan_valid → signup → app_install → first_finding → first_fix → pql → paid con refs scan/scan_id, UTM, partner, creator, agent, indie y self-reported. Fuera: 10–20 comparativas/5–10 recetas al día 90, Product Hunt/Show HN, partner/creator, Launch Pack, paid/outbound/ABM, pSEO masivo. Usá PRD, WORKFLOW y GLOSSARY.md/ADRs. Mostrame seams si aplica y confirmalos antes de publicar en .scratch/slice-7-lanzamiento/spec.md.
 ```
 
 ```text
@@ -854,7 +866,7 @@ git tag slice-5b-start
 **Verificación:**
 
 ```text
-/maintain-verification-skill Actualizá la skill verify y su mapa de features para la Slice 7: páginas de decisión y enlaces, free OSS allowlist/badge, eventos del embudo y atribución. Después corré verify contra staging y mostrame evidencia y fallos.
+/maintain-verification-skill Actualizá la skill verify y su mapa de features para la Slice 7: páginas de decisión y enlaces, free OSS allowlist/badge, eventos del embudo y atribución en PostHog Cloud EU anónimo server-side sin cookies/replay/autocapture/IP/GeoIP/PII. Después corré verify contra staging y mostrame evidencia y fallos.
 ```
 
 **Gate 13-ene:**
@@ -862,7 +874,7 @@ git tag slice-5b-start
 - [ ] 6 páginas publicadas, honestas, enlazadas a `/scan` y trial; sin claims no soportados.
 - [ ] `llms.txt` y textos de listings listos.
 - [ ] Free OSS allowlist + badge funcionando en un repo de prueba; sin validaciones ni free privado.
-- [ ] Eventos del embudo visibles en PostHog con refs; sin PII.
+- [ ] Eventos del embudo visibles en PostHog Cloud EU con refs; sin cookies, replay/autocapture, IP, GeoIP, PII ni identificadores de GitHub; cuenta/proyecto EU nuevo sin datos migrados ni keys compartidas.
 - [ ] Plantilla de evidencia concierge lista para los 5 design partners.
 - [ ] `verify` E2E verde en staging.
 
@@ -915,13 +927,13 @@ Si el 15-ene algo no está verde: **no se declara V1 completa**. Se sigue en el 
 
 | Fecha | Qué hacer | Sesiones / comandos | Evidencia / gate |
 |---|---|---|---|
-| **Lun 21-dic** | Repo, `.gitignore`, `SPRINT.md`; planificar Slice 1; wizard cuentas base | Paso 0; Chat A: `/grill-with-docs` → `/to-spec` → `/architect` → `/to-tickets`; Chat B: `/wizard` | Archivos de planificación commiteados; cuentas y secrets listos |
-| **Mar 22–Jue 24-dic** | Construir y verificar Slice 1 | Chat C: `/implement-spec`; merge a main; Chat D: `/create-verification-skill` + `verify` | PR sembrado con comentario + Check; push que corrige resuelve; verify E2E |
+| **Mar 22-dic** | Repo, `.gitignore`, `SPRINT.md`; planificar Slice 1; wizard cuentas base | Paso 0; Chat A: `/grill-with-docs` → `/to-spec` → `/architect` → `/to-tickets`; Chat B: `/wizard` | Archivos de planificación commiteados; cuentas y secrets listos |
+| **Mié 23–Jue 24-dic** | Construir y verificar Slice 1 | Chat C: `/implement-spec`; merge a main; Chat D: `/create-verification-skill` + `verify` | PR sembrado con comentario + Check; push que corrige resuelve; verify E2E |
 | **Vie 25–Dom 27-dic** | Slice 2 | Chat planificación (`/to-spec` → `/architect` → `/to-tickets`); Chat build `/implement-spec`; `/maintain-verification-skill` + `verify` | Hallazgo contextual; sin FP en patrón seguro; feedback suprime repetición; verify |
 | **Lun 28–Jue 31-dic** | Slice 3 | Planificación; `git tag slice-3-start`; chat por ticket con `/poteto-mode`; `/interrogate`; `/maintain-verification-skill` + `verify` | Fix PR base E2E; sin escritura fuera de allowlist; interrogate sin blockers; flag `fix_pr` |
 | **Vie 1–Lun 4-ene** | Slice 4 | Planificación; `git tag slice-4-start`; chat por ticket con `/poteto-mode`; `/interrogate` + inyección; verify | Fix PR IA E2E; verificación estática; 0 falsos “Fix verificado”; `fix_pr_llm` |
 | **Mar 5–Mié 6-ene** | Slice 5a | Planificación; `/implement-spec`; `/maintain-verification-skill` + verify | Onboarding mínimo, permisos, Trust Center básico, primer hallazgo en sesión |
-| **Mié 6–Vie 8-ene** | Slice 5b | `/wizard` Stripe; planificación con `/architect`; `git tag slice-5b-start`; `/implement-spec`; `/interrogate`; verify | Checkout/portal/cupos/upgrades test; **Gate 8-ene** |
+| **Mié 6–Vie 8-ene** | Slice 5b | `/wizard` Polar; planificación con `/architect`; `git tag slice-5b-start`; `/implement-spec`; `/interrogate`; verify | Checkout/portal/cupos/upgrades en Polar test/sandbox; **Gate 8-ene** |
 | **Sáb 9–Lun 11-ene** | Slice 6 | Planificación; `/architect`; `/implement-spec`; `/maintain-verification-skill` + verify | `/scan` + `/scan/local`; sin red en local; reporte enmascarado; **Gate 11** |
 | **Sáb 9–Mar 12–13-ene** | Slice 7 (contenido puede arrancar el 9 en worktree aparte) | Planificación; `/implement-spec`; `/maintain-verification-skill` + verify | 6 páginas, free OSS, eventos, evidencia; **Gate 13** |
 | **Mié 14–Jue 15-ene** | Hardening y cierre | Planificación corta; `/implement-spec`; `/interrogate` si aplica; verify final | Flags apagadas en prod, repo de prueba, checklist V1; **Gate 15-ene** |
@@ -931,21 +943,29 @@ Si el 15-ene algo no está verde: **no se declara V1 completa**. Se sigue en el 
 
 ---
 
-## 10. Decisiones que el grill debe cerrar y defaults
+## 10. Decisiones cerradas en el grill (22-dic-2026) y defaults
 
-Si el grill no decide algo, se usa el default y se registra en ADR. No se deja abierto.
+El grill cerró stack, slices, permisos/seguridad, LLM, cobro, onboarding, escáner y privacidad. Lo que no esté decidido usa el default y se registra en un ADR.
 
-| Decisión | Default si no hay razón fuerte | Dónde queda |
+| Decisión | Decisión cerrada / default | Dónde queda |
 |---|---|---|
-| Stack | TypeScript + Next.js + Postgres gestionado + Vercel + Stripe + GitHub App + LLM con salida estructurada | `docs/adr/0001-...md` |
-| Lenguaje y reglas iniciales | TypeScript/JavaScript; 2–3 reglas de alta señal, cobertura acotada | `spec.md` Slice 1 + ADR si aplica |
-| Proveedor LLM | Uno con retención cero/no entrenamiento, salida estructurada y tope de gasto; sin código retenido | ADR |
-| Permisos GitHub App | App única con permisos de `06-fix-pr-v1.md`; escritura limitada por código a `kobudo/fix/...` y solo con POST confirmado | ADR + spec Slice 3 |
-| Límites Fix PR/IA | Máx. 5 hallazgos por Fix PR; 1 PR abierto por PR original; 10 Fix PR/mes/repo; cada Fix PR con IA consume 1 validación; plantillas no consumen cupo de IA | ADR + specs Slice 3/4/5b |
-| Trial y planes | 14 días sin tarjeta con límites Pro; Indie/Pro/Team/Repo con precios y cupos del PRD y `pricing-strategy.md` | ADR + spec Slice 5b |
-| Free OSS beta y eventos | Allowlist 1 repo/maintainer/org, ≤50 PRs/mes, solo reglas deterministas, sin validaciones, opt-in, badge; event credits 14 días Pro + 25 validaciones, 2–3/trimestre | spec Slice 7 |
-| Escáner | Mismo motor de reglas; `/scan/local` 100 % cliente; sin LLM; sin guardar código | spec Slice 6 |
-| Fecha de entrega | Meta agresiva 15-ene en staging/privado; lanzamiento público 9-feb; colchón 16-ene–5-feb | `SPRINT.md` y ADR de planificación |
+| Stack y hosting | TypeScript estricto + Next.js (App Router) en Railway (web + worker persistente en el mismo repo); Supabase Postgres + Auth con GitHub; Drizzle server-side; Polar (Merchant of Record; sin integración directa con Stripe, Polar procesa pagos con Stripe); GitHub App única; LLM con salida estructurada detrás de adaptador (Anthropic Claude por defecto); pnpm monorepo con `apps/web` + `packages/rules` puro e isomorfo | `docs/adr/0001`, `0003`, `0004`, `0008` |
+| Jobs y ejecución | Tabla de jobs en Postgres + worker persistente en Railway con polling; lease, backoff, idempotencia por repo/PR/head SHA/finding; sin Vercel Cron/serverless/cola gestionada; un paso acotado por job | `docs/adr/0002` |
+| Lenguaje y reglas iniciales | TypeScript/JavaScript; 2–3 reglas de alta señal, cobertura acotada; reglas en `packages/rules` puro e isomorfo desde Slice 1 | `spec.md` Slice 1 + ADR-0001 |
+| Proveedor LLM | Anthropic Claude único detrás de adaptador, API pagada con no-entrenamiento y retención cero/ZDR verificados antes de habilitar `fix_pr_llm`; un solo modelo de frontera con snapshot exacto pinned por env, sin alias flotante ni cambio en runtime; upgrade solo con deploy y evals; OpenAI fallback condicional con la misma regla; tope global USD 200/mes inicial (sub-tope staging USD 25 y producción hasta USD 175, o equivalente), alertas 50/80 %, apagado automático al 100 %, 1 reintento | `docs/adr/0008`, `0012` |
+| Permisos GitHub App y login | App única con `contents: write`, `pull_requests: write`, `checks: write`, `metadata: read`; spike App + Supabase Auth al inicio de Slice 2 y fallback OAuth App de solo identidad `read:user user:email` (nunca `repo`) si Supabase no acepta la App o exige scopes; lecturas/escrituras de repo siempre por la GitHub App instalada; toda escritura por POST autenticado con CSRF/token de un solo uso y permiso; feedback de supresión exige write/triage; Check V1 estado+resumen+link sin JSON de agente; tarjeta de fix con 3 acciones sin botón de agente | `docs/adr/0003`, `0005`, `0011` + spec Slice 3 |
+| Feedback y supresión | “Esto no es un problema” con cinco categorías fijas sin texto libre (`false_positive`, `test_or_fixture`, `already_sanitized`, `accepted_risk`, `other`), una sola supresión activa idempotente por huella (repo + regla + archivo + HMAC-SHA256 normalizada), undo desde dashboard por write/triage con POST + CSRF y auditoría (quién, cuándo, huella, categoría) solo para revisiones futuras; “Explicame más simple” en página sin reescribir comentario y no suprime; supresiones activas y auditoría no caducan solas, se conservan mientras la instalación siga activa (incluso pausada/read-only) y se purgan al desinstalar o a pedido verificado | `docs/adr/0007`, `0011` + spec Slice 2 |
+| Límites Fix PR/IA y cupo | Máx. 5 hallazgos por Fix PR; 1 PR abierto por PR original; 10 Fix PR/mes/repo total para todos los planes y trial (plantillas o IA), solo Fix PR creados (fallidos no cuentan); 1 validación = 1 corrida de IA por repo+PR+head SHA (análisis contextual + validación selectiva, hasta 1 reintento) deduplicada; Fix PR con IA consume 1 validación al crearse si algún fix usa IA (mixto 1; solo plantillas 0); cupos mensuales desde inicio de suscripción también en anuales, sin acumulación; agotar Fix PR deja Apply suggestion/Copiar fix, agotar validaciones deja reglas + plantillas sujetas al tope de Fix PR sin IA; Indie 5 validaciones/mes comparte cupo y máx. 5 Fix PR con IA; plantillas/reglas/comentario/Check/re-chequeo determinista/feedback no consumen; sin overage automático | `docs/adr/0009`, `0010` + specs Slice 3/4/5b |
+| Trial y planes | Trial de 14 días corridos sin tarjeta desde instalación activa + al menos un repo habilitado (lo que ocurra último), sin pausa por desuso; único por cuenta GitHub (org o usuario), sin reset por desinstalar/reinstalar/cancelar; no elegible con plan pago activo ni si ya usó trial o tuvo plan pago; si contrata durante el trial empieza ciclo pago con sus cupos; límites Pro (todos los repos seleccionados, 30 validaciones, 10 Fix PR por repo durante los 14 días, 90 días retención, máx. 5 hallazgos); sin auto-cobro; al vencer read-only con recomendación y resumen de valor, contratar después reanuda. Precios/cupos Indie/Pro/Team/Repo según PRD; Pro/Team piso 1 dev activo, mismo dev una vez; Repo cada repo habilitado (público o privado) cuenta, base hasta 5 devs activos por repo, extras USD 29/dev/mes; Indie 1 repo habilitado total público o privado; anual 2 meses de descuento; Polar Checkout/Portal/impuestos | `docs/adr/0004`, `0009`, `0010` + spec Slice 5b |
+| Medición, dunning y cambios de plan | Mensual: snapshot de devs activos (humanos distintos con commits en el repo en 90 días, sin bots) al inicio del ciclo y sync a Polar para el ciclo siguiente sin prorrateo mid-cycle; cambios de devs/repos impactan ciclo siguiente. Anual: snapshot de devs y repos al inicio, precio bloqueado 12 meses, sin snapshot mensual; crecimiento con upgrade self-serve de cantidad en Polar prorrateado por el resto del término, bajas en renovación. Upgrade de plan inmediato self-serve aplica cupo nuevo en el período en curso contando uso ya hecho, sin reiniciar cupo; solo trial→pago arranca limpio; downgrade/cancelación al final del ciclo pagado y downgrade purga exceso de retención. Impagos: Polar `past_due` con reintentos 2/7/14/21 días; Kobudo gracia propia 7 días desde `past_due_at` con reviews/dashboard activos; día 7 sin pago read-only aunque Polar reintente; reintento exitoso hasta día 21 reactiva; revocación Polar read-only; fuente de verdad máquina Kobudo + webhooks + reconciliación, Polar benefit grace 7 días como espejo si existe; sin reembolsos automáticos salvo ley/Polar | `docs/adr/0004`, `0010` + spec Slice 5b |
+| Créditos y Fundadores | Créditos adicionales: solo CTA de upgrade y crédito manual de soporte (sin pack automático ni SKU en Polar); Fundadores: cupón manual 50 % por 12 meses a los primeros 10 clientes pagos Pro/Team/Repo (cuentas u organizaciones, no asientos), no aplica a Indie, no automatizado; Indie: bloqueo duro a segundo repo (el nuevo no se revisa; el primario sigue) o segundo committer activo (commits últimos 90 días, sin bots; pausa reviews hasta upgrade) | `docs/adr/0010` |
+| Onboarding y escaneo | Escaneo de onboarding privado una sola vez por cuenta al habilitar el primer repo y quedar activa la instalación: reglas deterministas en hasta 3 PRs mergeados recientes (≤90 días) del repo habilitado (0 validaciones) y máximo 1 análisis contextual en 1 PR (1 validación visible en cupo, solo si hay cupo y path LLM activo); no comenta históricos, no publica Checks, no abre Fix PRs, no guarda código, no se repite al sumar repos ni reintenta automáticamente; sin cupo/LLM solo reglas; estado honesto en dashboard si no hay PRs o hallazgos | `docs/adr/0009` + specs Slice 5a/5b |
+| Datos y retención | Solo metadatos, nunca código/diff/prompts/respuestas LLM en base, logs u observabilidad; tokens de instalación on-demand no persistidos; token de usuario solo en sesión; huella HMAC-SHA256 normalizada con secreto del servidor; retención de revisión: Indie 30d, Pro 90d, Repo 90d, Team 12m, trial 90d, free OSS beta 30d, event credits 90d; backups ≤ 30d; desinstalar invalida tokens y purga metadatos según ventana; **excepción:** supresiones activas y auditoría creación/undo se conservan mientras la instalación siga activa (aun pausada/read-only) y se purgan al desinstalar o a pedido verificado; Trust Center con dos filas de retención | `docs/adr/0006`, `0007`, `0011` |
+| Free OSS beta y eventos | Allowlist 1 repo/maintainer/org, ≤50 PRs/mes, solo reglas deterministas, sin validaciones, opt-in, badge, retención 30 días; event credits 14 días Pro + 25 validaciones, 2–3/trimestre, retención 90 días cuando aplica; sin features pagas | spec Slice 7 + ADR-0007 |
+| Escáner | `/scan` solo URLs canónicas de PR de github.com, API pública de GitHub sin token de instalación ni credenciales de usuario (token público opcional por env si el límite anónimo de 60 req/h por IP queda corto), sin redirects, timeout/límites/rate limit por IP, nunca repos privados (privado o inexistente = mismo estado); solo reglas deterministas, sin LLM; mismo `packages/rules` isomorfo; `/scan/local` 100 % cliente; reporte enmascarado solo con hallazgos/explicación enmascarados (sin código, diff crudo, secretos ni rutas sensibles), URL aleatoria no adivinable, `noindex`, TTL 24 h y purga automática | `docs/adr/0013` + spec Slice 6 |
+| Verificación estática | En proceso dentro del worker (nunca request web), copia efímera en memoria/temp dir aislado, parser puro y allowlist, sin red/secretos/subprocesos/código del repo/tests/build; sin sandbox de ejecución en V1 | `docs/adr/0006` |
+| Analítica y subencargados | PostHog Cloud EU (Frankfurt, AWS eu-central-1), cuenta/proyecto EU nuevo al activar Slice 7 (no existe cuenta US; sin migrar datos ni compartir keys), eventos anónimos server-side, sin cookies de tracking, sin session replay ni autocapture, IP descartada, GeoIP deshabilitado, sin PII ni identificadores de GitHub; no-op hasta Slice 7. Subencargados V1: Railway, Supabase, Polar, GitHub, Anthropic y PostHog; Vercel fuera; OpenAI condicional solo si se habilita fallback de LLM; proveedor de email al elegirse (probablemente antes de Slice 7); Trust Center lista Polar como MoR y aclara que procesa pagos con Stripe, sin integración directa con Stripe | `docs/adr/0012` |
+| Fecha de entrega | Inicio 22-dic-2026; 25 días calendario hasta 15-ene (24 completos después de hoy); meta agresiva 15-ene en staging/privado; lanzamiento público 9-feb; colchón 16-ene–5-feb; gates 8-ene/15-ene/30 (3-feb)/go-no-go 5-feb | `SPRINT.md` y `WORKFLOW-KOBUDO-V1.md` §2.3/§9 |
 
 ---
 
@@ -1084,13 +1104,13 @@ Leé GLOSSARY.md y docs/adr/. No agregues alcance fuera de la spec. Al terminar,
 ### A.5 Wizard de cuentas base (hoy)
 
 ```text
-/wizard Usá las decisiones de GLOSSARY.md y docs/adr/ para guiarme a dejar listas las cuentas de staging de la V1: GitHub App única de staging con los permisos indicados en 06-fix-pr-v1.md, repo de prueba con PRs sembrados (uno con vulnerabilidad resoluble por plantilla, uno contextual y uno limpio), hosting, Postgres gestionado, API key del LLM con retención cero y tope de gasto, y dominio si ya lo tengo. Abrí cada URL, decime qué clic hacer y qué copiar, guardá los valores en .env.local y en los secrets de GitHub, y no muestres secretos en el chat. Dejame un resumen de qué quedó configurado y qué falta.
+/wizard Usá las decisiones de GLOSSARY.md y docs/adr/ para guiarme a dejar listas las cuentas de staging de la V1: GitHub App única de staging con los permisos indicados en 06-fix-pr-v1.md, repo de prueba con PRs sembrados (uno con vulnerabilidad resoluble por plantilla, uno contextual y uno limpio), Railway (web + worker), Supabase (Postgres + Auth GitHub), API key de Anthropic con modelo de frontera pinned por env (snapshot exacto, sin alias flotante; no-entrenamiento/ZDR verificado) y tope de gasto, y dominio si ya lo tengo. Abrí cada URL, decime qué clic hacer y qué copiar, guardá los valores en .env.local y en los secrets de GitHub, y no muestres secretos en el chat. Dejame un resumen de qué quedó configurado y qué falta.
 ```
 
-### A.6 Wizard de Stripe (antes de Slice 5b)
+### A.6 Wizard de Polar (antes de Slice 5b)
 
 ```text
-/wizard Vamos a preparar Stripe en modo test para la Slice 5b de Kobudo. Guiame para crear productos y precios Indie, Pro, Team y Repo en mensual y anual según PRD y pricing-strategy.md, configurar el portal de cliente, webhook y claves de test, y guardar los valores en .env.local y secrets. No muestres secretos en el chat.
+/wizard Vamos a preparar Polar en modo test/sandbox para la Slice 5b de Kobudo. Guiame para crear productos y precios Indie, Pro, Team y Repo en mensual y anual según el PRD §7.4/§8, configurar el portal de cliente, webhook y claves de test/sandbox, y guardar los valores en .env.local y secrets. No muestres secretos en el chat.
 ```
 
 ---
@@ -1109,7 +1129,7 @@ Usar en el Gate 15-ene y en el go/no-go del 5-feb. Cada ítem debe tener evidenc
 - [ ] Comentario breve y honesto cuando no hay hallazgos o estado “inconcluso” con motivo.
 - [ ] Cobertura acotada a un lenguaje y clases priorizadas, declarada en Trust Center.
 - [ ] Re-chequeo en cada push; resolución de lo corregido; no repite ni reabre; no comenta código sanitizado fuera del diff.
-- [ ] Feedback “Esto no es un problema” con motivo y “Explicame más simple”; suprime repeticiones del mismo repo/patrón; alimenta precisión sin exponer código.
+- [ ] Feedback con links firmados a página de Kobudo y POST autenticado (nunca GET): “Esto no es un problema” exige permiso write/triage, pide una de las cinco categorías fijas (`false_positive`, `test_or_fixture`, `already_sanitized`, `accepted_risk`, `other`, sin texto libre), crea una supresión idempotente única por huella (repo + regla + archivo + HMAC-SHA256) y evita repetir en el mismo repo/patrón; undo desde dashboard por write/triage con POST + CSRF y auditoría (quién, cuándo, huella, categoría) solo para revisiones futuras; “Explicame más simple” en página sin reescribir comentario y sin suprimir; supresiones/auditoría se conservan mientras la instalación siga activa y se purgan al desinstalar o a pedido; alimenta precisión sin exponer código.
 - [ ] Validación selectiva cuando es viable.
 
 ### Fix PR
@@ -1128,23 +1148,23 @@ Usar en el Gate 15-ene y en el go/no-go del 5-feb. Cada ítem debe tener evidenc
 ### Onboarding, confianza, cobro y escáner
 
 - [ ] Pantalla de permisos y privacidad antes de instalar: qué se lee, qué se escribe, retención, un repo, sin ejecutar código, sin guardar código, sin merge.
-- [ ] Onboarding mínimo: repo sugerido + escaneo de hasta 3 PRs recientes (≤90 días) sin comentar históricos + primer hallazgo en la misma sesión + checklist visible.
-- [ ] Trust Center básico: permisos, retención, DPA, subencargados, cobertura, límites, PR como dato; sin métricas públicas, VDP ni plan de incidentes.
-- [ ] `/scan` y `/scan/local` con estados honestos, reporte enmascarado `noindex` + TTL, sin LLM, sin guardar código, local 100 % cliente.
+- [ ] Onboarding mínimo: repo sugerido + escaneo de onboarding único por cuenta al habilitar el primer repo (reglas en hasta 3 PRs mergeados ≤90 días, 0 validaciones, + máximo 1 análisis contextual en 1 PR consumiendo 1 validación visible si hay cupo y path LLM activo; sin comentar históricos, sin Checks, sin Fix PRs, sin repetir al sumar repos ni reintentar; estado honesto en dashboard si no hay PRs o hallazgos) + primer hallazgo en la misma sesión + checklist visible.
+- [ ] Trust Center básico: permisos, retención con dos filas separadas (metadatos de revisión: ventana del plan; supresiones y auditoría: mientras la instalación siga activa, se borran al desinstalar o a pedido), DPA, subencargados V1 (Railway, Supabase, Polar, GitHub, Anthropic, PostHog; OpenAI condicional y proveedor de email al elegirse), Polar como MoR que procesa pagos con Stripe, cobertura, límites, PR como dato; sin métricas públicas, VDP ni plan de incidentes.
+- [ ] `/scan` y `/scan/local` con estados honestos; `/scan` solo URLs canónicas de PR de github.com, API pública sin token de instalación, sin redirects/timeout/límites/rate limit, nunca repos privados (privado o inexistente mismo estado), solo reglas deterministas sin LLM; reporte enmascarado solo con hallazgos/explicación enmascarados sin código/diff crudo/secretos/rutas sensibles, URL aleatoria no adivinable, `noindex`, TTL 24 h y purga automática; local 100 % cliente y sin guardar código.
 - [ ] Estado privado/inexistente con las 3 salidas correctas (primaria navegador, secundaria instalar App, tercera fuera de V1).
-- [ ] Trial 14 días sin tarjeta con límites Pro visibles y sin auto-cobro.
-- [ ] Planes Indie, Pro, Team y Repo con precios, cupos, retenciones y upgrades del PRD; anual con 2 meses de descuento; sin mínimo de asientos.
-- [ ] Stripe Checkout + portal de cliente + cupos visibles en dashboard y comentario + CTA de upgrade en contexto.
+- [ ] Trial 14 días corridos sin tarjeta desde instalación activa + primer repo (lo que ocurra último), sin pausa por desuso, único por cuenta GitHub sin reset, no elegible con plan pago activo ni trial/plan pago previo; límites Pro visibles (30 validaciones, 10 Fix PR por repo durante los 14 días, 90 días, máx. 5 hallazgos); sin auto-cobro; vencido read-only con recomendación y resumen de valor; contratar durante el trial inicia ciclo pago con sus cupos; contratar después reanuda.
+- [ ] Planes Indie, Pro, Team y Repo con precios, cupos, retenciones y upgrades del PRD; anual con 2 meses de descuento; sin mínimo de asientos; medición mensual/anual según ADR-0010 (snapshots, piso 1 dev activo en Pro/Team, Repo cuenta cada repo habilitado público o privado y devs por repo, Indie 1 repo habilitado total); 10 Fix PR/mes/repo total (plantillas o IA, solo creados); 1 validación = corrida IA por repo+PR+head SHA deduplicada + 1 por Fix PR con IA al crearse si algún fix usa IA (mixto 1, solo plantillas 0); cupos mensuales desde inicio de suscripción también en anuales sin acumular; agotamiento según ADR-0009; Indie máx. 5 Fix PR con IA/mes compartiendo cupo; bloqueo duro de Indie al segundo repo o committer activo (sin bots).
+- [ ] Polar Checkout + portal de cliente + cupos visibles en dashboard y comentario + CTA de upgrade en contexto; Polar procesa pagos con Stripe sin integración directa; upgrade inmediato sin reset de cupo (solo trial→pago arranca limpio); downgrade/cancelación al final del ciclo y downgrade purga exceso de retención; impagos con reintentos Polar 2/7/14/21 días, gracia propia 7 días desde `past_due_at`, día 7 read-only aunque Polar reintente, reactivación automática al cobrar hasta día 21, fuente máquina Kobudo + webhooks + reconciliación; sin auto-cobro al vencer trial; créditos solo manuales y Fundadores cupón manual.
 - [ ] Recomendación de plan y resumen de valor al finalizar el trial.
-- [ ] Free OSS beta con allowlist, límites, opt-in, badge y sin validaciones; event credits topados; sin free privado permanente.
+- [ ] Free OSS beta con allowlist, límites, opt-in, badge y sin validaciones, retención 30 días; event credits topados con retención 90 días; sin free privado permanente.
 - [ ] Página de evidencia concierge para 5 design partners (manual, sin promesa SOC 2/ISO).
 
 ### Lanzamiento y operación
 
 - [ ] 6 páginas de decisión (2 recetas + 4 comparativas) enlazadas a `/scan` y trial; sin pSEO masivo.
 - [ ] `llms.txt`; textos de listings listos; GitHub Marketplace gratuito, G2, Capterra, TrustRadius, AlternativeTo, SaaSHub.
-- [ ] Analítica del embudo con refs y sin PII; PQL definido.
-- [ ] Flags apagadas en prod, repo de prueba habilitado, kill switches probados.
+- [ ] Analítica del embudo en PostHog Cloud EU (cuenta/proyecto EU nuevo, sin migrar datos ni compartir keys; eventos anónimos server-side, sin cookies, replay/autocapture, IP, GeoIP, PII ni identificadores de GitHub) con refs; PQL definido.
+- [ ] Flags apagadas en prod, repo de prueba habilitado, kill switches probados, tope global de LLM (USD 200/mes, sub-tope staging) y apagado automático al 100 % verificados.
 - [ ] `verify` E2E completo con evidencia; corpus de FP e inyección pasando.
 - [ ] Gate 30 (3-feb) y go/no-go (5-feb) documentados; lanzamiento 9-feb.
 - [ ] `/retro` realizado y mejoras de entorno aplicadas.

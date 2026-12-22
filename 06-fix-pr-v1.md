@@ -1,8 +1,9 @@
 # Spec 06 — Fix PR en 1 clic (V1, IA-first): de hallazgo a PR draft con fix verificado
 
 **Producto:** Kobudo Security · **Fecha:** 20-dic-2026 · **Versión:** 0.2 (**IA-first**, decisión del fundador)
+**Nota de vigencia (22-dic-2026):** el flujo de Fix PR de esta spec sigue vigente, con estas adecuaciones aprobadas en el grill y en el PRD revisado: E-Fix, Spec 07, Check JSON para agentes y botón "Copiar instrucción para mi agente" quedan fuera de V1 (expansión 3); el Check V1 es estado + resumen + enlace y la tarjeta de fix solo ofrece `Abrir PR de fix`/`Abrir PR con los N fixes`, `Apply suggestion` y `Copiar fix`. La verificación estática corre en proceso dentro del worker persistente de Railway (nunca en el request web), sin sandbox de ejecución ni tests/build del repo. La unidad de cupo, el tope de gasto del LLM, los permisos de login/feedback y las reglas de datos/retención se rigen por `GLOSSARY.md` y los ADRs 0003, 0005, 0006, 0007, 0008, 0009 y 0011; las menciones a "Check JSON", agente y cupo de IA de este archivo se leen subordinadas a esas decisiones.
 **Fase:** **V1 — feature central.** Reemplaza para V1 el enfoque post-V1 de N2 en `01-escalera-autofix.md`; esa spec queda como referencia para N1 (post-launch) y para el N2 ampliado (sandbox de ejecución con tests/build, agente que corrige CI, más clases de fix).
-**Depende de:** GitHub App V1, Check JSON y re-chequeo (E-Fix), tarjeta de fix (Spec 05), skill estática (Spec 07, fallback de agentes), motor de reglas + validador contextual, proveedor LLM, copia efímera aislada.
+**Depende de:** GitHub App V1, Check y re-chequeo, tarjeta de fix (Spec 05), motor de reglas + validador contextual, proveedor LLM, copia efímera aislada.
 **Decisiones del fundador (20-dic-2026):**
 1. La mínima fricción estilo Railway/CheckVibe es requisito desde el día 1: instalar una vez y arreglar desde el PR sin copiar prompts.
 2. **IA en el parche (IA-first):** la IA escribe el parche para ampliar cobertura (multi-línea, contextual); las plantillas deterministas quedan solo como **fast path** para fixes mecánicos. No se usa el sandbox de ejecución como requisito: **sin sandbox de ejecución ni tests/build del repo en V1**; la verificación es estática (copia efímera aislada + re-corrido de reglas + re-análisis contextual).
@@ -42,7 +43,7 @@ CheckVibe (`AutoFix` + `AI AutoFix`), Semgrep (`Autofix`), Snyk (`Agent Fix`), A
 3. Una sola instalación de GitHub App; cero configuración de reglas o categorías.
 4. Abrir solo PRs con parche **verificado estáticamente**: el hallazgo objetivo no se reproduce y no aparecen hallazgos nuevos; para hallazgos contextuales, re-análisis con segunda pasada.
 5. Mantener la confianza: nunca auto-merge, nunca push a `main` ni a la rama del autor, nunca escribir sin clic-confirmación, sin ejecutar código del repo, sin guardar código.
-6. Cerrar el loop: 1 comentario + Check JSON actualizado con estado del Fix PR, generador (`template`/`llm`) y "Fix verificado" tras el merge/re-chequeo.
+6. Cerrar el loop: 1 comentario + Check actualizado con estado del Fix PR, generador (`template`/`llm`) y "Fix verificado" tras el merge/re-chequeo.
 7. Medir el embudo completo y la calidad/costo de los parches de IA.
 
 **No-objetivos**
@@ -88,14 +89,14 @@ CheckVibe (`AutoFix` + `AI AutoFix`), Semgrep (`Autofix`), Snyk (`Agent Fix`), A
    - **Path IA:** si no hay plantilla, el modelo recibe el hallazgo estructurado + contexto acotado y devuelve un parche estructurado (ver §5).
 7. **Verifica** en copia efímera aislada (§5): el hallazgo objetivo no se reproduce, no aparecen hallazgos nuevos y el diff cumple las políticas. Sin ejecutar código del repo. Si falla, reintenta 1 vez con el error; si sigue fallando, no hay PR.
 8. Crea la rama `kobudo/fix/<pr>-<batch>` desde el head del PR original, commitea los archivos del parche y abre un **PR draft** contra la rama head del PR original (mismo repo), con cuerpo: hallazgo(s), generador (`Generado por IA · verificado por re-análisis` o `Fix determinista verificado`), verificación, límites, enlace al PR/comentario original y `Revisá y mergeá vos; Kobudo no hace merge automático`.
-9. Actualiza el comentario único y el Check JSON del PR original: `Fix PR abierto: #46 (en revisión)` y enlace. No crea comentarios nuevos.
-10. Cuando el autor mergea el PR de fix (o corrige el hallazgo por otra vía), el re-chequeo del PR original confirma que el hallazgo ya no se reproduce y lo marca **`Fix verificado`**; el Check JSON pasa a `status=resolved`, `verification.state=verified`, `fix_pr.status=merged`.
+9. Actualiza el comentario único y el Check del PR original: `Fix PR abierto: #46 (en revisión)` y enlace. No crea comentarios nuevos.
+10. Cuando el autor mergea el PR de fix (o corrige el hallazgo por otra vía), el re-chequeo del PR original confirma que el hallazgo ya no se reproduce y lo marca **`Fix verificado`**; el Check pasa a resuelto con verificación estática confirmada y el Fix PR a mergeado.
 
 ### 4.2 Variantes y casos borde
 
 | Caso | Comportamiento V1 |
 |---|---|
-| PR desde fork | No se abre Fix PR (la rama head no vive en el repo base): fallback `Apply suggestion`/copiar fix/prompt. Se muestra el motivo. |
+| PR desde fork | No se abre Fix PR (la rama head no vive en el repo base): fallback `Apply suggestion`/copiar fix. Se muestra el motivo. |
 | Rama head protegida o regla de la org bloquea el PR | Error claro + fallback; no se fuerza nada. |
 | El autor ya corrigió el hallazgo antes de confirmar | No se crea PR; se informa y se re-chequea. |
 | Ya existe un PR de fix abierto para ese PR original | No se crea otro: se muestra el enlace y los hallazgos incluidos; los nuevos quedan con acciones individuales hasta que se cierre/mergee. |
@@ -139,21 +140,21 @@ CheckVibe (`AutoFix` + `AI AutoFix`), Semgrep (`Autofix`), Snyk (`Agent Fix`), A
 
 ## 6. UX y copy (ES; localizar a EN)
 
-- **Tarjeta de fix (Spec 05), orden de acciones V1:** (1) `Abrir PR de fix` / `Abrir PR con los N fixes` (primaria si `fix_pr.eligible=true`); (2) `Apply suggestion` si es nativo; (3) `Arreglar con mi agente` / `Copiar instrucción para mi agente`; (4) `Copiar fix`. No mostrar acciones no disponibles.
+- **Tarjeta de fix (Spec 05), orden de acciones V1:** (1) `Abrir PR de fix` / `Abrir PR con los N fixes` (primaria si `fix_pr.eligible=true`); (2) `Apply suggestion` si es nativo; (3) `Copiar fix`. No mostrar acciones no disponibles.
 - **Comentario:** `Abrir PR de fix` es un enlace a la página de Kobudo (GitHub no permite POST desde comentarios). No usar HTML/JS no soportado ni marcadores ocultos.
 - **Página de confirmación:** título `Abrir PR de fix para acme/app #45`; bullets: `La IA escribe el fix y Kobudo lo verifica por re-análisis estático.` / `Crea un PR draft contra la rama de este PR; vos lo revisás y mergeás.` / `No ejecuta tu código ni tus tests. No escribe en main ni en tu rama. No hace merge.`; CTA `Crear PR con el fix`; secundario `Volver al PR`.
 - **Progreso:** estados reales (`Generando el fix…`, `Verificando el fix…`, `Abriendo PR draft…`); `aria-live`; sin barras de progreso falsas.
 - **Éxito:** `PR de fix abierto: #46 (draft). Generado por IA y verificado por re-análisis. Revisalo y mergealo vos; cuando se mergee, Kobudo verifica el fix.` + `Ver PR de fix`; el comentario del PR original muestra `Fix PR abierto: #46 (en revisión)`.
 - **Etiquetas en el PR de fix:** `Generado por IA · verificado por re-análisis estático` o `Fix determinista verificado`. Sin prometer "100% seguro".
 - **Estados:** `abierto` → `Fix PR abierto (draft)` → `Fix verificado` (solo tras re-chequeo); `pendiente de re-chequeo` si el re-chequeo falla; `descartado` con motivo según Spec 05.
-- **Errores:** `Este PR viene de un fork; por ahora no podemos abrir un PR de fix. Podés aplicar la sugerencia o copiar el fix.` · `No pudimos verificar el fix automáticamente; no abrimos el PR. Probá con Copiar fix o tu agente.` · `Los permisos del repo no nos dejan crear la rama. El fix sigue disponible para copiar.` · `Ya hay un PR de fix abierto para este PR: #46.` · `El fix con IA no está disponible en este momento; te dejamos el parche para copiar.`
+- **Errores:** `Este PR viene de un fork; por ahora no podemos abrir un PR de fix. Podés aplicar la sugerencia o copiar el fix.` · `No pudimos verificar el fix automáticamente; no abrimos el PR. Probá con Copiar fix.` · `Los permisos del repo no nos dejan crear la rama. El fix sigue disponible para copiar.` · `Ya hay un PR de fix abierto para este PR: #46.` · `El fix con IA no está disponible en este momento; te dejamos el parche para copiar.`
 - **Evitar:** "aplicado", "resuelto automáticamente", "auto-fix seguro", "100% seguro", "corrimos tus tests", "merge automático".
 
 ---
 
-## 7. Datos y Check JSON (extensión de Spec 05)
+## 7. Datos y estado del Check (extensión de Spec 05)
 
-Añadir a cada hallazgo elegible y al resumen:
+Añadir al estado interno de cada hallazgo elegible y al resumen (en V1 no se expone como JSON público para agentes):
 
 ```json
 {
@@ -193,14 +194,14 @@ Añadir a cada hallazgo elegible y al resumen:
 - **RF-06 — Creación de rama/PR:** rama `kobudo/fix/<pr_number>-<batch_id>` desde el head del PR original; **PR draft** contra la rama head del PR original en el mismo repo; cuerpo con hallazgo, generador, verificación, enlace y límites; nunca push a `main` ni a la rama del autor; nunca force-push; sin merge/aprobación.
 - **RF-07 — Forks, ramas protegidas y conflictos:** fallback explícito sin PR; matriz de errores cubierta; no dejar ramas huérfanas (limpiar rama si el PR no llegó a crearse).
 - **RF-08 — Idempotencia y dedupe:** 1 PR de fix abierto por PR original; dedupe por `finding_id` + hash del parche; si el PR original o el fix se cierran/mergean, actualizar/cerrar el otro; no crear otro hasta que se cierre el vigente.
-- **RF-09 — Batch y límites:** máximo 5 hallazgos por Fix PR; máximo 1 PR de fix abierto por PR original; tope por repo/mes y cupo de IA por plan (propuesta V1: 10 Fix PRs/mes/repo; IA contada en cupo de validaciones o cupo propio, a definir); rate limits por instalación.
-- **RF-10 — Estados y re-chequeo:** actualizar el mismo comentario y Check JSON; `Fix verificado` solo tras re-chequeo exitoso; no reabrir resueltos; el PR de fix mergeado dispara el re-chequeo del PR original (o se fuerza por API si el webhook no llega).
-- **RF-11 — Fallbacks:** `Apply suggestion`, copiar fix, `Copiar instrucción para mi agente`; siempre disponibles cuando algo no aplica o la IA falla.
+- **RF-09 — Batch y límites:** máximo 5 hallazgos por Fix PR; máximo 1 PR de fix abierto por PR original; 10 Fix PR/mes/repo total para todos los planes y el trial (plantillas o IA), contando solo Fix PR efectivamente creados (los intentos fallidos no cuentan). Si al menos un fix usa IA, el Fix PR consume 1 validación del plan al crearse (mixto consume 1; solo plantillas consume 0). Cupos mensuales desde el inicio de la suscripción, también en planes anuales, sin acumulación; con Indie (5 validaciones/mes) el máximo de Fix PR con IA es 5/mes y comparte cupo con el análisis contextual. Rate limits por instalación.
+- **RF-10 — Estados y re-chequeo:** actualizar el mismo comentario y Check; `Fix verificado` solo tras re-chequeo exitoso; no reabrir resueltos; el PR de fix mergeado dispara el re-chequeo del PR original (o se fuerza por API si el webhook no llega).
+- **RF-11 — Fallbacks:** `Apply suggestion`, copiar fix; siempre disponibles cuando algo no aplica o la IA falla.
 - **RF-12 — Seguridad de escritura:** lista blanca de refs `refs/heads/kobudo/fix/`; prohibido llamar a merge, approve, updateRef de otras ramas o cambiar branch protection; auditoría de cada escritura; kill switch global/por repo y del path IA; token on-demand.
 - **RF-13 — Seguridad de IA:** defensa de prompt injection (texto del PR como dato delimitado, instrucciones del sistema inmutables, salida estructurada validada); políticas de diff; sin secretos en el sandbox; minimizar contexto enviado al modelo; proveedor con retención/entrenamiento acordados (no entrenar con código del cliente); kill switch del path IA.
 - **RF-14 — Analítica:** eventos de §10 sin código, diffs, prompts ni PII; no renombrar eventos del embudo.
 - **RF-15 — Accesibilidad, i18n y rendimiento:** teclado, foco visible, `aria-live`, contraste AA, ES/EN; la confirmación carga sin llamadas lentas a GitHub; progreso real durante la generación.
-- **RF-16 — Flags y rollback:** flags `fix_pr`, `fix_pr_llm` (global y por repo); apagar el path IA deja plantillas + `Apply suggestion` + copiar + prompt funcionando.
+- **RF-16 — Flags y rollback:** flags `fix_pr`, `fix_pr_llm` (global y por repo); apagar el path IA deja plantillas + `Apply suggestion` + copiar fix + fallback funcionando.
 
 ---
 
@@ -209,7 +210,7 @@ Añadir a cada hallazgo elegible y al resumen:
 - **Autorización:** cada escritura valida sesión + permiso del usuario en el repo + que el `finding_id` pertenezca al PR/instalación; no confiar en IDs de la URL.
 - **CSRF/abuso:** página de confirmación con token firmado de un solo uso, TTL corto, POST; rate limit por usuario/repo; bloqueo de automatización/crawlers; no open redirects.
 - **Alcance de escritura:** solo `kobudo/fix/...`; los commits se crean con la API de Git Data sobre esa ref; nunca checkout/push local a ramas del repo; sin secretos en logs.
-- **Prompt injection:** el texto del PR, títulos, descripciones, comentarios y nombres de archivo son datos no confiables; se escapan/delimitan; el modelo no puede definir archivos fuera de la lista permitida, dependencias, workflows ni comandos; la salida se valida por esquema y por el verificador. Test de inyección obligatorio antes de habilitar `fix_pr_llm` (mismo estándar E-Fix: fallo >5% → apagar path IA y dejar plantillas/prompt).
+- **Prompt injection:** el texto del PR, títulos, descripciones, comentarios y nombres de archivo son datos no confiables; se escapan/delimitan; el modelo no puede definir archivos fuera de la lista permitida, dependencias, workflows ni comandos; la salida se valida por esquema y por el verificador. Test de inyección obligatorio antes de habilitar `fix_pr_llm` (mismo estándar de la suite de inyección: fallo >5% → apagar path IA y dejar plantillas/fallback).
 - **Datos:** copia efímera sin red, sin secretos del repo, se borra al terminar; no se guarda código; solo metadatos (branch, PR URL, verification state, generator, timestamps, tokens/costo estimado, auditoría). El contexto enviado al modelo es el mínimo necesario; el texto del PR no se envía si no es imprescindible.
 - **Permisos y confianza:** Trust Center actualizado con el permiso de escritura, el uso de IA en el parche y sus límites; explicar que se puede desinstalar/revocar y que los PRs de fix son draft, revisables y cerrables.
 - **No auto-merge:** ninguna llamada a merge/auto-merge/approve; si el usuario pide merge, redirigir a GitHub.
@@ -239,7 +240,7 @@ Añadir a cada hallazgo elegible y al resumen:
 - **Secundario:** % de hallazgos elegibles con Fix PR abierto ≥ 40%; adopción ≥ 30% de los fixes elegibles; cobertura de fixes con IA (% de PRs de fix generados por IA vs plantilla); tiempo mediano a `Fix verificado`; % de parches de IA que pasan verificación al primer intento; % de PRs de fix cerrados sin merge; latencia mediana y costo por fix con IA.
 - **Guardrails:** 0 falsos "Fix verificado"; 0 escrituras fuera de `kobudo/fix/...`; 0 incidentes de prompt injection/escape de políticas; un solo comentario por PR; FP < 2%; feedback positivo ≥ 70%; sin aumento de quejas/feedback negativo; costo por fix con IA dentro del umbral de unit economics; soporte no > 1,5× promedio.
 
-**Gate Fix PR (V1; leer a 14–30 días post-launch):** se mantiene si cumple los primarios, el costo por fix con IA está dentro del umbral y no dispara guardrails. **Kill/pausa (flags `fix_pr` / `fix_pr_llm`):** merge rate < 30% en los primeros 20 PRs de fix; 3 PRs de fix cerrados sin merge en fila en un repo; cualquier incidente de permisos/escritura o escritura fuera de `kobudo/fix/...`; cualquier falso "Fix Verificado"; inyección/escape de políticas; costo por fix fuera de umbral; feedback negativo +2 pp. Al pausar `fix_pr_llm`, quedan plantillas (si existen) + `Apply suggestion` + copiar fix + prompt de agente.
+**Gate Fix PR (V1; leer a 14–30 días post-launch):** se mantiene si cumple los primarios, el costo por fix con IA está dentro del umbral y no dispara guardrails. **Kill/pausa (flags `fix_pr` / `fix_pr_llm`):** merge rate < 30% en los primeros 20 PRs de fix; 3 PRs de fix cerrados sin merge en fila en un repo; cualquier incidente de permisos/escritura o escritura fuera de `kobudo/fix/...`; cualquier falso "Fix Verificado"; inyección/escape de políticas; costo por fix fuera de umbral; feedback negativo +2 pp. Al pausar `fix_pr_llm`, quedan plantillas (si existen) + `Apply suggestion` + copiar fix + fallback.
 
 ---
 
@@ -251,14 +252,14 @@ Añadir a cada hallazgo elegible y al resumen:
 | Copia efímera + verificador estático/contextual (target, sin hallazgos nuevos, políticas de diff) | 3–5 dev-days | Reutiliza motor de reglas y validador contextual |
 | Camino de escritura GitHub (rama, commit, PR draft contra rama head, forks, branch protection, dedupe, limpieza) | 5–7 dev-days | Authz de usuario, tokens on-demand, auditoría |
 | Fast path determinista para reglas mecánicas (plantillas + fixtures) | 2–4 dev-days | Recomendado; si no hay tiempo, el path IA cubre |
-| UX: confirmación, progreso IA, estados, etiquetas, tarjeta, comentario único, Check JSON, eventos, cuotas/costos | 4–6 dev-days | Reutiliza Spec 05 |
+| UX: confirmación, progreso IA, estados, etiquetas, tarjeta, comentario único, Check, eventos, cuotas/costos | 4–6 dev-days | Reutiliza Spec 05 |
 | QA/seguridad/evals: PRs sembrados (aceptación, regresiones, falso verificado), inyección, staging con org real | 3–5 dev-days | Obligatorio antes de habilitar IA en producción |
 | **Total Fix PR V1 IA-first** | **22–35 dev-days (≈4,5–7 dev-semanas) + 2–3 diseño/QA** | Estimación revisada sin sandbox de ejecución; no hay código de producto en este directorio |
 
-**Recortes propuestos para que entre en V1 (a confirmar):**
+**Recortes confirmados en el grill (22-dic-2026) para que entre en V1:**
 - Pasan a post-launch: N1 "Arreglar todo con mi agente" (Spec 01), sandbox de ejecución con tests/build y agente que corrige CI (expansión 2), Spec 02 wizard extendido (queda onboarding mínimo con repo sugerido + auto-escaneo de hasta 3 PRs recientes), Spec 03 loop gratis (M1/M2) y Spec 04 deep-link/preselección + pantalla de admin pendiente.
-- Queda en V1: E-Fix básico (Check JSON + `Copiar instrucción para mi agente`) y la skill estática de ciclo completo `use-kobudo` (Spec 07) como fallback y para usuarios de agentes; tarjeta de fix + "Fix verificado" (Spec 05); Fix PR IA-first (esta spec); trial, Indie, checkout y escáner actuales.
-- **Realidad de calendario:** del Día 0 (4-ene-2027) al go/no-go (5-feb-2027) hay ~23–25 días hábiles. Fix PR IA-first consume 22–35 dev-days. Con 1 dev y el resto de V1 sin construir, no entra sin recortar más o mover la fecha; con 2 devs o V1 ya avanzado, sí. Decidir con el estado real de código antes del 4-ene.
+- Queda en V1: Fix PR IA-first, tarjeta de fix, Check básico y "Fix verificado" (Spec 05). E-Fix y la skill estática (Spec 07) quedan fuera de V1 (expansión 3).
+- **Realidad de calendario:** del inicio (22-dic-2026) al 15-ene-2027 hay 25 días calendario (24 completos después del inicio); el go/no-go es el 5-feb-2027 y el colchón va del 16-ene al 5-feb. Fix PR IA-first consume 22–35 dev-days. Con 1 dev y el resto de V1 sin construir, no entra sin recortar más o mover la fecha; con 2 devs o V1 ya avanzado, sí. La capacidad real se valida con el avance desde Slice 1; si algo no está verde, se usa el colchón sin recortar V1 en silencio.
 
 ---
 
@@ -266,17 +267,17 @@ Añadir a cada hallazgo elegible y al resumen:
 
 - [ ] La App única pide exactamente `contents: write`, `pull_requests: write`, `checks: write`, `metadata: read`; la pantalla previa y el Trust Center explican que solo escribe con clic-confirmación, solo en `kobudo/fix/...`, que el parche puede ser generado por IA y verificado estáticamente, y que nunca hace merge ni pushea a `main` o a la rama del autor.
 - [ ] En un PR del mismo repo con un hallazgo elegible sin plantilla, `Abrir PR de fix` aparece como acción primaria; el enlace del comentario nunca crea nada por GET.
-- [ ] Confirmar con sesión autorizada genera el parche con IA (o plantilla si aplica), lo verifica en copia aislada y abre un **PR draft** desde `kobudo/fix/<pr>-<batch>` contra la rama head del PR original, con etiqueta de generador y verificación; el comentario único y el Check JSON muestran `Fix PR abierto`.
+- [ ] Confirmar con sesión autorizada genera el parche con IA (o plantilla si aplica), lo verifica en copia aislada y abre un **PR draft** desde `kobudo/fix/<pr>-<batch>` contra la rama head del PR original, con etiqueta de generador y verificación; el comentario único y el Check muestran `Fix PR abierto`.
 - [ ] El path IA rechaza parches que tocan archivos prohibidos (workflows, secretos, dependencias no permitidas), exceden tamaño o no pasan verificación; reintenta 1 vez y, si falla, no abre PR y muestra fallback.
 - [ ] Un hallazgo contextual cuyo parche no confirma en la segunda pasada de re-análisis no se ofrece como Fix PR.
 - [ ] Un PR desde fork, rama protegida, parche que no aplica o verificación fallida no crea PR y muestra fallback claro; no quedan ramas huérfanas.
 - [ ] Un segundo clic con un PR de fix ya abierto no crea otro; devuelve el enlace del existente.
-- [ ] Al mergear el PR de fix, el re-chequeo del PR original marca `Fix verificado` y el Check JSON queda `resolved`/`verified`/`merged`; 0 falsos "Fix verificado" en la suite de pruebas.
+- [ ] Al mergear el PR de fix, el re-chequeo del PR original marca `Fix verificado` y el Check queda resuelto con verificación estática; 0 falsos "Fix verificado" en la suite de pruebas.
 - [ ] Matriz de seguridad probada: sin sesión, sin permiso sobre el repo, token vencido/reusado, CSRF, rate limit, intento de escribir fuera de `kobudo/fix/...`, intento de prompt injection desde el PR; todo rechazado y auditado.
 - [ ] No existe ninguna llamada a merge, auto-merge, approve ni push a `refs/heads/main` o a la rama head del PR; hay tests que lo verifican.
 - [ ] No se ejecuta código del repo ni tests/build en V1; no hay sandbox de ejecución en el camino crítico.
-- [ ] Límites funcionando: máx. 5 hallazgos por Fix PR, 1 PR de fix abierto por PR original, cupo de IA por plan, rate limits; kill switch global, por repo y del path IA.
-- [ ] Apagar `fix_pr_llm` deja funcionando plantillas (si existen), comentario, `Apply suggestion`, copiar fix y prompt de agente.
+- [ ] Límites funcionando: máx. 5 hallazgos por Fix PR, 1 PR de fix abierto por PR original, 10 Fix PR/mes/repo total (plantillas o IA, solo creados), IA consume 1 validación al crearse si algún fix usa IA (mixto 1, solo plantillas 0), cupos mensuales desde inicio de suscripción también en anuales sin acumular, agotamiento según ADR-0009, rate limits; kill switch global, por repo y del path IA.
+- [ ] Apagar `fix_pr_llm` deja funcionando plantillas (si existen), comentario, `Apply suggestion`, copiar fix y fallback.
 - [ ] Evals de IA pasan el umbral acordado (aceptación/merge, regresiones, falso verificado, inyección); costo por fix y latencia medidos y dentro de límite.
 - [ ] Copy ES/EN, accesibilidad (teclado, foco, `aria-live`, contraste AA) y mobile revisados; staging probado con cuenta personal y organización real.
 
@@ -284,9 +285,6 @@ Añadir a cada hallazgo elegible y al resumen:
 
 ## 13. Preguntas abiertas
 
-1. **Capacidad:** ¿cuánto de V1 está ya construido y cuántos devs trabajan entre el 4-ene y el 5-feb? Define si el 9-feb aguanta con Fix PR IA-first y los recortes de §11, o si hay que ajustar fecha/alcance.
-2. **Alcance de la IA en el parche:** ¿desde el día 1 para todos los hallazgos verificables (reglas deterministas sin plantilla + contextuales de alta confianza) o solo para hallazgos de reglas deterministas sin plantilla en la primera semana, y contextuales al estabilizar las evals?
-3. **Proveedor/modelo y datos:** definir proveedor con retención cero / sin entrenamiento con datos del cliente; presupuesto máximo por fix y por mes.
-4. **Cupo por plan:** ¿los Fix PR con IA se cuentan como validaciones del plan (Indie 5/mes, Pro 30, Team 150, Repo 30/repo) o como cupo aparte de "AI fixes" sin cambiar precios base?
-5. **Destino del PR de fix:** PR draft contra la rama head del PR original en el mismo repo (recomendado; sin push directo); forks y ramas protegidas caen a fallback. ¿OK?
-6. **Recortes:** confirmado (20-dic-2026): N1 batch, Spec 02, Spec 03 y Spec 04 pasan a post-MVP (expansiones de fricción cero en el PRD §8); en V1 quedan Fix PR IA-first + tarjeta de fix/"Fix verificado".
+No quedan preguntas abiertas de producto, alcance, stack, IA, cupo, cobro ni permisos: se cerraron en el grill del 22-dic-2026 y viven en `GLOSSARY.md` y `docs/adr/` (ADR-0004, 0006, 0008, 0009, 0010).
+
+**Supuesto en observación (no es una decisión pendiente):** la capacidad real de cómputo/agentes frente al calendario. Ya declaraste las condiciones —25 días calendario (22-dic-2026 a 15-ene-2027) a 9–10 h/día, con agentes escribiendo código y vos dirigiendo, probando y dando los gates—. Lo que no se puede saber hasta ejecutar es el rendimiento real de esa combinación: `WORKFLOW-KOBUDO-V1.md` §2.4 estima 63–102 días-persona y muestra que el 15-ene es el extremo optimista. Se valida con el avance real desde Slice 1; si algo no está verde, se sigue en el colchón 16-ene–5-feb sin recortar V1 en silencio.
