@@ -1,0 +1,70 @@
+import { RULES } from "./rules/index.js";
+import type { DiffInput, RuleFinding } from "./types.js";
+
+const SUPPORTED_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"] as const;
+
+function isSupportedFile(path: string): boolean {
+  return SUPPORTED_EXTENSIONS.some((extension) => path.endsWith(extension));
+}
+
+function compareStrings(a: string, b: string): number {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+}
+
+export function analyzeDiff(input: DiffInput): readonly RuleFinding[] {
+  const supportedInput: DiffInput = {
+    files: input.files.filter((file) => isSupportedFile(file.path)),
+  };
+
+  const seen = new Set<string>();
+  const findings: RuleFinding[] = [];
+
+  for (const rule of RULES) {
+    for (const match of rule.evaluate(supportedInput)) {
+      const dedupeKey = [
+        match.ruleId,
+        match.file,
+        match.normalizedPattern,
+        String(match.line),
+      ].join("\u0000");
+      if (seen.has(dedupeKey)) continue;
+      seen.add(dedupeKey);
+
+      findings.push({
+        ruleId: match.ruleId,
+        severity: match.severity,
+        title: match.title,
+        file: match.file,
+        line: match.line,
+        explanation: match.explanation,
+        impact: match.impact,
+        pattern: {
+          ruleId: match.ruleId,
+          normalized: match.normalizedPattern,
+          occurrence: 0,
+        },
+      });
+    }
+  }
+
+  findings.sort(
+    (a, b) =>
+      compareStrings(a.file, b.file) ||
+      a.line - b.line ||
+      compareStrings(a.ruleId, b.ruleId) ||
+      compareStrings(a.pattern.normalized, b.pattern.normalized),
+  );
+
+  const occurrences = new Map<string, number>();
+  return findings.map((finding) => {
+    const occurrenceKey = [finding.ruleId, finding.file, finding.pattern.normalized].join("\u0000");
+    const occurrence = (occurrences.get(occurrenceKey) ?? 0) + 1;
+    occurrences.set(occurrenceKey, occurrence);
+    return {
+      ...finding,
+      pattern: { ...finding.pattern, occurrence },
+    };
+  });
+}
