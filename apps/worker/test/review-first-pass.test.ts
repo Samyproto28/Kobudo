@@ -226,11 +226,12 @@ describe("Seam 2 first review: signed webhook -> job -> worker pass -> single co
       head_sha: HEAD_SHA,
       status: "completed",
       outcome: "findings",
-      check_run_id: null,
       check_external_id: `kobudo-review:v1:${REF.repositoryId}:${REF.prNumber}:${HEAD_SHA}`,
       failure_reason: null,
     });
     expect(run.id).toBe(result.reviewRunId);
+    expect(typeof run.check_run_id).toBe("string");
+    expect((run.check_run_id ?? "").length).toBeGreaterThan(0);
 
     const reused = await testDb.reviews.beginReviewRun({
       ref: REF,
@@ -559,6 +560,8 @@ describe("Seam 2 first review: signed webhook -> job -> worker pass -> single co
     const gatewayRecorderDump = JSON.stringify({
       fetch: github.fetchCalls,
       comment: github.commentCalls,
+      check: github.checkCalls,
+      checks: [...github.checks.values()],
     });
 
     for (const forbidden of [
