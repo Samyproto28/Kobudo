@@ -47,6 +47,15 @@ export interface WorkerConfig {
   readonly findingHmacSecret: string;
 }
 
+export interface MigrationConfig {
+  readonly databaseUrl: string;
+}
+
+export function parseMigrationConfig(env: EnvRecord = process.env): MigrationConfig {
+  const values = requireKeys(env, ["DATABASE_URL"] as const);
+  return { databaseUrl: values.DATABASE_URL };
+}
+
 export function parseWorkerConfig(env: EnvRecord = process.env): WorkerConfig {
   const values = requireKeys(env, [
     "DATABASE_URL",
