@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import type { ReconcilePlan } from "../../domain/reconcile-findings.js";
 import type {
   CheckRunId,
@@ -111,6 +111,56 @@ export class DrizzleReviewStore implements ReviewStore {
   }): Promise<void> {
     const { ref, headSha, plan, now } = input;
     await this.db.transaction(async (tx) => {
+      const lockKey = `kobudo:pr:${ref.repositoryId}:${ref.prNumber}`;
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${lockKey}))`);
+
+      const runRows = await tx
+        .select()
+        .from(reviewRuns)
+        .where(eq(reviewRuns.id, input.runId))
+        .limit(1);
+      const currentRun = runRows[0];
+      if (currentRun === undefined) {
+        throw new SafeAppError("internal_error", "permanent");
+      }
+
+      const stateRows = await tx
+        .select()
+        .from(pullRequestStates)
+        .where(
+          and(
+            eq(pullRequestStates.repositoryId, ref.repositoryId),
+            eq(pullRequestStates.prNumber, ref.prNumber),
+          ),
+        )
+        .limit(1);
+      const currentState = stateRows[0];
+      if (
+        currentState !== undefined &&
+        currentState.latestReviewedHeadSha !== null &&
+        currentState.latestReviewedHeadSha !== headSha
+      ) {
+        const latestRows = await tx
+          .select()
+          .from(reviewRuns)
+          .where(
+            and(
+              eq(reviewRuns.repositoryId, ref.repositoryId),
+              eq(reviewRuns.prNumber, ref.prNumber),
+              eq(reviewRuns.headSha, currentState.latestReviewedHeadSha),
+            ),
+          )
+          .limit(1);
+        const latestRun = latestRows[0];
+        if (
+          latestRun !== undefined &&
+          latestRun.finishedAt !== null &&
+          latestRun.finishedAt.getTime() > currentRun.startedAt.getTime()
+        ) {
+          throw new SafeAppError("stale_head", "permanent");
+        }
+      }
+
       for (const observed of plan.create) {
         const inserted = await tx
           .insert(findings)
@@ -295,11 +345,13 @@ export class DrizzleReviewStore implements ReviewStore {
   }): Promise<void> {
     const update: {
       status: "inconclusive";
+      outcome: null;
       failureReason: string;
       finishedAt: Date;
       checkRunId?: CheckRunId;
     } = {
       status: "inconclusive",
+      outcome: null,
       failureReason: input.reason,
       finishedAt: input.now,
     };

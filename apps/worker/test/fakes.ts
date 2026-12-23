@@ -53,6 +53,7 @@ export class FakeGitHubGateway implements GitHubGateway {
   private snapshot: PullRequestSnapshot | null = null;
   private fetchFailure: unknown | null = null;
   private commentFailure: unknown | null = null;
+  private checkFailure: unknown | null = null;
   private nextId = 1000;
   readonly fetchCalls: RecordedFetchCall[] = [];
   readonly commentCalls: RecordedCommentCall[] = [];
@@ -70,6 +71,10 @@ export class FakeGitHubGateway implements GitHubGateway {
 
   setCommentFailure(error: unknown): void {
     this.commentFailure = error;
+  }
+
+  setCheckFailure(error: unknown): void {
+    this.checkFailure = error;
   }
 
   seedComment(input: {
@@ -121,6 +126,12 @@ export class FakeGitHubGateway implements GitHubGateway {
     if (input.existingCommentId !== null) {
       existing = this.comments.get(input.existingCommentId);
       if (existing === undefined) throw new Error("fake_github_comment_missing");
+      if (
+        existing.ref.repositoryId !== input.ref.repositoryId ||
+        existing.ref.prNumber !== input.ref.prNumber
+      ) {
+        throw new Error("fake_github_comment_mismatch");
+      }
     } else {
       existing = this.commentsFor(input.ref).find((comment) =>
         comment.body.includes(input.presentation.marker),
@@ -173,6 +184,7 @@ export class FakeGitHubGateway implements GitHubGateway {
       summary: presentation.summary,
       detailsUrl: presentation.detailsUrl,
     });
+    if (this.checkFailure !== null) throw this.checkFailure;
 
     const matchesKey = (check: FakeCheckRun): boolean =>
       check.ref.repositoryId === ref.repositoryId &&

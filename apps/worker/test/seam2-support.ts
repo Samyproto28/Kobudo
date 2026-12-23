@@ -1,0 +1,171 @@
+import { createHash, createHmac } from "node:crypto";
+import { handleGitHubWebhook } from "../src/application/handle-github-webhook.js";
+import {
+  processNextReviewJob,
+  type WorkerTickResult,
+} from "../src/application/process-review-job.js";
+import type { PullRequestSnapshot, RepoPullRequestRef } from "../src/domain/review-types.js";
+import { FingerprintHmac } from "../src/infrastructure/fingerprint/fingerprint-hmac.js";
+import type { SafeLogger, SafeLogEvent } from "../src/ports/safe-logger.js";
+import { FakeGitHubGateway } from "./fakes.js";
+import {
+  createTestDatabase,
+  selectJobs,
+  TestClock,
+  type JobRow,
+  type TestDatabase,
+} from "./helpers.js";
+
+export const WEBHOOK_SECRET = "dummy-webhook-secret-ticket05";
+export const HMAC_SECRET = "dummy-finding-hmac-secret-ticket05";
+export const HEAD_A = "a".repeat(40);
+export const HEAD_B = "b".repeat(40);
+export const HEAD_C = "c".repeat(40);
+export const REF: RepoPullRequestRef = {
+  installationId: 101,
+  repositoryId: 202,
+  repoFullName: "acme/demo",
+  prNumber: 9,
+};
+export const PR_HTML_URL = "https://github.com/acme/demo/pull/9";
+
+export type WebhookAction = "opened" | "synchronize" | "reopened";
+
+function makePayload(options: {
+  readonly action?: WebhookAction;
+  readonly headSha?: string;
+}): Record<string, unknown> {
+  return {
+    action: options.action ?? "opened",
+    installation: { id: REF.installationId },
+    repository: { id: REF.repositoryId, full_name: REF.repoFullName },
+    pull_request: {
+      number: REF.prNumber,
+      head: { sha: options.headSha ?? HEAD_A },
+      html_url: PR_HTML_URL,
+    },
+  };
+}
+
+function encodeBody(payload: unknown): Uint8Array {
+  return new TextEncoder().encode(JSON.stringify(payload));
+}
+
+function signBody(rawBody: Uint8Array): string {
+  return `sha256=${createHmac("sha256", WEBHOOK_SECRET).update(rawBody).digest("hex")}`;
+}
+
+export function makeSnapshot(
+  files: PullRequestSnapshot["files"],
+  headSha: string,
+): PullRequestSnapshot {
+  return { ref: REF, headSha, htmlUrl: PR_HTML_URL, files };
+}
+
+export function expectedFingerprint(normalized: string): string {
+  return createHmac("sha256", HMAC_SECRET).update(normalized).digest("hex");
+}
+
+export function expectedFindingId(
+  ruleId: string,
+  file: string,
+  fingerprintHex: string,
+  occurrence = 1,
+): string {
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        "kobudo:finding-id:v1",
+        REF.repositoryId,
+        REF.prNumber,
+        ruleId,
+        file,
+        fingerprintHex,
+        occurrence,
+      ]),
+    )
+    .digest("hex");
+}
+
+export interface Seam2Context {
+  readonly db: TestDatabase;
+  readonly clock: TestClock;
+  readonly github: FakeGitHubGateway;
+  readonly fingerprints: FingerprintHmac;
+  readonly logger: SafeLogger;
+  readonly logEvents: SafeLogEvent[];
+  enqueueWebhook(options?: {
+    readonly action?: WebhookAction;
+    readonly headSha?: string;
+  }): Promise<{ readonly jobId: string; readonly duplicate: boolean }>;
+  runWorkerPass(owner?: string): Promise<WorkerTickResult>;
+  jobRow(jobId: string): Promise<JobRow>;
+  close(): Promise<void>;
+}
+
+export async function createSeam2Context(): Promise<Seam2Context> {
+  const db = await createTestDatabase();
+  const clock = new TestClock(new Date("2026-12-23T12:00:00.000Z"));
+  const github = new FakeGitHubGateway();
+  const fingerprints = new FingerprintHmac(HMAC_SECRET);
+  const logEvents: SafeLogEvent[] = [];
+  const logger: SafeLogger = {
+    log(event) {
+      logEvents.push(event);
+    },
+  };
+
+  async function enqueueWebhook(options: {
+    readonly action?: WebhookAction;
+    readonly headSha?: string;
+  } = {}): Promise<{ readonly jobId: string; readonly duplicate: boolean }> {
+    const body = encodeBody(makePayload(options));
+    const result = await handleGitHubWebhook(
+      {
+        rawBody: body,
+        signatureSha256: signBody(body),
+        eventName: "pull_request",
+      },
+      {
+        webhookSecret: WEBHOOK_SECRET,
+        jobs: db.jobs,
+        clock,
+      },
+    );
+    if (result.kind !== "accepted") throw new Error(`expected accepted, got ${result.kind}`);
+    return { jobId: result.jobId, duplicate: result.duplicate };
+  }
+
+  async function runWorkerPass(owner = "worker-test"): Promise<WorkerTickResult> {
+    return processNextReviewJob({
+      jobs: db.jobs,
+      reviews: db.reviews,
+      github,
+      fingerprints,
+      clock,
+      log: logger,
+      owner,
+      leaseMs: 60_000,
+    });
+  }
+
+  async function jobRow(jobId: string): Promise<JobRow> {
+    const rows = await selectJobs(db.client);
+    const row = rows.find((candidate) => candidate.id === jobId);
+    if (row === undefined) throw new Error(`job ${jobId} missing`);
+    return row;
+  }
+
+  return {
+    db,
+    clock,
+    github,
+    fingerprints,
+    logger,
+    logEvents,
+    enqueueWebhook,
+    runWorkerPass,
+    jobRow,
+    close: () => db.close(),
+  };
+}
