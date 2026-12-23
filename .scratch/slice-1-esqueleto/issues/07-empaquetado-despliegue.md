@@ -6,13 +6,17 @@
 
 **Blocked by:** 06.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Test/seam:** Smoke de empaquetado local/CI (build de artefactos, aplicación de migraciones sobre Postgres limpio, arranque de web con health y arranque/poll del worker) + regresión de Seams 1 y 2 existentes. No agrega seams nuevos.
 
-- [ ] Existen start scripts/build reproducible e independientes para el servicio `web` y el servicio `worker` desde el mismo repo, compatibles con Railway; no se introducen dependencias de Vercel ni serverless.
-- [ ] Las migraciones Drizzle se generan y aplican desde cero sobre un Postgres limpio de prueba y son repetibles/idempotentes en el smoke local/CI; no contienen datos ni secretos.
-- [ ] El health endpoint de `web` responde un estado verificable sin exponer secretos ni datos de la base; el worker arranca, conecta con la base y hace al menos un ciclo de polling/claim vacío en el smoke.
-- [ ] El smoke local/CI corre sin credenciales reales de GitHub, sin GitHub App instalada y sin red externa obligatoria; deja evidencia clara de build + migraciones + health + arranque del worker.
-- [ ] No hay secretos commiteados y la configuración de entorno tiene un ejemplo seguro sin valores reales; el empaquetado no rompe los tests/Seams 1 y 2 existentes.
-- [ ] Quedan explícitamente fuera de este ticket: instalación manual de la GitHub App, deploy a staging, PR sembrado real y evidencia E2E (Paso 2/3/4 del workflow).
+- [x] Existen start scripts/build reproducible e independientes para el servicio `web` y el servicio `worker` desde el mismo repo, compatibles con Railway; no se introducen dependencias de Vercel ni serverless.
+- [x] Las migraciones Drizzle se generan y aplican desde cero sobre un Postgres limpio de prueba y son repetibles/idempotentes en el smoke local/CI; no contienen datos ni secretos.
+- [x] El health endpoint de `web` responde un estado verificable sin exponer secretos ni datos de la base; el worker arranca, conecta con la base y hace al menos un ciclo de polling/claim vacío en el smoke.
+- [x] El smoke local/CI corre sin credenciales reales de GitHub, sin GitHub App instalada y sin red externa obligatoria; deja evidencia clara de build + migraciones + health + arranque del worker.
+- [x] No hay secretos commiteados y la configuración de entorno tiene un ejemplo seguro sin valores reales; el empaquetado no rompe los tests/Seams 1 y 2 existentes.
+- [x] Quedan explícitamente fuera de este ticket: instalación manual de la GitHub App, deploy a staging, PR sembrado real y evidencia E2E (Paso 2/3/4 del workflow).
+
+## Comments
+
+- **2026-12-23** — Resuelto en `slice-1-esqueleto` (merge `b363697`, feature `889ec46`; ajustes de code review en `169347a`). Empaquetado Railway para `web` y `worker` documentado en `docs/deploy-railway.md`: scripts `build:web`/`start:web`/`build:worker`/`start:worker`/`db:migrate`, migraciones Drizzle `0000`/`0001` idempotentes, `/api/health` sin consultar base ni exponer secretos, `.env.example` sin valores reales y `scripts/smoke.mjs` con allowlist de entorno. Evidencia: `pnpm smoke` PASS en `slice-1-esqueleto` (build de artefactos, migraciones desde PGlite limpio aplicadas dos veces con idempotencia, health 200 y arranque/poll del worker con SIGTERM), reglas 18 tests y worker 60 tests, `pnpm typecheck`, `pnpm build`. Quedan fuera de este ticket la instalación manual de la GitHub App, el deploy a staging, el PR sembrado y la evidencia E2E (Pasos 2/3/4 del workflow). Revisión de código en dos ejes completada y correcciones mergeadas en `169347a`.
