@@ -16,6 +16,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate --config drizzle.config.ts",
+    "db:migrate": "node dist/entrypoints/migrate-db.js",
     "start:worker": "node dist/entrypoints/worker-main.js"
   },
   "dependencies": {
