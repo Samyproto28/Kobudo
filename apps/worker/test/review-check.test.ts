@@ -1,9 +1,7 @@
-import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { handleGitHubWebhook } from "../src/application/handle-github-webhook.js";
 import { processNextReviewJob } from "../src/application/process-review-job.js";
 import { SafeAppError } from "../src/domain/error-codes.js";
-import type { PullRequestSnapshot, RepoPullRequestRef } from "../src/domain/review-types.js";
 import { FingerprintHmac } from "../src/infrastructure/fingerprint/fingerprint-hmac.js";
 import { NoopAnalytics } from "../src/infrastructure/analytics/noop-analytics.js";
 import type { SafeLogger, SafeLogEvent } from "../src/ports/safe-logger.js";
@@ -16,55 +14,20 @@ import {
   TestClock,
   type TestDatabase,
 } from "./helpers.js";
+import {
+  createRecorderLogger,
+  encodeBody,
+  HEAD_A,
+  HMAC_SECRET,
+  makePayload,
+  makeSnapshot,
+  PR_HTML_URL,
+  REF,
+  signBody,
+  WEBHOOK_SECRET,
+} from "./seam2-support.js";
 
-const WEBHOOK_SECRET = "dummy-webhook-secret-check";
-const HMAC_SECRET = "dummy-finding-hmac-secret-check";
-const HEAD_SHA = "a".repeat(40);
-const REF: RepoPullRequestRef = {
-  installationId: 101,
-  repositoryId: 202,
-  repoFullName: "acme/demo",
-  prNumber: 9,
-};
-const PR_HTML_URL = "https://github.com/acme/demo/pull/9";
-
-function makePayload(options: { readonly headSha?: string } = {}): Record<string, unknown> {
-  return {
-    action: "opened",
-    installation: { id: REF.installationId },
-    repository: { id: REF.repositoryId, full_name: REF.repoFullName },
-    pull_request: {
-      number: REF.prNumber,
-      head: { sha: options.headSha ?? HEAD_SHA },
-      html_url: PR_HTML_URL,
-    },
-  };
-}
-
-function encodeBody(payload: unknown): Uint8Array {
-  return new TextEncoder().encode(JSON.stringify(payload));
-}
-
-function signBody(rawBody: Uint8Array): string {
-  return `sha256=${createHmac("sha256", WEBHOOK_SECRET).update(rawBody).digest("hex")}`;
-}
-
-function makeSnapshot(
-  files: PullRequestSnapshot["files"],
-  headSha = HEAD_SHA,
-): PullRequestSnapshot {
-  return { ref: REF, headSha, htmlUrl: PR_HTML_URL, files };
-}
-
-function createRecorderLogger(): { readonly logger: SafeLogger; readonly events: SafeLogEvent[] } {
-  const events: SafeLogEvent[] = [];
-  const logger: SafeLogger = {
-    log(event) {
-      events.push(event);
-    },
-  };
-  return { logger, events };
-}
+const HEAD_SHA = HEAD_A;
 
 let testDb: TestDatabase;
 let clock: TestClock;

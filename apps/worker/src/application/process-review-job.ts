@@ -1,4 +1,5 @@
 import { analyzeDiff, type RuleFinding, type Severity } from "@kobudo/rules";
+import { compareStrings } from "../domain/compare-strings.js";
 import { normalizePullRequestDiff } from "../domain/diff-normalizer.js";
 import { isSafeAppError, type SafeErrorCode } from "../domain/error-codes.js";
 import { reconcileFindings } from "../domain/reconcile-findings.js";
@@ -8,11 +9,13 @@ import {
   renderReviewComment,
   type KobudoCheckState,
 } from "../domain/review-formatters.js";
+import { isReviewSuperseded } from "../domain/review-supersession.js";
 import type {
   CheckRunId,
   FindingId,
   JobId,
   ObservedFinding,
+  PullRequestState,
   RepoPullRequestRef,
   ReviewJob,
   ReviewOutcome,
@@ -64,8 +67,9 @@ const RETRY_BACKOFF_MAX_MS = 60_000;
 export async function processNextReviewJob(
   deps: ProcessNextReviewJobDeps,
 ): Promise<WorkerTickResult> {
+  const owner = deps.owner ?? DEFAULT_OWNER;
   const job = await deps.jobs.claimNext({
-    owner: deps.owner ?? DEFAULT_OWNER,
+    owner,
     now: deps.clock.now(),
     leaseMs: deps.leaseMs ?? DEFAULT_LEASE_MS,
   });
@@ -83,11 +87,12 @@ export async function processNextReviewJob(
 
   try {
     const snapshot = await deps.github.fetchPullRequest({ ref: job.ref });
+    if (snapshot.htmlUrl.length > 0) pullRequestUrl = snapshot.htmlUrl;
     if (snapshot.headSha !== job.headSha) {
-      await deps.jobs.complete(job.id, deps.clock.now());
+      await settleStaleReviewRun(deps, job, checkRunId, pullRequestUrl, deps.clock.now());
+      await deps.jobs.complete(job.id, deps.clock.now(), owner);
       return { kind: "skipped_stale", jobId: job.id };
     }
-    if (snapshot.htmlUrl.length > 0) pullRequestUrl = snapshot.htmlUrl;
 
     const run = await deps.reviews.beginReviewRun({
       ref: job.ref,
@@ -135,6 +140,12 @@ export async function processNextReviewJob(
     });
 
     const state = await deps.reviews.getPullRequestState(job.ref);
+    if (await isSupersededByNewerRun(deps.reviews, job.ref, job.headSha, run.startedAt, state)) {
+      await settleStaleReviewRun(deps, job, checkRunId, pullRequestUrl, deps.clock.now());
+      await deps.jobs.complete(job.id, deps.clock.now(), owner);
+      return { kind: "skipped_stale", jobId: job.id };
+    }
+
     const presentation = renderReviewComment({
       headSha: job.headSha,
       filesReviewed: diffInput.files.length,
@@ -182,7 +193,7 @@ export async function processNextReviewJob(
       outcome,
       now: deps.clock.now(),
     });
-    await deps.jobs.complete(job.id, deps.clock.now());
+    await deps.jobs.complete(job.id, deps.clock.now(), owner);
     deps.log.log({ event: "job_completed", jobId: job.id });
 
     return {
@@ -193,23 +204,129 @@ export async function processNextReviewJob(
     };
   } catch (error) {
     if (isSafeAppError(error) && error.code === "stale_head") {
-      await deps.jobs.complete(job.id, deps.clock.now());
+      try {
+        await settleStaleReviewRun(
+          deps,
+          job,
+          checkRunId,
+          commentUrl ?? pullRequestUrl,
+          deps.clock.now(),
+        );
+      } catch (settleError) {
+        return handleJobFailure(
+          deps,
+          job,
+          owner,
+          reviewRun,
+          checkRunId,
+          pullRequestUrl,
+          commentUrl,
+          settleError,
+        );
+      }
+      await deps.jobs.complete(job.id, deps.clock.now(), owner);
       return { kind: "skipped_stale", jobId: job.id };
     }
-    const failure = classifyJobFailure(error);
-    if (failure.retryable && job.attempts < job.maxAttempts) {
-      return scheduleRetry(deps, job, failure.errorCode);
-    }
-    return failReviewTerminally(
+    return handleJobFailure(
       deps,
       job,
+      owner,
       reviewRun,
       checkRunId,
       pullRequestUrl,
       commentUrl,
-      failure.errorCode,
+      error,
     );
   }
+}
+
+async function handleJobFailure(
+  deps: ProcessNextReviewJobDeps,
+  job: ReviewJob,
+  owner: string,
+  existingRun: ReviewRun | null,
+  knownCheckRunId: CheckRunId | null,
+  pullRequestUrl: string,
+  knownCommentUrl: string | null,
+  error: unknown,
+): Promise<WorkerTickResult> {
+  const failure = classifyJobFailure(error);
+  if (failure.retryable && job.attempts < job.maxAttempts) {
+    return scheduleRetry(deps, job, owner, failure.errorCode);
+  }
+  return failReviewTerminally(
+    deps,
+    job,
+    owner,
+    existingRun,
+    knownCheckRunId,
+    pullRequestUrl,
+    knownCommentUrl,
+    failure.errorCode,
+  );
+}
+
+async function settleStaleReviewRun(
+  deps: ProcessNextReviewJobDeps,
+  job: ReviewJob,
+  knownCheckRunId: CheckRunId | null,
+  pullRequestUrl: string,
+  now: Date,
+): Promise<void> {
+  const run = await deps.reviews.findReviewRun(job.ref, job.headSha);
+  if (run === null || run.status !== "in_progress") return;
+
+  const reason = inconclusiveReasonFor("stale_head");
+  let detailsUrl = pullRequestUrl;
+  try {
+    const state = await deps.reviews.getPullRequestState(job.ref);
+    if (state?.commentUrl !== null && state?.commentUrl !== undefined) {
+      detailsUrl = state.commentUrl;
+    }
+  } catch (error) {
+    const errorCode = isSafeAppError(error) ? error.code : "internal_error";
+    deps.log.log({ event: "worker_error", errorCode });
+  }
+
+  const published = await deps.github.upsertReviewCheck({
+    ref: job.ref,
+    headSha: job.headSha,
+    checkExternalId: run.checkExternalId,
+    existingCheckRunId: knownCheckRunId ?? run.checkRunId,
+    presentation: renderReviewCheck({
+      state: { kind: "inconclusive", reason },
+      detailsUrl,
+    }),
+  });
+  await deps.reviews.saveCheckRun({
+    runId: run.id,
+    checkRunId: published.checkRunId,
+    now,
+  });
+  await deps.reviews.markReviewRunInconclusive({
+    runId: run.id,
+    reason,
+    checkRunId: published.checkRunId,
+    now,
+  });
+}
+
+async function isSupersededByNewerRun(
+  reviews: ReviewStore,
+  ref: RepoPullRequestRef,
+  headSha: string,
+  startedAt: Date,
+  state: PullRequestState | null,
+): Promise<boolean> {
+  const currentLatestHeadSha = state?.latestReviewedHeadSha ?? null;
+  if (currentLatestHeadSha === null || currentLatestHeadSha === headSha) return false;
+  const newerRun = await reviews.findReviewRun(ref, currentLatestHeadSha);
+  return isReviewSuperseded({
+    currentLatestHeadSha,
+    currentHeadSha: headSha,
+    newerRunFinishedAt: newerRun?.finishedAt ?? null,
+    currentRunStartedAt: startedAt,
+  });
 }
 
 interface JobFailureClassification {
@@ -236,6 +353,7 @@ function retryBackoffMs(attempts: number): number {
 async function scheduleRetry(
   deps: ProcessNextReviewJobDeps,
   job: ReviewJob,
+  owner: string,
   errorCode: SafeErrorCode,
 ): Promise<WorkerTickResult> {
   const now = deps.clock.now();
@@ -244,6 +362,7 @@ async function scheduleRetry(
     jobId: job.id,
     availableAt,
     errorCode,
+    owner,
   });
   deps.log.log({ event: "job_retry_scheduled", jobId: job.id, errorCode });
   return { kind: "retried", jobId: job.id };
@@ -252,6 +371,7 @@ async function scheduleRetry(
 async function failReviewTerminally(
   deps: ProcessNextReviewJobDeps,
   job: ReviewJob,
+  owner: string,
   existingRun: ReviewRun | null,
   knownCheckRunId: CheckRunId | null,
   pullRequestUrl: string,
@@ -319,6 +439,7 @@ async function failReviewTerminally(
     jobId: job.id,
     now,
     errorCode,
+    owner,
   });
   deps.log.log({ event: "job_failed", jobId: job.id, errorCode });
 
@@ -374,9 +495,5 @@ export function buildObservedFindings(
       impact: finding.impact,
     });
   }
-  return [...byId.values()].sort((a, b) => {
-    if (a.id < b.id) return -1;
-    if (a.id > b.id) return 1;
-    return 0;
-  });
+  return [...byId.values()].sort((a, b) => compareStrings(a.id, b.id));
 }

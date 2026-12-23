@@ -5,7 +5,7 @@ import {
   isPunct,
   isStaticLiteral,
   splitArguments,
-  tokenizeLine,
+  tokenizeAddedLines,
   type Token,
 } from "./tokens.js";
 
@@ -45,7 +45,7 @@ function assignmentValueStart(tokens: readonly Token[], propertyIndex: number): 
   return undefined;
 }
 
-function htmlAssignmentSink(tokens: readonly Token[], index: number): string | undefined {
+function findHtmlAssignmentPattern(tokens: readonly Token[], index: number): string | undefined {
   const property = tokens[index];
   if (property === undefined || property.kind !== "ident") return undefined;
   if (!HTML_ASSIGNMENT_SINKS.has(property.text)) return undefined;
@@ -59,7 +59,7 @@ function htmlAssignmentSink(tokens: readonly Token[], index: number): string | u
   return `${property.text}:dynamic-value`;
 }
 
-function insertAdjacentHtmlSink(tokens: readonly Token[], index: number): string | undefined {
+function findInsertAdjacentHtmlPattern(tokens: readonly Token[], index: number): string | undefined {
   if (!isIdent(tokens[index], "insertAdjacentHTML")) return undefined;
   if (!isPunct(tokens[index + 1], "(")) return undefined;
 
@@ -72,7 +72,7 @@ function insertAdjacentHtmlSink(tokens: readonly Token[], index: number): string
   return "insertAdjacentHTML:dynamic-value";
 }
 
-function dangerouslySetInnerHtmlSink(tokens: readonly Token[], index: number): string | undefined {
+function findDangerouslySetInnerHtmlPattern(tokens: readonly Token[], index: number): string | undefined {
   if (!isIdent(tokens[index], "dangerouslySetInnerHTML")) return undefined;
   if (!isPunct(tokens[index + 1], "=")) return undefined;
   if (!isPunct(tokens[index + 2], "{")) return undefined;
@@ -119,13 +119,13 @@ export const unsafeHtmlSinkRule: Rule = {
     const matches: RuleMatch[] = [];
 
     for (const file of input.files) {
-      for (const addedLine of file.addedLines) {
-        const tokens = tokenizeLine(addedLine.text);
+      for (const addedLine of tokenizeAddedLines(file.addedLines)) {
+        const tokens = addedLine.tokens;
         for (let i = 0; i < tokens.length; i++) {
           const normalizedPattern =
-            htmlAssignmentSink(tokens, i) ??
-            insertAdjacentHtmlSink(tokens, i) ??
-            dangerouslySetInnerHtmlSink(tokens, i);
+            findHtmlAssignmentPattern(tokens, i) ??
+            findInsertAdjacentHtmlPattern(tokens, i) ??
+            findDangerouslySetInnerHtmlPattern(tokens, i);
           if (normalizedPattern === undefined) continue;
 
           matches.push({

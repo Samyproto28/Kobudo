@@ -193,7 +193,11 @@ export class GitHubAppGateway implements GitHubGateway {
         url: `${this.baseUrl}/repos/${repoPath}/check-runs`,
         token: installationToken,
         body: JSON.stringify(
-          this.checkCreateBody({ headSha, checkExternalId, presentation }),
+          this.checkBody({
+            mode: { kind: "create", headSha },
+            checkExternalId,
+            presentation,
+          }),
         ),
       });
       return { checkRunId: checkRunIdFromResponse(response) };
@@ -203,7 +207,13 @@ export class GitHubAppGateway implements GitHubGateway {
       method: "PATCH",
       url: `${this.baseUrl}/repos/${repoPath}/check-runs/${encodeURIComponent(existingId)}`,
       token: installationToken,
-      body: JSON.stringify(this.checkUpdateBody({ checkExternalId, presentation })),
+      body: JSON.stringify(
+        this.checkBody({
+          mode: { kind: "update" },
+          checkExternalId,
+          presentation,
+        }),
+      ),
     });
     return { checkRunId: checkRunIdFromResponse(response) };
   }
@@ -241,20 +251,21 @@ export class GitHubAppGateway implements GitHubGateway {
     return null;
   }
 
-  private checkCreateBody(input: {
-    readonly headSha: HeadSha;
+  private checkBody(input: {
+    readonly mode:
+      | { readonly kind: "create"; readonly headSha: HeadSha }
+      | { readonly kind: "update" };
     readonly checkExternalId: string;
     readonly presentation: CheckPresentation;
   }): Record<string, unknown> {
-    const { presentation } = input;
+    const { mode, presentation } = input;
     const nowIso = this.clock.now().toISOString();
     const body: Record<string, unknown> = {
       name: CHECK_NAME,
-      head_sha: input.headSha,
+      ...(mode.kind === "create" ? { head_sha: mode.headSha, started_at: nowIso } : {}),
       external_id: input.checkExternalId,
       details_url: presentation.detailsUrl,
       status: presentation.status,
-      started_at: nowIso,
       output: { title: presentation.title, summary: presentation.summary },
     };
     if (presentation.status === "completed") {
@@ -263,28 +274,6 @@ export class GitHubAppGateway implements GitHubGateway {
       }
       body.conclusion = presentation.conclusion;
       body.completed_at = nowIso;
-    }
-    return body;
-  }
-
-  private checkUpdateBody(input: {
-    readonly checkExternalId: string;
-    readonly presentation: CheckPresentation;
-  }): Record<string, unknown> {
-    const { presentation } = input;
-    const body: Record<string, unknown> = {
-      name: CHECK_NAME,
-      external_id: input.checkExternalId,
-      details_url: presentation.detailsUrl,
-      status: presentation.status,
-      output: { title: presentation.title, summary: presentation.summary },
-    };
-    if (presentation.status === "completed") {
-      if (presentation.conclusion === undefined) {
-        throw new SafeAppError("internal_error", "permanent");
-      }
-      body.conclusion = presentation.conclusion;
-      body.completed_at = this.clock.now().toISOString();
     }
     return body;
   }

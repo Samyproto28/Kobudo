@@ -177,6 +177,152 @@ describe("Seam 2 worker retries, lease recovery and crash idempotency", () => {
     });
   });
 
+  it("ignores settlement attempts from a stale owner after another worker reclaimed the lease", async () => {
+    const accepted = await enqueueWebhook({ action: "opened", headSha: HEAD_A });
+    const t0 = clock.now();
+    const firstClaim = await testDb.jobs.claimNext({
+      owner: "worker-a",
+      now: t0,
+      leaseMs: 1_000,
+    });
+    expect(firstClaim?.id).toBe(accepted.jobId);
+    const reclaimedAt = new Date(t0.getTime() + 1_000);
+    const secondClaim = await testDb.jobs.claimNext({
+      owner: "worker-b",
+      now: reclaimedAt,
+      leaseMs: 5_000,
+    });
+    expect(secondClaim).toMatchObject({ id: accepted.jobId, attempts: 2 });
+    expect(await jobRow(accepted.jobId)).toMatchObject({
+      status: "leased",
+      attempts: 2,
+      lease_owner: "worker-b",
+      lease_until: new Date(t0.getTime() + 6_000),
+    });
+
+    await testDb.jobs.complete(accepted.jobId, new Date(t0.getTime() + 2_000), "worker-a");
+    await testDb.jobs.scheduleRetry({
+      jobId: accepted.jobId,
+      availableAt: new Date(t0.getTime() + 3_000),
+      errorCode: "github_unavailable",
+      owner: "worker-a",
+    });
+    await testDb.jobs.markFailed({
+      jobId: accepted.jobId,
+      now: new Date(t0.getTime() + 4_000),
+      errorCode: "github_unavailable",
+      owner: "worker-a",
+    });
+
+    const row = await jobRow(accepted.jobId);
+    expect(row).toMatchObject({
+      status: "leased",
+      attempts: 2,
+      lease_owner: "worker-b",
+      last_error_code: null,
+    });
+    expect(row.lease_until?.getTime()).toBe(t0.getTime() + 6_000);
+  });
+
+  it("does not let a worker complete a job reclaimed by another owner mid-pass", async () => {
+    github.setSnapshot(
+      makeSnapshot(
+        [{ path: "src/safe.ts", patch: '@@ -0,0 +1 @@\n+const safeValue = "literal";' }],
+        HEAD_A,
+      ),
+    );
+    const accepted = await enqueueWebhook({ action: "opened", headSha: HEAD_A });
+    const t0 = clock.now();
+    const originalFetch = github.fetchPullRequest.bind(github);
+    let reclaimed = false;
+    github.fetchPullRequest = async (input) => {
+      const snapshot = await originalFetch(input);
+      if (!reclaimed) {
+        reclaimed = true;
+        const reclaimedAt = new Date(t0.getTime() + 1_000);
+        clock.set(reclaimedAt);
+        const claimed = await testDb.jobs.claimNext({
+          owner: "worker-b",
+          now: reclaimedAt,
+          leaseMs: 5_000,
+        });
+        expect(claimed?.id).toBe(accepted.jobId);
+      }
+      return snapshot;
+    };
+
+    const result = await runWorkerPass("worker-a", 1_000);
+    expect(reclaimed).toBe(true);
+    expect(result).toMatchObject({ kind: "completed", jobId: accepted.jobId });
+    expect(await jobRow(accepted.jobId)).toMatchObject({
+      status: "leased",
+      attempts: 2,
+      lease_owner: "worker-b",
+    });
+  });
+
+  it("does not let a worker schedule a retry on a job reclaimed by another owner mid-pass", async () => {
+    github.setSnapshot(makeSnapshot([], HEAD_A));
+    const accepted = await enqueueWebhook({ action: "opened", headSha: HEAD_A });
+    const t0 = clock.now();
+    const originalFetch = github.fetchPullRequest.bind(github);
+    let reclaimed = false;
+    github.fetchPullRequest = async (input) => {
+      if (!reclaimed) {
+        reclaimed = true;
+        const reclaimedAt = new Date(t0.getTime() + 1_000);
+        clock.set(reclaimedAt);
+        await testDb.jobs.claimNext({
+          owner: "worker-b",
+          now: reclaimedAt,
+          leaseMs: 5_000,
+        });
+      }
+      await originalFetch(input);
+      throw new SafeAppError("github_unavailable", "transient");
+    };
+
+    const result = await runWorkerPass("worker-a", 1_000);
+    expect(result).toEqual({ kind: "retried", jobId: accepted.jobId });
+    expect(await jobRow(accepted.jobId)).toMatchObject({
+      status: "leased",
+      attempts: 2,
+      lease_owner: "worker-b",
+      last_error_code: null,
+    });
+  });
+
+  it("does not let a worker mark failed a job reclaimed by another owner mid-pass", async () => {
+    github.setSnapshot(makeSnapshot([], HEAD_A));
+    const accepted = await enqueueWebhook({ action: "opened", headSha: HEAD_A });
+    const t0 = clock.now();
+    const originalFetch = github.fetchPullRequest.bind(github);
+    let reclaimed = false;
+    github.fetchPullRequest = async (input) => {
+      if (!reclaimed) {
+        reclaimed = true;
+        const reclaimedAt = new Date(t0.getTime() + 1_000);
+        clock.set(reclaimedAt);
+        await testDb.jobs.claimNext({
+          owner: "worker-b",
+          now: reclaimedAt,
+          leaseMs: 5_000,
+        });
+      }
+      await originalFetch(input);
+      throw new SafeAppError("github_auth_failed", "permanent");
+    };
+
+    const result = await runWorkerPass("worker-a", 1_000);
+    expect(result.kind).toBe("inconclusive");
+    expect(await jobRow(accepted.jobId)).toMatchObject({
+      status: "leased",
+      attempts: 2,
+      lease_owner: "worker-b",
+      last_error_code: null,
+    });
+  });
+
   it("does not claim a pending job that has reached max attempts", async () => {
     const accepted = await enqueueWebhook({ action: "opened", headSha: HEAD_A });
     await testDb.client.query(

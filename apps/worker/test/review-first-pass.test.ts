@@ -1,14 +1,9 @@
-import { createHash, createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { handleGitHubWebhook } from "../src/application/handle-github-webhook.js";
 import { processNextReviewJob } from "../src/application/process-review-job.js";
 import { reconcileFindings } from "../src/domain/reconcile-findings.js";
 import { REVIEW_COMMENT_MARKER } from "../src/domain/review-formatters.js";
-import type {
-  ObservedFinding,
-  PullRequestSnapshot,
-  RepoPullRequestRef,
-} from "../src/domain/review-types.js";
+import type { ObservedFinding } from "../src/domain/review-types.js";
 import { FingerprintHmac } from "../src/infrastructure/fingerprint/fingerprint-hmac.js";
 import { NoopAnalytics } from "../src/infrastructure/analytics/noop-analytics.js";
 import type { SafeLogger, SafeLogEvent } from "../src/ports/safe-logger.js";
@@ -22,91 +17,22 @@ import {
   TestClock,
   type TestDatabase,
 } from "./helpers.js";
+import {
+  createRecorderLogger,
+  encodeBody,
+  expectedFindingId,
+  expectedFingerprint,
+  HEAD_A,
+  HMAC_SECRET,
+  makePayload,
+  makeSnapshot,
+  REF,
+  signBody,
+  WEBHOOK_SECRET,
+  type WebhookPayloadOptions,
+} from "./seam2-support.js";
 
-const WEBHOOK_SECRET = "dummy-webhook-secret-ticket03";
-const HMAC_SECRET = "dummy-finding-hmac-secret-ticket03";
-const HEAD_SHA = "a".repeat(40);
-const REF: RepoPullRequestRef = {
-  installationId: 101,
-  repositoryId: 202,
-  repoFullName: "acme/demo",
-  prNumber: 9,
-};
-const PR_HTML_URL = "https://github.com/acme/demo/pull/9";
-
-interface WebhookPayloadOptions {
-  readonly action?: string;
-  readonly headSha?: string;
-  readonly prNumber?: number;
-  readonly repositoryId?: number;
-  readonly installationId?: number;
-  readonly extra?: Record<string, unknown>;
-}
-
-function makePayload(options: WebhookPayloadOptions = {}): Record<string, unknown> {
-  return {
-    action: options.action ?? "opened",
-    installation: { id: options.installationId ?? 101 },
-    repository: { id: options.repositoryId ?? 202, full_name: "acme/demo" },
-    pull_request: {
-      number: options.prNumber ?? 9,
-      head: { sha: options.headSha ?? HEAD_SHA },
-      html_url: PR_HTML_URL,
-    },
-    ...(options.extra ?? {}),
-  };
-}
-
-function encodeBody(payload: unknown): Uint8Array {
-  return new TextEncoder().encode(JSON.stringify(payload));
-}
-
-function signBody(rawBody: Uint8Array): string {
-  return `sha256=${createHmac("sha256", WEBHOOK_SECRET).update(rawBody).digest("hex")}`;
-}
-
-function makeSnapshot(
-  files: PullRequestSnapshot["files"],
-  headSha = HEAD_SHA,
-  ref: RepoPullRequestRef = REF,
-): PullRequestSnapshot {
-  return { ref, headSha, htmlUrl: PR_HTML_URL, files };
-}
-
-function expectedFingerprint(normalized: string): string {
-  return createHmac("sha256", HMAC_SECRET).update(normalized).digest("hex");
-}
-
-function expectedFindingId(
-  ruleId: string,
-  file: string,
-  fingerprintHex: string,
-  occurrence = 1,
-): string {
-  return createHash("sha256")
-    .update(
-      JSON.stringify([
-        "kobudo:finding-id:v1",
-        REF.repositoryId,
-        REF.prNumber,
-        ruleId,
-        file,
-        fingerprintHex,
-        occurrence,
-      ]),
-    )
-    .digest("hex");
-}
-
-function createRecorderLogger(): { readonly logger: SafeLogger; readonly events: SafeLogEvent[] } {
-  const events: SafeLogEvent[] = [];
-  const logger: SafeLogger = {
-    log(event) {
-      events.push(event);
-    },
-  };
-  return { logger, events };
-}
+const HEAD_SHA = HEAD_A;
 
 let testDb: TestDatabase;
 let clock: TestClock;

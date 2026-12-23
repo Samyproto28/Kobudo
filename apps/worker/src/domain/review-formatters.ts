@@ -1,4 +1,5 @@
 import type { Severity } from "@kobudo/rules";
+import { compareStrings } from "./compare-strings.js";
 import type { SafeErrorCode } from "./error-codes.js";
 import type { HeadSha, ObservedFinding } from "./review-types.js";
 
@@ -38,12 +39,6 @@ const SEVERITY_PRESENTATION: Readonly<Record<Severity, { readonly icon: string; 
 
 function severityRank(severity: Severity): number {
   return SEVERITY_ORDER.indexOf(severity);
-}
-
-function compareStrings(a: string, b: string): number {
-  if (a < b) return -1;
-  if (a > b) return 1;
-  return 0;
 }
 
 export function renderReviewComment(input: {

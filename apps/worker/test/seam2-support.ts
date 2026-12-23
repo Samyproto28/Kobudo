@@ -35,35 +35,46 @@ export const PR_HTML_URL = "https://github.com/acme/demo/pull/9";
 
 export type WebhookAction = "opened" | "synchronize" | "reopened";
 
-function makePayload(options: {
-  readonly action?: WebhookAction;
+export interface WebhookPayloadOptions {
+  readonly action?: string;
   readonly headSha?: string;
+  readonly prNumber?: number;
+  readonly repositoryId?: number;
+  readonly installationId?: number;
+  readonly repoFullName?: string;
+  readonly pullRequest?: Record<string, unknown>;
   readonly extra?: Record<string, unknown>;
-}): Record<string, unknown> {
+}
+
+export function makePayload(options: WebhookPayloadOptions = {}): Record<string, unknown> {
   return {
     action: options.action ?? "opened",
-    installation: { id: REF.installationId },
-    repository: { id: REF.repositoryId, full_name: REF.repoFullName },
+    installation: { id: options.installationId ?? REF.installationId },
+    repository: {
+      id: options.repositoryId ?? REF.repositoryId,
+      full_name: options.repoFullName ?? REF.repoFullName,
+    },
     pull_request: {
-      number: REF.prNumber,
+      number: options.prNumber ?? REF.prNumber,
       head: { sha: options.headSha ?? HEAD_A },
       html_url: PR_HTML_URL,
+      ...(options.pullRequest ?? {}),
     },
     ...(options.extra ?? {}),
   };
 }
 
-function encodeBody(payload: unknown): Uint8Array {
+export function encodeBody(payload: unknown): Uint8Array {
   return new TextEncoder().encode(JSON.stringify(payload));
 }
 
-function signBody(rawBody: Uint8Array): string {
-  return `sha256=${createHmac("sha256", WEBHOOK_SECRET).update(rawBody).digest("hex")}`;
+export function signBody(rawBody: Uint8Array, secret: string = WEBHOOK_SECRET): string {
+  return `sha256=${createHmac("sha256", secret).update(rawBody).digest("hex")}`;
 }
 
 export function makeSnapshot(
   files: PullRequestSnapshot["files"],
-  headSha: string,
+  headSha: string = HEAD_A,
 ): PullRequestSnapshot {
   return { ref: REF, headSha, htmlUrl: PR_HTML_URL, files };
 }
@@ -93,6 +104,19 @@ export function expectedFindingId(
     .digest("hex");
 }
 
+export function createRecorderLogger(): {
+  readonly logger: SafeLogger;
+  readonly events: SafeLogEvent[];
+} {
+  const events: SafeLogEvent[] = [];
+  const logger: SafeLogger = {
+    log(event) {
+      events.push(event);
+    },
+  };
+  return { logger, events };
+}
+
 export interface Seam2Context {
   readonly db: TestDatabase;
   readonly clock: TestClock;
@@ -101,12 +125,8 @@ export interface Seam2Context {
   readonly analyticsRecorder: AnalyticsRecorder;
   readonly logger: SafeLogger;
   readonly logEvents: SafeLogEvent[];
-  enqueueWebhook(options?: {
-    readonly action?: WebhookAction;
-    readonly headSha?: string;
-    readonly extra?: Record<string, unknown>;
-  }): Promise<{ readonly jobId: string; readonly duplicate: boolean }>;
-  runWorkerPass(owner?: string): Promise<WorkerTickResult>;
+  enqueueWebhook(options?: WebhookPayloadOptions): Promise<{ readonly jobId: string; readonly duplicate: boolean }>;
+  runWorkerPass(owner?: string, leaseMs?: number): Promise<WorkerTickResult>;
   jobRow(jobId: string): Promise<JobRow>;
   close(): Promise<void>;
 }
@@ -124,11 +144,9 @@ export async function createSeam2Context(): Promise<Seam2Context> {
     },
   };
 
-  async function enqueueWebhook(options: {
-    readonly action?: WebhookAction;
-    readonly headSha?: string;
-    readonly extra?: Record<string, unknown>;
-  } = {}): Promise<{ readonly jobId: string; readonly duplicate: boolean }> {
+  async function enqueueWebhook(
+    options: WebhookPayloadOptions = {},
+  ): Promise<{ readonly jobId: string; readonly duplicate: boolean }> {
     const body = encodeBody(makePayload(options));
     const result = await handleGitHubWebhook(
       {
@@ -146,7 +164,7 @@ export async function createSeam2Context(): Promise<Seam2Context> {
     return { jobId: result.jobId, duplicate: result.duplicate };
   }
 
-  async function runWorkerPass(owner = "worker-test"): Promise<WorkerTickResult> {
+  async function runWorkerPass(owner = "worker-test", leaseMs = 60_000): Promise<WorkerTickResult> {
     return processNextReviewJob({
       jobs: db.jobs,
       reviews: db.reviews,
@@ -156,7 +174,7 @@ export async function createSeam2Context(): Promise<Seam2Context> {
       clock,
       log: logger,
       owner,
-      leaseMs: 60_000,
+      leaseMs,
     });
   }
 
