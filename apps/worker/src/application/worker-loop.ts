@@ -1,16 +1,13 @@
-import type { JobId } from "../domain/review-types.js";
-import type { Clock } from "../ports/clock.js";
-import type { JobQueue } from "../ports/job-queue.js";
-import type { SafeLogger } from "../ports/safe-logger.js";
+import { isSafeAppError } from "../domain/error-codes.js";
+import {
+  processNextReviewJob,
+  type ProcessNextReviewJobDeps,
+  type WorkerTickResult,
+} from "./process-review-job.js";
 
-export type WorkerTickResult =
-  | { readonly kind: "idle" }
-  | { readonly kind: "completed"; readonly jobId: JobId };
+export type { WorkerTickResult };
 
-export interface WorkerTickDeps {
-  readonly jobs: JobQueue;
-  readonly clock: Clock;
-  readonly log: SafeLogger;
+export interface WorkerTickDeps extends Omit<ProcessNextReviewJobDeps, "owner" | "leaseMs"> {
   readonly owner: string;
   readonly leaseMs: number;
 }
@@ -21,20 +18,7 @@ export interface WorkerLoopOptions extends WorkerTickDeps {
 }
 
 export async function runWorkerTick(deps: WorkerTickDeps): Promise<WorkerTickResult> {
-  const job = await deps.jobs.claimNext({
-    owner: deps.owner,
-    now: deps.clock.now(),
-    leaseMs: deps.leaseMs,
-  });
-  if (job === null) {
-    deps.log.log({ event: "worker_idle" });
-    return { kind: "idle" };
-  }
-
-  deps.log.log({ event: "job_claimed", jobId: job.id });
-  await deps.jobs.complete(job.id, deps.clock.now());
-  deps.log.log({ event: "job_completed", jobId: job.id });
-  return { kind: "completed", jobId: job.id };
+  return processNextReviewJob(deps);
 }
 
 export async function runWorkerLoop(options: WorkerLoopOptions): Promise<void> {
@@ -42,8 +26,9 @@ export async function runWorkerLoop(options: WorkerLoopOptions): Promise<void> {
     let result: WorkerTickResult;
     try {
       result = await runWorkerTick(options);
-    } catch {
-      options.log.log({ event: "worker_error", errorCode: "internal_error" });
+    } catch (error) {
+      const errorCode = isSafeAppError(error) ? error.code : "internal_error";
+      options.log.log({ event: "worker_error", errorCode });
       await waitForPoll(options.pollIntervalMs, options.signal);
       continue;
     }

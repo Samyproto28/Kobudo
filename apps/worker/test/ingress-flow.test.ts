@@ -2,17 +2,27 @@ import { createHmac, randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { handleGitHubWebhook } from "../src/application/handle-github-webhook.js";
 import { runWorkerLoop, runWorkerTick } from "../src/application/worker-loop.js";
+import type { PullRequestSnapshot } from "../src/domain/review-types.js";
 import { parseWebConfig, parseWorkerConfig } from "../src/infrastructure/config/env.js";
+import { FingerprintHmac } from "../src/infrastructure/fingerprint/fingerprint-hmac.js";
 import { createSafeLogger } from "../src/infrastructure/logging/safe-logger.js";
 import type { Clock } from "../src/ports/clock.js";
 import type { SafeLogger, SafeLogEvent } from "../src/ports/safe-logger.js";
+import { FakeGitHubGateway } from "./fakes.js";
 import { createTestDatabase, selectJobs, TestClock, type TestDatabase } from "./helpers.js";
 
 const WEBHOOK_SECRET = "dummy-webhook-secret";
+const HMAC_SECRET = "dummy-finding-hmac-secret";
 const HEAD_SHA = "a".repeat(40);
 const DIFF_SENTINEL = "diff --git a/secret.ts b/secret.ts\n+eval(process.env.TOKEN)";
 const CODE_SENTINEL = "eval(userControlledSecret)";
 const TOKEN_SENTINEL = "ghs_dummy_token_must_never_persist";
+const INGRESS_REF = {
+  installationId: 101,
+  repositoryId: 202,
+  repoFullName: "acme/demo",
+  prNumber: 9,
+};
 
 interface WebhookPayloadOptions {
   readonly action?: string;
@@ -246,15 +256,33 @@ describe("Seam 2 ingress phase: signed webhook -> jobs -> worker pass", () => {
     );
     if (accepted.kind !== "accepted") throw new Error("expected accepted");
     const { logger, events } = createRecorderLogger();
-
-    const completed = await runWorkerTick({
+    const github = new FakeGitHubGateway();
+    const emptySnapshot: PullRequestSnapshot = {
+      ref: INGRESS_REF,
+      headSha: HEAD_SHA,
+      htmlUrl: "https://github.com/acme/demo/pull/9",
+      files: [],
+    };
+    github.setSnapshot(emptySnapshot);
+    const workerDeps = {
       jobs: testDb.jobs,
+      reviews: testDb.reviews,
+      github,
+      fingerprints: new FingerprintHmac(HMAC_SECRET),
       clock,
       log: logger,
       owner: "worker-test",
       leaseMs: 30_000,
+    };
+
+    const completed = await runWorkerTick(workerDeps);
+    expect(completed).toMatchObject({
+      kind: "completed",
+      jobId: accepted.jobId,
+      outcome: "no_findings",
     });
-    expect(completed).toEqual({ kind: "completed", jobId: accepted.jobId });
+    if (completed.kind !== "completed") throw new Error("expected completed");
+    expect(typeof completed.reviewRunId).toBe("string");
 
     const rows = await selectJobs(testDb.client);
     expect(rows[0]).toMatchObject({
@@ -265,13 +293,7 @@ describe("Seam 2 ingress phase: signed webhook -> jobs -> worker pass", () => {
       lease_until: null,
     });
 
-    const idle = await runWorkerTick({
-      jobs: testDb.jobs,
-      clock,
-      log: logger,
-      owner: "worker-test",
-      leaseMs: 30_000,
-    });
+    const idle = await runWorkerTick(workerDeps);
     expect(idle).toEqual({ kind: "idle" });
 
     const databaseDump = JSON.stringify(rows);
@@ -392,19 +414,53 @@ describe("Seam 2 ingress phase: signed webhook -> jobs -> worker pass", () => {
     expect(webErrorText).toContain("DATABASE_URL");
     expect(webErrorText).not.toContain(WEBHOOK_SECRET);
 
-    const workerConfig = parseWorkerConfig({ DATABASE_URL: "postgres://dummy/db" });
-    expect(workerConfig).toEqual({ databaseUrl: "postgres://dummy/db" });
+    const workerConfig = parseWorkerConfig({
+      DATABASE_URL: "postgres://dummy/db",
+      GITHUB_APP_ID: "12345",
+      GITHUB_APP_PRIVATE_KEY_BASE64: "ZHVtbXkta2V5",
+      FINDING_HMAC_SECRET: HMAC_SECRET,
+    });
+    expect(workerConfig).toEqual({
+      databaseUrl: "postgres://dummy/db",
+      githubAppId: "12345",
+      githubAppPrivateKeyBase64: "ZHVtbXkta2V5",
+      findingHmacSecret: HMAC_SECRET,
+    });
 
     let workerError: unknown;
     try {
-      parseWorkerConfig({ GITHUB_WEBHOOK_SECRET: WEBHOOK_SECRET, DATABASE_URL: "   " });
+      parseWorkerConfig({
+        GITHUB_APP_ID: "12345",
+        GITHUB_APP_PRIVATE_KEY_BASE64: "ZHVtbXkta2V5",
+        FINDING_HMAC_SECRET: HMAC_SECRET,
+        GITHUB_WEBHOOK_SECRET: WEBHOOK_SECRET,
+        DATABASE_URL: "   ",
+      });
     } catch (error) {
       workerError = error;
     }
     expect(workerError).toBeInstanceOf(Error);
     const workerErrorText = `${workerError instanceof Error ? workerError.message : ""} ${String(workerError)}`;
     expect(workerErrorText).toContain("DATABASE_URL");
-    expect(workerErrorText).not.toContain(WEBHOOK_SECRET);
+    for (const secret of [WEBHOOK_SECRET, HMAC_SECRET, "12345", "ZHVtbXkta2V5"]) {
+      expect(workerErrorText).not.toContain(secret);
+    }
+
+    let missingKeysError: unknown;
+    try {
+      parseWorkerConfig({ DATABASE_URL: "postgres://dummy/db" });
+    } catch (error) {
+      missingKeysError = error;
+    }
+    const missingKeysText = `${missingKeysError instanceof Error ? missingKeysError.message : ""} ${String(missingKeysError)}`;
+    for (const key of [
+      "GITHUB_APP_ID",
+      "GITHUB_APP_PRIVATE_KEY_BASE64",
+      "FINDING_HMAC_SECRET",
+    ]) {
+      expect(missingKeysText).toContain(key);
+    }
+    expect(missingKeysText).not.toContain("postgres://dummy/db");
   });
 
   it("safe logger emits only allowlisted structured events and rejects rogue payloads", () => {
@@ -447,9 +503,13 @@ describe("Seam 2 ingress phase: signed webhook -> jobs -> worker pass", () => {
 
   it("worker loop polls, handles idle ticks, and stops gracefully on abort", async () => {
     const { logger, events } = createRecorderLogger();
+    const github = new FakeGitHubGateway();
     const controller = new AbortController();
     const loop = runWorkerLoop({
       jobs: testDb.jobs,
+      reviews: testDb.reviews,
+      github,
+      fingerprints: new FingerprintHmac(HMAC_SECRET),
       clock: clock as Clock,
       log: logger,
       owner: "worker-loop-test",
