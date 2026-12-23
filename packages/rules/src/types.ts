@@ -1,0 +1,47 @@
+export type Severity = "high" | "medium" | "low";
+
+export type RuleId =
+  | "js-dynamic-code-execution"
+  | "js-command-injection"
+  | "js-unsafe-html-sink";
+
+export interface AddedLine {
+  readonly line: number;
+  readonly text: string;
+}
+
+export interface DiffFileInput {
+  readonly path: string;
+  readonly addedLines: readonly AddedLine[];
+}
+
+export interface DiffInput {
+  readonly files: readonly DiffFileInput[];
+}
+
+export interface RuleMatch {
+  readonly ruleId: RuleId;
+  readonly severity: Severity;
+  readonly title: string;
+  readonly file: string;
+  readonly line: number;
+  readonly explanation: string;
+  readonly impact: string;
+  readonly normalizedPattern: string;
+}
+
+export interface PatternDescriptor {
+  readonly ruleId: RuleId;
+  readonly normalized: string;
+  readonly occurrence: number;
+}
+
+export interface RuleFinding extends Omit<RuleMatch, "normalizedPattern"> {
+  readonly pattern: PatternDescriptor;
+}
+
+export interface Rule {
+  readonly id: RuleId;
+  readonly severity: Severity;
+  evaluate(input: DiffInput): readonly RuleMatch[];
+}
