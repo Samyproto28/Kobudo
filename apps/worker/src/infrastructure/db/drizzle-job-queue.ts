@@ -54,7 +54,11 @@ export class DrizzleJobQueue implements JobQueue {
     const leaseUntil = new Date(input.now.getTime() + input.leaseMs);
     return this.db.transaction(async (tx) => {
       const claimable = or(
-        and(eq(jobs.status, "pending"), lte(jobs.availableAt, input.now)),
+        and(
+          eq(jobs.status, "pending"),
+          lte(jobs.availableAt, input.now),
+          sql`${jobs.attempts} < ${jobs.maxAttempts}`,
+        ),
         and(eq(jobs.status, "leased"), lte(jobs.leaseUntil, input.now)),
       );
       const selected = await tx
@@ -72,7 +76,7 @@ export class DrizzleJobQueue implements JobQueue {
         .update(jobs)
         .set({
           status: "leased",
-          attempts: sql<number>`${jobs.attempts} + 1`,
+          attempts: sql<number>`least(${jobs.attempts} + 1, ${jobs.maxAttempts})`,
           leaseOwner: input.owner,
           leaseUntil,
           updatedAt: input.now,
@@ -92,6 +96,7 @@ export class DrizzleJobQueue implements JobQueue {
         status: "completed",
         leaseOwner: null,
         leaseUntil: null,
+        lastErrorCode: null,
         updatedAt: now,
       })
       .where(and(eq(jobs.id, jobId), eq(jobs.status, "leased")));

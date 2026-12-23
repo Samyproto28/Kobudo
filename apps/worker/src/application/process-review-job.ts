@@ -1,6 +1,6 @@
 import { analyzeDiff, type RuleFinding, type Severity } from "@kobudo/rules";
 import { normalizePullRequestDiff } from "../domain/diff-normalizer.js";
-import { isSafeAppError, SafeAppError } from "../domain/error-codes.js";
+import { isSafeAppError, type SafeErrorCode } from "../domain/error-codes.js";
 import { reconcileFindings } from "../domain/reconcile-findings.js";
 import {
   inconclusiveReasonFor,
@@ -28,12 +28,14 @@ import type { SafeLogger } from "../ports/safe-logger.js";
 
 export type WorkerTickResult =
   | { readonly kind: "idle" }
+  | { readonly kind: "skipped_stale"; readonly jobId: JobId }
   | {
       readonly kind: "completed";
       readonly jobId: JobId;
       readonly reviewRunId: ReviewRunId;
       readonly outcome: ReviewOutcome;
     }
+  | { readonly kind: "retried"; readonly jobId: JobId }
   | {
       readonly kind: "inconclusive";
       readonly jobId: JobId;
@@ -54,6 +56,8 @@ export interface ProcessNextReviewJobDeps {
 
 const DEFAULT_OWNER = "kobudo-worker";
 const DEFAULT_LEASE_MS = 60_000;
+const RETRY_BACKOFF_BASE_MS = 1_000;
+const RETRY_BACKOFF_MAX_MS = 60_000;
 
 export async function processNextReviewJob(
   deps: ProcessNextReviewJobDeps,
@@ -72,11 +76,16 @@ export async function processNextReviewJob(
 
   let reviewRun: ReviewRun | null = null;
   let checkRunId: CheckRunId | null = null;
-  let detailsUrl = pullRequestWebUrl(job.ref);
+  let pullRequestUrl = pullRequestWebUrl(job.ref);
+  let commentUrl: string | null = null;
 
   try {
     const snapshot = await deps.github.fetchPullRequest({ ref: job.ref });
-    if (snapshot.htmlUrl.length > 0) detailsUrl = snapshot.htmlUrl;
+    if (snapshot.headSha !== job.headSha) {
+      await deps.jobs.complete(job.id, deps.clock.now());
+      return { kind: "skipped_stale", jobId: job.id };
+    }
+    if (snapshot.htmlUrl.length > 0) pullRequestUrl = snapshot.htmlUrl;
 
     const run = await deps.reviews.beginReviewRun({
       ref: job.ref,
@@ -94,7 +103,7 @@ export async function processNextReviewJob(
       existingCheckRunId: checkRunId,
       presentation: renderReviewCheck({
         state: { kind: "in_progress" },
-        detailsUrl,
+        detailsUrl: pullRequestUrl,
       }),
     });
     checkRunId = progressCheck.checkRunId;
@@ -134,7 +143,7 @@ export async function processNextReviewJob(
       existingCommentId: state?.commentId ?? null,
       presentation,
     });
-    detailsUrl = comment.url;
+    commentUrl = comment.url;
     await deps.reviews.saveCommentRef({
       ref: job.ref,
       commentId: comment.commentId,
@@ -158,7 +167,7 @@ export async function processNextReviewJob(
       headSha: job.headSha,
       checkExternalId: run.checkExternalId,
       existingCheckRunId: checkRunId,
-      presentation: renderReviewCheck({ state: checkState, detailsUrl }),
+      presentation: renderReviewCheck({ state: checkState, detailsUrl: comment.url }),
     });
     checkRunId = finalCheck.checkRunId;
     await deps.reviews.saveCheckRun({
@@ -181,20 +190,71 @@ export async function processNextReviewJob(
       outcome,
     };
   } catch (error) {
-    if (error instanceof SafeAppError && error.classification === "permanent") {
-      return failReviewPermanently(deps, job, reviewRun, checkRunId, detailsUrl, error);
+    if (isSafeAppError(error) && error.code === "stale_head") {
+      await deps.jobs.complete(job.id, deps.clock.now());
+      return { kind: "skipped_stale", jobId: job.id };
     }
-    throw error;
+    const failure = classifyJobFailure(error);
+    if (failure.retryable && job.attempts < job.maxAttempts) {
+      return scheduleRetry(deps, job, failure.errorCode);
+    }
+    return failReviewTerminally(
+      deps,
+      job,
+      reviewRun,
+      checkRunId,
+      pullRequestUrl,
+      commentUrl,
+      failure.errorCode,
+    );
   }
 }
 
-async function failReviewPermanently(
+interface JobFailureClassification {
+  readonly errorCode: SafeErrorCode;
+  readonly retryable: boolean;
+}
+
+function classifyJobFailure(error: unknown): JobFailureClassification {
+  if (!isSafeAppError(error)) {
+    return { errorCode: "internal_error", retryable: true };
+  }
+  if (error.code === "internal_error") {
+    return { errorCode: "internal_error", retryable: true };
+  }
+  return { errorCode: error.code, retryable: error.classification === "transient" };
+}
+
+function retryBackoffMs(attempts: number): number {
+  const exponent = Math.max(0, attempts - 1);
+  const delay = RETRY_BACKOFF_BASE_MS * 2 ** exponent;
+  return Math.min(delay, RETRY_BACKOFF_MAX_MS);
+}
+
+async function scheduleRetry(
+  deps: ProcessNextReviewJobDeps,
+  job: ReviewJob,
+  errorCode: SafeErrorCode,
+): Promise<WorkerTickResult> {
+  const now = deps.clock.now();
+  const availableAt = new Date(now.getTime() + retryBackoffMs(job.attempts));
+  await deps.jobs.scheduleRetry({
+    jobId: job.id,
+    availableAt,
+    errorCode,
+  });
+  deps.log.log({ event: "job_retry_scheduled", jobId: job.id, errorCode });
+  return { kind: "retried", jobId: job.id };
+}
+
+async function failReviewTerminally(
   deps: ProcessNextReviewJobDeps,
   job: ReviewJob,
   existingRun: ReviewRun | null,
   knownCheckRunId: CheckRunId | null,
-  detailsUrl: string,
-  error: SafeAppError,
+  pullRequestUrl: string,
+  knownCommentUrl: string | null,
+  errorCode: SafeErrorCode,
 ): Promise<WorkerTickResult> {
   const now = deps.clock.now();
   const run =
@@ -206,8 +266,20 @@ async function failReviewPermanently(
       now,
     }));
 
-  const reason = inconclusiveReasonFor(error.code);
+  const reason = inconclusiveReasonFor(errorCode);
   let checkRunId = knownCheckRunId ?? run.checkRunId;
+  let detailsUrl = knownCommentUrl ?? pullRequestUrl;
+  if (knownCommentUrl === null) {
+    try {
+      const state = await deps.reviews.getPullRequestState(job.ref);
+      if (state?.commentUrl !== null && state?.commentUrl !== undefined) {
+        detailsUrl = state.commentUrl;
+      }
+    } catch (stateError) {
+      const stateErrorCode = isSafeAppError(stateError) ? stateError.code : "internal_error";
+      deps.log.log({ event: "worker_error", errorCode: stateErrorCode });
+    }
+  }
 
   try {
     const published = await deps.github.upsertReviewCheck({
@@ -227,8 +299,8 @@ async function failReviewPermanently(
       now,
     });
   } catch (publishError) {
-    const errorCode = isSafeAppError(publishError) ? publishError.code : "internal_error";
-    deps.log.log({ event: "worker_error", errorCode });
+    const publishErrorCode = isSafeAppError(publishError) ? publishError.code : "internal_error";
+    deps.log.log({ event: "worker_error", errorCode: publishErrorCode });
   }
 
   if (checkRunId !== null) {
@@ -244,9 +316,9 @@ async function failReviewPermanently(
   await deps.jobs.markFailed({
     jobId: job.id,
     now,
-    errorCode: error.code,
+    errorCode,
   });
-  deps.log.log({ event: "job_failed", jobId: job.id, errorCode: error.code });
+  deps.log.log({ event: "job_failed", jobId: job.id, errorCode });
 
   return {
     kind: "inconclusive",
