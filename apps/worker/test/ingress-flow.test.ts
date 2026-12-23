@@ -1,4 +1,4 @@
-import { createHmac, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { handleGitHubWebhook } from "../src/application/handle-github-webhook.js";
 import { runWorkerLoop, runWorkerTick } from "../src/application/worker-loop.js";
@@ -8,11 +8,18 @@ import { FingerprintHmac } from "../src/infrastructure/fingerprint/fingerprint-h
 import { NoopAnalytics } from "../src/infrastructure/analytics/noop-analytics.js";
 import { createSafeLogger } from "../src/infrastructure/logging/safe-logger.js";
 import type { Clock } from "../src/ports/clock.js";
-import type { SafeLogger, SafeLogEvent } from "../src/ports/safe-logger.js";
+import type { SafeLogEvent } from "../src/ports/safe-logger.js";
 import { FakeGitHubGateway } from "./fakes.js";
 import { createTestDatabase, selectJobs, TestClock, type TestDatabase } from "./helpers.js";
+import {
+  createRecorderLogger,
+  encodeBody,
+  makePayload as makeBasePayload,
+  signBody,
+  WEBHOOK_SECRET,
+  type WebhookPayloadOptions,
+} from "./seam2-support.js";
 
-const WEBHOOK_SECRET = "dummy-webhook-secret";
 const HMAC_SECRET = "dummy-finding-hmac-secret";
 const HEAD_SHA = "a".repeat(40);
 const DIFF_SENTINEL = "diff --git a/secret.ts b/secret.ts\n+eval(process.env.TOKEN)";
@@ -25,46 +32,19 @@ const INGRESS_REF = {
   prNumber: 9,
 };
 
-interface WebhookPayloadOptions {
-  readonly action?: string;
-  readonly headSha?: string;
-  readonly prNumber?: number;
-  readonly repositoryId?: number;
-  readonly installationId?: number;
-}
-
 function makePayload(options: WebhookPayloadOptions = {}): Record<string, unknown> {
-  return {
-    action: options.action ?? "opened",
-    installation: { id: options.installationId ?? 101 },
-    repository: { id: options.repositoryId ?? 202, full_name: "acme/demo" },
-    pull_request: {
-      number: options.prNumber ?? 9,
-      head: { sha: options.headSha ?? HEAD_SHA },
-      html_url: "https://github.com/acme/demo/pull/9",
+  return makeBasePayload({
+    ...options,
+    pullRequest: {
       body: CODE_SENTINEL,
       diff: DIFF_SENTINEL,
+      ...(options.pullRequest ?? {}),
     },
-    token: TOKEN_SENTINEL,
-  };
-}
-
-function encodeBody(payload: unknown): Uint8Array {
-  return new TextEncoder().encode(JSON.stringify(payload));
-}
-
-function signBody(rawBody: Uint8Array, secret = WEBHOOK_SECRET): string {
-  return `sha256=${createHmac("sha256", secret).update(rawBody).digest("hex")}`;
-}
-
-function createRecorderLogger(): { readonly logger: SafeLogger; readonly events: SafeLogEvent[] } {
-  const events: SafeLogEvent[] = [];
-  const logger: SafeLogger = {
-    log(event) {
-      events.push(event);
+    extra: {
+      token: TOKEN_SENTINEL,
+      ...(options.extra ?? {}),
     },
-  };
-  return { logger, events };
+  });
 }
 
 let testDb: TestDatabase;

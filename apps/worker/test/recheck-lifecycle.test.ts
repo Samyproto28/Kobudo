@@ -605,6 +605,28 @@ describe("Seam 2 re-check lifecycle across pushes", () => {
     expect(github.commentsFor(REF)[0]?.body).toBe(bodyB);
     expect(github.commentCalls).toHaveLength(commentCallsBefore);
     expect(checkB).toMatchObject(checkBSnapshot);
+    const checksAfterStale = github.checksFor(REF);
+    expect(checksAfterStale).toHaveLength(2);
+    const checkA = checksAfterStale.find((check) => check.headSha === HEAD_A);
+    if (checkA === undefined) throw new Error("expected stale HEAD_A check");
+    expect(checkA).toMatchObject({
+      status: "completed",
+      conclusion: "neutral",
+      title: "Inconcluso",
+    });
+    expect(checkA.summary).toContain(
+      "El head del Pull Request cambió antes de completar la revisión.",
+    );
+    const runsAfterStale = await selectReviewRuns(testDb.client);
+    const staleRunAfter = runsAfterStale.find((run) => run.id === staleRun.id);
+    if (staleRunAfter === undefined) throw new Error("expected stale run");
+    expect(staleRunAfter).toMatchObject({
+      status: "inconclusive",
+      outcome: null,
+      failure_reason: "El head del Pull Request cambió antes de completar la revisión.",
+    });
+    expect(staleRunAfter.check_run_id).toBe(checkA.id);
+    expect(staleRunAfter.finished_at).toBeInstanceOf(Date);
     const state = (await selectPullRequestStates(testDb.client))[0];
     expect(state).toMatchObject({
       comment_id: commentB.id,
@@ -615,5 +637,265 @@ describe("Seam 2 re-check lifecycle across pushes", () => {
       lease_owner: null,
       lease_until: null,
     });
+  });
+
+  it("closes an in-progress stale run and Check after a retried push advanced the PR head", async () => {
+    github.setSnapshot(
+      makeSnapshot(
+        [{ path: "src/auth.ts", patch: "@@ -0,0 +1 @@\n+eval(userInput);" }],
+        HEAD_A,
+      ),
+    );
+    const acceptedA = await enqueueWebhook({ action: "opened", headSha: HEAD_A });
+    github.setCommentFailure(new SafeAppError("github_unavailable", "transient"));
+    const first = await runWorkerPass("worker-a");
+    expect(first).toEqual({ kind: "retried", jobId: acceptedA.jobId });
+    github.setCommentFailure(null);
+
+    const runsAfterFirst = await selectReviewRuns(testDb.client);
+    const runA = runsAfterFirst[0];
+    if (runA === undefined) throw new Error("expected run A");
+    expect(runA.status).toBe("in_progress");
+    const checksAfterFirst = github.checksFor(REF);
+    const checkA = checksAfterFirst[0];
+    if (checkA === undefined) throw new Error("expected check A");
+    expect(checkA.status).toBe("in_progress");
+
+    clock.advance(10_000);
+    const acceptedB = await enqueueWebhook({ action: "synchronize", headSha: HEAD_B });
+    await testDb.client.query(
+      "UPDATE jobs SET available_at = $1 WHERE id = $2",
+      [new Date(clock.now().getTime() + 20_000), acceptedA.jobId],
+    );
+    github.setSnapshot(
+      makeSnapshot(
+        [{ path: "src/safe.ts", patch: '@@ -0,0 +1 @@\n+const safeValue = "literal";' }],
+        HEAD_B,
+      ),
+    );
+    const second = await runWorkerPass("worker-b");
+    expect(second).toMatchObject({
+      kind: "completed",
+      jobId: acceptedB.jobId,
+      outcome: "no_findings",
+    });
+    const commentB = github.commentsFor(REF)[0];
+    if (commentB === undefined) throw new Error("expected comment B");
+    const bodyB = commentB.body;
+    const checkB = github.checksFor(REF).find((check) => check.headSha === HEAD_B);
+    if (checkB === undefined) throw new Error("expected check B");
+    const checkBSnapshot = {
+      id: checkB.id,
+      headSha: checkB.headSha,
+      status: checkB.status,
+      conclusion: checkB.conclusion,
+      title: checkB.title,
+      summary: checkB.summary,
+      detailsUrl: checkB.detailsUrl,
+    };
+    const stateB = (await selectPullRequestStates(testDb.client))[0];
+    const findingsAfterB = await selectFindings(testDb.client);
+    const commentCallsAfterB = github.commentCalls.length;
+
+    clock.advance(30_000);
+    await testDb.client.query(
+      "UPDATE jobs SET available_at = $1 WHERE id = $2",
+      [clock.now(), acceptedA.jobId],
+    );
+    const stale = await runWorkerPass("worker-a");
+    expect(stale).toEqual({ kind: "skipped_stale", jobId: acceptedA.jobId });
+
+    const settledA = (await selectReviewRuns(testDb.client)).find((run) => run.id === runA.id);
+    if (settledA === undefined) throw new Error("expected settled run A");
+    expect(settledA).toMatchObject({
+      status: "inconclusive",
+      outcome: null,
+      failure_reason: "El head del Pull Request cambió antes de completar la revisión.",
+    });
+    expect(settledA.finished_at).toBeInstanceOf(Date);
+
+    const checkAAfter = github.checksFor(REF).find((check) => check.headSha === HEAD_A);
+    if (checkAAfter === undefined) throw new Error("expected check A after");
+    expect(checkAAfter).toMatchObject({
+      id: checkA.id,
+      status: "completed",
+      conclusion: "neutral",
+      title: "Inconcluso",
+      detailsUrl: commentB.url,
+    });
+    expect(checkAAfter.summary).toContain(
+      "El head del Pull Request cambió antes de completar la revisión.",
+    );
+    expect(checkB).toMatchObject(checkBSnapshot);
+    expect(github.commentsFor(REF)).toHaveLength(1);
+    expect(github.commentsFor(REF)[0]?.id).toBe(commentB.id);
+    expect(github.commentsFor(REF)[0]?.body).toBe(bodyB);
+    expect(github.commentCalls).toHaveLength(commentCallsAfterB);
+    expect(await selectFindings(testDb.client)).toEqual(findingsAfterB);
+    const stateAfter = (await selectPullRequestStates(testDb.client))[0];
+    expect(stateAfter).toEqual(stateB);
+    expect(await jobRow(acceptedA.jobId)).toMatchObject({
+      status: "completed",
+      lease_owner: null,
+      lease_until: null,
+    });
+    expect(await jobRow(acceptedB.jobId)).toMatchObject({ status: "completed" });
+  });
+
+  it("keeps a newer head state, comment and Check when an older head run resumes after reconciliation", async () => {
+    github.setSnapshot(
+      makeSnapshot(
+        [{ path: "src/auth.ts", patch: "@@ -0,0 +1 @@\n+eval(userInput);" }],
+        HEAD_A,
+      ),
+    );
+    const acceptedA = await enqueueWebhook({ action: "opened", headSha: HEAD_A });
+
+    const originalApply = testDb.reviews.applyReconcilePlan.bind(testDb.reviews);
+    let interleaved = false;
+    let acceptedBId: string | null = null;
+    let findingsAfterB: Awaited<ReturnType<typeof selectFindings>> = [];
+    testDb.reviews.applyReconcilePlan = async (input) => {
+      await originalApply(input);
+      if (interleaved || input.headSha !== HEAD_A) return;
+      interleaved = true;
+      clock.advance(10_000);
+      github.setSnapshot(
+        makeSnapshot(
+          [{ path: "src/safe.ts", patch: '@@ -0,0 +1 @@\n+const safeValue = "literal";' }],
+          HEAD_B,
+        ),
+      );
+      const acceptedB = await enqueueWebhook({ action: "synchronize", headSha: HEAD_B });
+      acceptedBId = acceptedB.jobId;
+      const resultB = await runWorkerPass("worker-b");
+      expect(resultB).toMatchObject({
+        kind: "completed",
+        jobId: acceptedB.jobId,
+        outcome: "no_findings",
+      });
+      findingsAfterB = await selectFindings(testDb.client);
+    };
+
+    const first = await runWorkerPass("worker-a");
+    expect(first).toEqual({ kind: "skipped_stale", jobId: acceptedA.jobId });
+    expect(interleaved).toBe(true);
+    if (acceptedBId === null) throw new Error("expected interleaved worker B");
+
+    const runs = await selectReviewRuns(testDb.client);
+    const runA = runs.find((run) => run.head_sha === HEAD_A);
+    const runB = runs.find((run) => run.head_sha === HEAD_B);
+    if (runA === undefined || runB === undefined) throw new Error("expected both runs");
+    expect(runA).toMatchObject({
+      status: "inconclusive",
+      outcome: null,
+      failure_reason: "El head del Pull Request cambió antes de completar la revisión.",
+    });
+    expect(runA.finished_at).toBeInstanceOf(Date);
+    expect(runB).toMatchObject({ status: "completed", outcome: "no_findings" });
+
+    const comments = github.commentsFor(REF);
+    expect(comments).toHaveLength(1);
+    const commentB = comments[0];
+    if (commentB === undefined) throw new Error("expected comment B");
+    expect(commentB.body).toContain("sin hallazgos");
+    expect(commentB.body).not.toContain("js-dynamic-code-execution");
+    expect(github.commentCalls).toHaveLength(1);
+
+    const checks = github.checksFor(REF);
+    expect(checks).toHaveLength(2);
+    const checkA = checks.find((check) => check.headSha === HEAD_A);
+    const checkB = checks.find((check) => check.headSha === HEAD_B);
+    if (checkA === undefined || checkB === undefined) throw new Error("expected both checks");
+    expect(checkA).toMatchObject({
+      status: "completed",
+      conclusion: "neutral",
+      title: "Inconcluso",
+    });
+    expect(checkA.summary).toContain(
+      "El head del Pull Request cambió antes de completar la revisión.",
+    );
+    expect(checkB).toMatchObject({ status: "completed", conclusion: "success" });
+    expect(checkB.title.toLowerCase()).toContain("sin hallazgos");
+
+    const state = (await selectPullRequestStates(testDb.client))[0];
+    expect(state).toMatchObject({
+      comment_id: commentB.id,
+      comment_url: commentB.url,
+      latest_reviewed_head_sha: HEAD_B,
+    });
+    expect(await selectFindings(testDb.client)).toEqual(findingsAfterB);
+    expect(await jobRow(acceptedA.jobId)).toMatchObject({
+      status: "completed",
+      lease_owner: null,
+      lease_until: null,
+    });
+    expect(await jobRow(acceptedBId)).toMatchObject({ status: "completed" });
+  });
+
+  it("rejects completeReviewRun from a stale run after a newer head completed", async () => {
+    const t0 = clock.now();
+    const staleRun = await testDb.reviews.beginReviewRun({
+      ref: REF,
+      headSha: HEAD_A,
+      checkExternalId: fingerprints.checkExternalId(REF, HEAD_A),
+      now: t0,
+    });
+
+    clock.advance(10_000);
+    github.setSnapshot(
+      makeSnapshot(
+        [{ path: "src/safe.ts", patch: '@@ -0,0 +1 @@\n+const safeValue = "literal";' }],
+        HEAD_B,
+      ),
+    );
+    const acceptedB = await enqueueWebhook({ action: "synchronize", headSha: HEAD_B });
+    const newer = await runWorkerPass("worker-b");
+    expect(newer).toMatchObject({
+      kind: "completed",
+      jobId: acceptedB.jobId,
+      outcome: "no_findings",
+    });
+    const stateB = (await selectPullRequestStates(testDb.client))[0];
+    const commentsB = github.commentsFor(REF).map((comment) => ({
+      id: comment.id,
+      body: comment.body,
+    }));
+    const checksB = github.checksFor(REF).map((check) => ({
+      id: check.id,
+      status: check.status,
+      conclusion: check.conclusion,
+      title: check.title,
+      summary: check.summary,
+      detailsUrl: check.detailsUrl,
+    }));
+
+    clock.advance(10_000);
+    await expect(
+      testDb.reviews.completeReviewRun({
+        runId: staleRun.id,
+        outcome: "findings",
+        now: clock.now(),
+      }),
+    ).rejects.toMatchObject({ code: "stale_head" });
+
+    const stillStale = (await selectReviewRuns(testDb.client)).find(
+      (run) => run.id === staleRun.id,
+    );
+    expect(stillStale).toMatchObject({ status: "in_progress", outcome: null });
+    expect((await selectPullRequestStates(testDb.client))[0]).toEqual(stateB);
+    expect(
+      github.commentsFor(REF).map((comment) => ({ id: comment.id, body: comment.body })),
+    ).toEqual(commentsB);
+    expect(
+      github.checksFor(REF).map((check) => ({
+        id: check.id,
+        status: check.status,
+        conclusion: check.conclusion,
+        title: check.title,
+        summary: check.summary,
+        detailsUrl: check.detailsUrl,
+      })),
+    ).toEqual(checksB);
   });
 });

@@ -13,8 +13,10 @@ import type {
   ReviewRunId,
 } from "../../domain/review-types.js";
 import { SafeAppError } from "../../domain/error-codes.js";
+import { isReviewSuperseded } from "../../domain/review-supersession.js";
 import type { ReviewStore } from "../../ports/review-store.js";
 import type { AppDb } from "./database.js";
+import { refFromRow } from "./row-refs.js";
 import { findings, pullRequestStates, reviewRuns } from "./schema.js";
 
 type ReviewRunRow = typeof reviewRuns.$inferSelect;
@@ -51,6 +53,22 @@ export class DrizzleReviewStore implements ReviewStore {
       )
       .orderBy(asc(findings.file), asc(findings.line), asc(findings.ruleId), asc(findings.occurrence), asc(findings.id));
     return rows.map(rowToFinding);
+  }
+
+  async findReviewRun(ref: RepoPullRequestRef, headSha: HeadSha): Promise<ReviewRun | null> {
+    const rows = await this.db
+      .select()
+      .from(reviewRuns)
+      .where(
+        and(
+          eq(reviewRuns.repositoryId, ref.repositoryId),
+          eq(reviewRuns.prNumber, ref.prNumber),
+          eq(reviewRuns.headSha, headSha),
+        ),
+      )
+      .limit(1);
+    const row = rows[0];
+    return row === undefined ? null : rowToReviewRun(row);
   }
 
   async beginReviewRun(input: {
@@ -135,11 +153,9 @@ export class DrizzleReviewStore implements ReviewStore {
         )
         .limit(1);
       const currentState = stateRows[0];
-      if (
-        currentState !== undefined &&
-        currentState.latestReviewedHeadSha !== null &&
-        currentState.latestReviewedHeadSha !== headSha
-      ) {
+      const currentLatestHeadSha = currentState?.latestReviewedHeadSha ?? null;
+      let newerRunFinishedAt: Date | null = null;
+      if (currentLatestHeadSha !== null && currentLatestHeadSha !== headSha) {
         const latestRows = await tx
           .select()
           .from(reviewRuns)
@@ -147,18 +163,21 @@ export class DrizzleReviewStore implements ReviewStore {
             and(
               eq(reviewRuns.repositoryId, ref.repositoryId),
               eq(reviewRuns.prNumber, ref.prNumber),
-              eq(reviewRuns.headSha, currentState.latestReviewedHeadSha),
+              eq(reviewRuns.headSha, currentLatestHeadSha),
             ),
           )
           .limit(1);
-        const latestRun = latestRows[0];
-        if (
-          latestRun !== undefined &&
-          latestRun.finishedAt !== null &&
-          latestRun.finishedAt.getTime() > currentRun.startedAt.getTime()
-        ) {
-          throw new SafeAppError("stale_head", "permanent");
-        }
+        newerRunFinishedAt = latestRows[0]?.finishedAt ?? null;
+      }
+      if (
+        isReviewSuperseded({
+          currentLatestHeadSha,
+          currentHeadSha: headSha,
+          newerRunFinishedAt,
+          currentRunStartedAt: currentRun.startedAt,
+        })
+      ) {
+        throw new SafeAppError("stale_head", "permanent");
       }
 
       for (const observed of plan.create) {
@@ -294,17 +313,57 @@ export class DrizzleReviewStore implements ReviewStore {
     readonly outcome: ReviewOutcome;
     readonly now: Date;
   }): Promise<void> {
-    const rows = await this.db
-      .select()
-      .from(reviewRuns)
-      .where(eq(reviewRuns.id, input.runId))
-      .limit(1);
-    const run = rows[0];
-    if (run === undefined) {
-      throw new SafeAppError("internal_error", "permanent");
-    }
-
     await this.db.transaction(async (tx) => {
+      const runRows = await tx
+        .select()
+        .from(reviewRuns)
+        .where(eq(reviewRuns.id, input.runId))
+        .limit(1);
+      const run = runRows[0];
+      if (run === undefined) {
+        throw new SafeAppError("internal_error", "permanent");
+      }
+
+      const lockKey = `kobudo:pr:${run.repositoryId}:${run.prNumber}`;
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${lockKey}))`);
+
+      const stateRows = await tx
+        .select()
+        .from(pullRequestStates)
+        .where(
+          and(
+            eq(pullRequestStates.repositoryId, run.repositoryId),
+            eq(pullRequestStates.prNumber, run.prNumber),
+          ),
+        )
+        .limit(1);
+      const currentLatestHeadSha = stateRows[0]?.latestReviewedHeadSha ?? null;
+      let newerRunFinishedAt: Date | null = null;
+      if (currentLatestHeadSha !== null && currentLatestHeadSha !== run.headSha) {
+        const latestRows = await tx
+          .select()
+          .from(reviewRuns)
+          .where(
+            and(
+              eq(reviewRuns.repositoryId, run.repositoryId),
+              eq(reviewRuns.prNumber, run.prNumber),
+              eq(reviewRuns.headSha, currentLatestHeadSha),
+            ),
+          )
+          .limit(1);
+        newerRunFinishedAt = latestRows[0]?.finishedAt ?? null;
+      }
+      if (
+        isReviewSuperseded({
+          currentLatestHeadSha,
+          currentHeadSha: run.headSha,
+          newerRunFinishedAt,
+          currentRunStartedAt: run.startedAt,
+        })
+      ) {
+        throw new SafeAppError("stale_head", "permanent");
+      }
+
       await tx
         .update(reviewRuns)
         .set({
@@ -363,12 +422,7 @@ export class DrizzleReviewStore implements ReviewStore {
 function rowToReviewRun(row: ReviewRunRow): ReviewRun {
   return {
     id: row.id,
-    ref: {
-      installationId: row.installationId,
-      repositoryId: row.repositoryId,
-      repoFullName: row.repoFullName,
-      prNumber: row.prNumber,
-    },
+    ref: refFromRow(row),
     headSha: row.headSha,
     status: row.status,
     outcome: row.outcome,
@@ -383,12 +437,7 @@ function rowToReviewRun(row: ReviewRunRow): ReviewRun {
 function rowToFinding(row: FindingRow): FindingRecord {
   return {
     id: row.id,
-    ref: {
-      installationId: row.installationId,
-      repositoryId: row.repositoryId,
-      repoFullName: row.repoFullName,
-      prNumber: row.prNumber,
-    },
+    ref: refFromRow(row),
     ruleId: row.ruleId,
     file: row.file,
     line: row.line,
@@ -406,12 +455,7 @@ function rowToFinding(row: FindingRow): FindingRecord {
 
 function rowToState(row: PullRequestStateRow): PullRequestState {
   return {
-    ref: {
-      installationId: row.installationId,
-      repositoryId: row.repositoryId,
-      repoFullName: row.repoFullName,
-      prNumber: row.prNumber,
-    },
+    ref: refFromRow(row),
     commentId: row.commentId,
     commentUrl: row.commentUrl,
     latestReviewedHeadSha: row.latestReviewedHeadSha,

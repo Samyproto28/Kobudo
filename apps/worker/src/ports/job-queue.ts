@@ -15,7 +15,17 @@ export interface EnqueueReviewResult {
 export interface JobQueue {
   enqueueReview(input: EnqueueReviewInput): Promise<EnqueueReviewResult>;
   claimNext(input: { readonly owner: string; readonly now: Date; readonly leaseMs: number }): Promise<ReviewJob | null>;
-  complete(jobId: JobId, now: Date): Promise<void>;
-  scheduleRetry(input: { readonly jobId: JobId; readonly availableAt: Date; readonly errorCode: string }): Promise<void>;
-  markFailed(input: { readonly jobId: JobId; readonly now: Date; readonly errorCode: string }): Promise<void>;
+  complete(jobId: JobId, now: Date, owner?: string): Promise<void>;
+  scheduleRetry(input: {
+    readonly jobId: JobId;
+    readonly availableAt: Date;
+    readonly errorCode: string;
+    readonly owner?: string;
+  }): Promise<void>;
+  markFailed(input: {
+    readonly jobId: JobId;
+    readonly now: Date;
+    readonly errorCode: string;
+    readonly owner?: string;
+  }): Promise<void>;
 }

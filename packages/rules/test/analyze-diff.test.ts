@@ -324,6 +324,77 @@ describe("analyzeDiff", () => {
     });
   });
 
+  it("ignores findings inside multi-line block comments and flags code after the closing delimiter", () => {
+    const findings = analyzeDiff(
+      diff([
+        {
+          path: "src/commented.ts",
+          addedLines: [
+            { line: 1, text: "/* comments may span added lines" },
+            { line: 2, text: "eval(userInput);" },
+            { line: 3, text: "exec(cmd); el.innerHTML = html;" },
+            { line: 4, text: "*/ eval(afterComment); el.innerHTML = afterHtml;" },
+            { line: 5, text: "exec(afterCommand);" },
+          ],
+        },
+      ]),
+    );
+
+    expect(
+      findings.map((finding) => [finding.line, finding.ruleId, finding.pattern.normalized]),
+    ).toEqual([
+      [4, "js-dynamic-code-execution", "eval:call"],
+      [4, "js-unsafe-html-sink", "innerHTML:dynamic-value"],
+      [5, "js-command-injection", "child_process.exec:dynamic-command"],
+    ]);
+  });
+
+  it("ignores findings inside multi-line template literals and continued strings", () => {
+    const findings = analyzeDiff(
+      diff([
+        {
+          path: "src/template.ts",
+          addedLines: [
+            { line: 1, text: "const note = `start" },
+            { line: 2, text: "eval(userInput);" },
+            { line: 3, text: "exec(cmd); element.innerHTML = html;" },
+            { line: 4, text: "`; eval(afterTemplate);" },
+            { line: 5, text: 'const text = "continued \\' },
+            { line: 6, text: "exec(inString); \\" },
+            { line: 7, text: '"; el.innerHTML = afterString;' },
+          ],
+        },
+      ]),
+    );
+
+    expect(
+      findings.map((finding) => [finding.line, finding.ruleId, finding.pattern.normalized]),
+    ).toEqual([
+      [4, "js-dynamic-code-execution", "eval:call"],
+      [7, "js-unsafe-html-sink", "innerHTML:dynamic-value"],
+    ]);
+  });
+
+  it("resets multi-line lexical state when added line numbers are non-contiguous", () => {
+    const findings = analyzeDiff(
+      diff([
+        {
+          path: "src/reset.ts",
+          addedLines: [
+            { line: 1, text: "/* comment starts" },
+            { line: 5, text: "eval(outsideAddedContext);" },
+            { line: 9, text: "eval(afterSkippedLines);" },
+          ],
+        },
+      ]),
+    );
+
+    expect(findings.map((finding) => [finding.line, finding.ruleId])).toEqual([
+      [5, "js-dynamic-code-execution"],
+      [9, "js-dynamic-code-execution"],
+    ]);
+  });
+
   it("exposes the three high-severity rules with canonical in-memory descriptors", () => {
     expect(RULES.map((rule) => rule.id).sort()).toEqual([
       "js-command-injection",

@@ -6,6 +6,26 @@ export interface Token {
   readonly dynamic: boolean;
 }
 
+export interface TokenizedAddedLine {
+  readonly line: number;
+  readonly tokens: readonly Token[];
+}
+
+type LexicalState =
+  | { readonly kind: "code" }
+  | { readonly kind: "block-comment" }
+  | { readonly kind: "template" }
+  | { readonly kind: "quoted-string"; readonly quote: "'" | '"' };
+
+const CODE_STATE: LexicalState = { kind: "code" };
+const BLOCK_COMMENT_STATE: LexicalState = { kind: "block-comment" };
+const TEMPLATE_STATE: LexicalState = { kind: "template" };
+
+interface ScannedLine {
+  readonly tokens: readonly Token[];
+  readonly nextState: LexicalState;
+}
+
 const IDENT_START = /[A-Za-z_$]/;
 const IDENT_PART = /[A-Za-z0-9_$]/;
 
@@ -33,9 +53,61 @@ function canStartRegex(previous: Token | undefined): boolean {
   return previous.text !== ")" && previous.text !== "]" && previous.text !== "}";
 }
 
+export function tokenizeAddedLines(
+  addedLines: readonly { readonly line: number; readonly text: string }[],
+): readonly TokenizedAddedLine[] {
+  const ordered = [...addedLines].sort((a, b) => a.line - b.line);
+  const result: TokenizedAddedLine[] = [];
+  let state: LexicalState = CODE_STATE;
+  let previousLine: number | null = null;
+
+  for (const addedLine of ordered) {
+    if (previousLine === null || addedLine.line !== previousLine + 1) {
+      state = CODE_STATE;
+    }
+    const scanned = scanLine(addedLine.text, state);
+    state = scanned.nextState;
+    previousLine = addedLine.line;
+    result.push({ line: addedLine.line, tokens: scanned.tokens });
+  }
+
+  return result;
+}
+
 export function tokenizeLine(line: string): readonly Token[] {
+  return scanLine(line, CODE_STATE).tokens;
+}
+
+function scanLine(line: string, initialState: LexicalState): ScannedLine {
   const tokens: Token[] = [];
+  let state = initialState;
   let i = 0;
+
+  if (state.kind === "block-comment") {
+    const end = line.indexOf("*/");
+    if (end === -1) return { tokens, nextState: BLOCK_COMMENT_STATE };
+    i = end + 2;
+    state = CODE_STATE;
+  } else if (state.kind === "template") {
+    const continuation = scanTemplateContinuation(line, 0);
+    if (!continuation.closed) {
+      return { tokens, nextState: TEMPLATE_STATE };
+    }
+    i = continuation.nextIndex;
+    state = CODE_STATE;
+  } else if (state.kind === "quoted-string") {
+    const continuation = scanQuotedContinuation(line, 0, state.quote);
+    if (!continuation.closed) {
+      return {
+        tokens,
+        nextState: continuation.continued
+          ? { kind: "quoted-string", quote: state.quote }
+          : CODE_STATE,
+      };
+    }
+    i = continuation.nextIndex;
+    state = CODE_STATE;
+  }
 
   while (i < line.length) {
     const ch = line.charAt(i);
@@ -49,50 +121,41 @@ export function tokenizeLine(line: string): readonly Token[] {
 
     if (ch === "/" && line.charAt(i + 1) === "*") {
       const end = line.indexOf("*/", i + 2);
-      if (end === -1) break;
+      if (end === -1) {
+        state = BLOCK_COMMENT_STATE;
+        break;
+      }
       i = end + 2;
       continue;
     }
 
     if (ch === "'" || ch === '"') {
-      let j = i + 1;
-      while (j < line.length) {
-        const next = line.charAt(j);
-        if (next === "\\") {
-          j += 2;
-          continue;
-        }
-        if (next === ch) {
-          j++;
-          break;
-        }
-        j++;
+      const scanned = scanQuotedContinuation(line, i + 1, ch);
+      if (scanned.closed) {
+        tokens.push({ kind: "string", text: line.slice(i, scanned.nextIndex), dynamic: false });
+        i = scanned.nextIndex;
+        state = CODE_STATE;
+      } else {
+        tokens.push({ kind: "string", text: line.slice(i), dynamic: false });
+        i = line.length;
+        state = scanned.continued ? { kind: "quoted-string", quote: ch } : CODE_STATE;
       }
-      const end = Math.min(j, line.length);
-      tokens.push({ kind: "string", text: line.slice(i, end), dynamic: false });
-      i = end;
       continue;
     }
 
     if (ch === "`") {
-      let j = i + 1;
-      let dynamic = false;
-      while (j < line.length) {
-        const next = line.charAt(j);
-        if (next === "\\") {
-          j += 2;
-          continue;
-        }
-        if (next === "$" && line.charAt(j + 1) === "{") dynamic = true;
-        if (next === "`") {
-          j++;
-          break;
-        }
-        j++;
+      const scanned = scanTemplateLiteral(line, i);
+      tokens.push({
+        kind: "template",
+        text: line.slice(i, scanned.end),
+        dynamic: scanned.dynamic,
+      });
+      i = scanned.end;
+      if (!scanned.closed) {
+        state = TEMPLATE_STATE;
+        break;
       }
-      const end = Math.min(j, line.length);
-      tokens.push({ kind: "template", text: line.slice(i, end), dynamic });
-      i = end;
+      state = CODE_STATE;
       continue;
     }
 
@@ -137,7 +200,72 @@ export function tokenizeLine(line: string): readonly Token[] {
     i++;
   }
 
-  return tokens;
+  return { tokens, nextState: state };
+}
+
+function scanTemplateLiteral(
+  line: string,
+  start: number,
+): { readonly end: number; readonly closed: boolean; readonly dynamic: boolean } {
+  let j = start + 1;
+  let dynamic = false;
+  while (j < line.length) {
+    const ch = line.charAt(j);
+    if (ch === "\\") {
+      j += 2;
+      continue;
+    }
+    if (ch === "$" && line.charAt(j + 1) === "{") dynamic = true;
+    if (ch === "`") return { end: Math.min(j + 1, line.length), closed: true, dynamic };
+    j++;
+  }
+  return { end: line.length, closed: false, dynamic };
+}
+
+function scanTemplateContinuation(
+  line: string,
+  start: number,
+): { readonly closed: boolean; readonly nextIndex: number } {
+  let j = start;
+  while (j < line.length) {
+    const ch = line.charAt(j);
+    if (ch === "\\") {
+      j += 2;
+      continue;
+    }
+    if (ch === "`") return { closed: true, nextIndex: j + 1 };
+    j++;
+  }
+  return { closed: false, nextIndex: line.length };
+}
+
+function scanQuotedContinuation(
+  line: string,
+  start: number,
+  quote: "'" | '"',
+): { readonly closed: boolean; readonly continued: boolean; readonly nextIndex: number } {
+  let j = start;
+  while (j < line.length) {
+    const ch = line.charAt(j);
+    if (ch === "\\") {
+      if (j + 1 >= line.length) {
+        return { closed: false, continued: true, nextIndex: line.length };
+      }
+      j += 2;
+      continue;
+    }
+    if (ch === quote) return { closed: true, continued: false, nextIndex: j + 1 };
+    j++;
+  }
+  return { closed: false, continued: false, nextIndex: line.length };
+}
+
+export function hasMethodDeclarationSuffix(
+  tokens: readonly Token[],
+  closeIndex: number,
+): boolean {
+  if (closeIndex === -1) return false;
+  return isPunct(tokens[closeIndex + 1], "{") || isPunct(tokens[closeIndex + 1], ":");
 }
 
 export function isPunct(token: Token | undefined, value: string): boolean {

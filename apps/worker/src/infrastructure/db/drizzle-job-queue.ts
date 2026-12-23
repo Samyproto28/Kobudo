@@ -4,6 +4,7 @@ import { toSafeErrorCode } from "../../domain/error-codes.js";
 import type { JobAction, ReviewJob, ReviewJobKind } from "../../domain/review-types.js";
 import type { EnqueueReviewInput, EnqueueReviewResult, JobQueue } from "../../ports/job-queue.js";
 import type { AppDb } from "./database.js";
+import { refFromRow } from "./row-refs.js";
 import { jobs, type JobStatus } from "./schema.js";
 
 type JobRow = typeof jobs.$inferSelect;
@@ -89,7 +90,9 @@ export class DrizzleJobQueue implements JobQueue {
     });
   }
 
-  async complete(jobId: string, now: Date): Promise<void> {
+  async complete(jobId: string, now: Date, owner?: string): Promise<void> {
+    const conditions = [eq(jobs.id, jobId), eq(jobs.status, "leased")];
+    if (owner !== undefined) conditions.push(eq(jobs.leaseOwner, owner));
     await this.db
       .update(jobs)
       .set({
@@ -99,10 +102,17 @@ export class DrizzleJobQueue implements JobQueue {
         lastErrorCode: null,
         updatedAt: now,
       })
-      .where(and(eq(jobs.id, jobId), eq(jobs.status, "leased")));
+      .where(and(...conditions));
   }
 
-  async scheduleRetry(input: { readonly jobId: string; readonly availableAt: Date; readonly errorCode: string }): Promise<void> {
+  async scheduleRetry(input: {
+    readonly jobId: string;
+    readonly availableAt: Date;
+    readonly errorCode: string;
+    readonly owner?: string;
+  }): Promise<void> {
+    const conditions = [eq(jobs.id, input.jobId), eq(jobs.status, "leased")];
+    if (input.owner !== undefined) conditions.push(eq(jobs.leaseOwner, input.owner));
     await this.db
       .update(jobs)
       .set({
@@ -113,10 +123,17 @@ export class DrizzleJobQueue implements JobQueue {
         lastErrorCode: toSafeErrorCode(input.errorCode),
         updatedAt: input.availableAt,
       })
-      .where(eq(jobs.id, input.jobId));
+      .where(and(...conditions));
   }
 
-  async markFailed(input: { readonly jobId: string; readonly now: Date; readonly errorCode: string }): Promise<void> {
+  async markFailed(input: {
+    readonly jobId: string;
+    readonly now: Date;
+    readonly errorCode: string;
+    readonly owner?: string;
+  }): Promise<void> {
+    const conditions = [eq(jobs.id, input.jobId), eq(jobs.status, "leased")];
+    if (input.owner !== undefined) conditions.push(eq(jobs.leaseOwner, input.owner));
     await this.db
       .update(jobs)
       .set({
@@ -126,7 +143,7 @@ export class DrizzleJobQueue implements JobQueue {
         lastErrorCode: toSafeErrorCode(input.errorCode),
         updatedAt: input.now,
       })
-      .where(eq(jobs.id, input.jobId));
+      .where(and(...conditions));
   }
 }
 
@@ -134,12 +151,7 @@ function rowToReviewJob(row: JobRow): ReviewJob {
   return {
     id: row.id,
     kind: row.kind,
-    ref: {
-      installationId: row.installationId,
-      repositoryId: row.repositoryId,
-      repoFullName: row.repoFullName,
-      prNumber: row.prNumber,
-    },
+    ref: refFromRow(row),
     headSha: row.headSha,
     action: row.action,
     attempts: row.attempts,

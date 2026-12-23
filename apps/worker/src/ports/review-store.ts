@@ -14,6 +14,7 @@ import type {
 export interface ReviewStore {
   getPullRequestState(ref: RepoPullRequestRef): Promise<PullRequestState | null>;
   listFindings(ref: RepoPullRequestRef): Promise<readonly FindingRecord[]>;
+  findReviewRun(ref: RepoPullRequestRef, headSha: HeadSha): Promise<ReviewRun | null>;
   beginReviewRun(input: {
     readonly ref: RepoPullRequestRef;
     readonly headSha: HeadSha;

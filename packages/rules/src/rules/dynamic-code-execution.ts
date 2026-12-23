@@ -1,14 +1,16 @@
 import type { Rule, RuleMatch } from "../types.js";
-import { findMatching, isIdent, isPunct, tokenizeLine, type Token } from "./tokens.js";
+import {
+  findMatching,
+  hasMethodDeclarationSuffix,
+  isIdent,
+  isPunct,
+  tokenizeAddedLines,
+  type Token,
+} from "./tokens.js";
 
 const GLOBAL_EVAL_RECEIVERS = new Set(["window", "globalThis", "global", "self"]);
 
-function isValueSkippableCall(tokens: readonly Token[], closeIndex: number): boolean {
-  if (closeIndex === -1) return false;
-  return isPunct(tokens[closeIndex + 1], "{") || isPunct(tokens[closeIndex + 1], ":");
-}
-
-function evalCalls(tokens: readonly Token[], index: number): boolean {
+function isEvalCall(tokens: readonly Token[], index: number): boolean {
   if (!isIdent(tokens[index], "eval") || !isPunct(tokens[index + 1], "(")) return false;
   const previous = tokens[index - 1];
   if (isPunct(previous, ".")) {
@@ -19,10 +21,10 @@ function evalCalls(tokens: readonly Token[], index: number): boolean {
   } else if (isIdent(previous, "function")) {
     return false;
   }
-  return !isValueSkippableCall(tokens, findMatching(tokens, index + 1));
+  return !hasMethodDeclarationSuffix(tokens, findMatching(tokens, index + 1));
 }
 
-function newFunctionCalls(tokens: readonly Token[], index: number): boolean {
+function isNewFunctionCall(tokens: readonly Token[], index: number): boolean {
   return (
     isIdent(tokens[index], "new") &&
     isIdent(tokens[index + 1], "Function") &&
@@ -37,12 +39,12 @@ export const dynamicCodeExecutionRule: Rule = {
     const matches: RuleMatch[] = [];
 
     for (const file of input.files) {
-      for (const addedLine of file.addedLines) {
-        const tokens = tokenizeLine(addedLine.text);
+      for (const addedLine of tokenizeAddedLines(file.addedLines)) {
+        const tokens = addedLine.tokens;
         for (let i = 0; i < tokens.length; i++) {
           let normalizedPattern: string | undefined;
-          if (evalCalls(tokens, i)) normalizedPattern = "eval:call";
-          else if (newFunctionCalls(tokens, i)) normalizedPattern = "new-function:call";
+          if (isEvalCall(tokens, i)) normalizedPattern = "eval:call";
+          else if (isNewFunctionCall(tokens, i)) normalizedPattern = "new-function:call";
           if (normalizedPattern === undefined) continue;
 
           matches.push({
