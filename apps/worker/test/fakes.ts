@@ -1,4 +1,11 @@
-import type { CommentId, PullRequestSnapshot, RepoPullRequestRef } from "../src/domain/review-types.js";
+import type { CheckPresentation } from "../src/domain/review-formatters.js";
+import type {
+  CheckRunId,
+  CommentId,
+  HeadSha,
+  PullRequestSnapshot,
+  RepoPullRequestRef,
+} from "../src/domain/review-types.js";
 import type { GitHubGateway } from "../src/ports/github-gateway.js";
 
 export interface RecordedFetchCall {
@@ -18,15 +25,51 @@ export interface FakeComment {
   body: string;
 }
 
+export interface RecordedCheckCall {
+  readonly ref: RepoPullRequestRef;
+  readonly headSha: HeadSha;
+  readonly checkExternalId: string;
+  readonly existingCheckRunId: CheckRunId | null;
+  readonly status: CheckPresentation["status"];
+  readonly conclusion: CheckPresentation["conclusion"] | null;
+  readonly title: string;
+  readonly summary: string;
+  readonly detailsUrl: string;
+}
+
+export interface FakeCheckRun {
+  readonly id: CheckRunId;
+  readonly ref: RepoPullRequestRef;
+  readonly headSha: HeadSha;
+  readonly externalId: string;
+  status: CheckPresentation["status"];
+  conclusion: CheckPresentation["conclusion"] | null;
+  title: string;
+  summary: string;
+  detailsUrl: string;
+}
+
 export class FakeGitHubGateway implements GitHubGateway {
   private snapshot: PullRequestSnapshot | null = null;
+  private fetchFailure: unknown | null = null;
+  private commentFailure: unknown | null = null;
   private nextId = 1000;
   readonly fetchCalls: RecordedFetchCall[] = [];
   readonly commentCalls: RecordedCommentCall[] = [];
+  readonly checkCalls: RecordedCheckCall[] = [];
   readonly comments = new Map<CommentId, FakeComment>();
+  readonly checks = new Map<CheckRunId, FakeCheckRun>();
 
   setSnapshot(snapshot: PullRequestSnapshot): void {
     this.snapshot = snapshot;
+  }
+
+  setFetchFailure(error: unknown): void {
+    this.fetchFailure = error;
+  }
+
+  setCommentFailure(error: unknown): void {
+    this.commentFailure = error;
   }
 
   seedComment(input: {
@@ -57,6 +100,7 @@ export class FakeGitHubGateway implements GitHubGateway {
 
   async fetchPullRequest(input: { readonly ref: RepoPullRequestRef }): Promise<PullRequestSnapshot> {
     this.fetchCalls.push({ ref: input.ref });
+    if (this.fetchFailure !== null) throw this.fetchFailure;
     if (this.snapshot === null) throw new Error("fake_github_snapshot_missing");
     return this.snapshot;
   }
@@ -71,6 +115,7 @@ export class FakeGitHubGateway implements GitHubGateway {
       existingCommentId: input.existingCommentId,
       marker: input.presentation.marker,
     });
+    if (this.commentFailure !== null) throw this.commentFailure;
 
     let existing: FakeComment | undefined;
     if (input.existingCommentId !== null) {
@@ -100,5 +145,80 @@ export class FakeGitHubGateway implements GitHubGateway {
       body: input.presentation.body,
     });
     return { commentId: id, url };
+  }
+
+  checksFor(ref: RepoPullRequestRef): readonly FakeCheckRun[] {
+    return [...this.checks.values()].filter(
+      (check) =>
+        check.ref.repositoryId === ref.repositoryId && check.ref.prNumber === ref.prNumber,
+    );
+  }
+
+  async upsertReviewCheck(input: {
+    readonly ref: RepoPullRequestRef;
+    readonly headSha: HeadSha;
+    readonly checkExternalId: string;
+    readonly existingCheckRunId: CheckRunId | null;
+    readonly presentation: CheckPresentation;
+  }): Promise<{ readonly checkRunId: CheckRunId }> {
+    const { ref, headSha, checkExternalId, existingCheckRunId, presentation } = input;
+    this.checkCalls.push({
+      ref,
+      headSha,
+      checkExternalId,
+      existingCheckRunId,
+      status: presentation.status,
+      conclusion: presentation.conclusion ?? null,
+      title: presentation.title,
+      summary: presentation.summary,
+      detailsUrl: presentation.detailsUrl,
+    });
+
+    const matchesKey = (check: FakeCheckRun): boolean =>
+      check.ref.repositoryId === ref.repositoryId &&
+      check.ref.prNumber === ref.prNumber &&
+      check.headSha === headSha &&
+      check.externalId === checkExternalId;
+
+    let existing: FakeCheckRun | undefined;
+    if (existingCheckRunId !== null) {
+      existing = this.checks.get(existingCheckRunId);
+      if (existing === undefined) throw new Error("fake_github_check_missing");
+      if (!matchesKey(existing)) throw new Error("fake_github_check_mismatch");
+      if (
+        [...this.checks.values()].some((check) => check.id !== existing?.id && matchesKey(check))
+      ) {
+        throw new Error("fake_github_second_check_forbidden");
+      }
+    } else {
+      existing = [...this.checks.values()].find((check) => matchesKey(check));
+    }
+
+    if (existing !== undefined) {
+      existing.status = presentation.status;
+      existing.conclusion = presentation.conclusion ?? null;
+      existing.title = presentation.title;
+      existing.summary = presentation.summary;
+      existing.detailsUrl = presentation.detailsUrl;
+      return { checkRunId: existing.id };
+    }
+
+    if ([...this.checks.values()].some((check) => matchesKey(check))) {
+      throw new Error("fake_github_second_check_forbidden");
+    }
+
+    const id = String(++this.nextId);
+    this.checks.set(id, {
+      id,
+      ref,
+      headSha,
+      externalId: checkExternalId,
+      status: presentation.status,
+      conclusion: presentation.conclusion ?? null,
+      title: presentation.title,
+      summary: presentation.summary,
+      detailsUrl: presentation.detailsUrl,
+    });
+    return { checkRunId: id };
   }
 }

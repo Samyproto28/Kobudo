@@ -260,6 +260,7 @@ export class DrizzleReviewStore implements ReviewStore {
         .set({
           status: "completed",
           outcome: input.outcome,
+          failureReason: null,
           finishedAt: input.now,
         })
         .where(eq(reviewRuns.id, input.runId));

@@ -1,7 +1,10 @@
 import { createSign } from "node:crypto";
 import { SafeAppError } from "../../domain/error-codes.js";
+import type { CheckPresentation } from "../../domain/review-formatters.js";
 import type {
+  CheckRunId,
   CommentId,
+  HeadSha,
   PullRequestSnapshot,
   RepoPullRequestRef,
 } from "../../domain/review-types.js";
@@ -33,9 +36,11 @@ export interface GitHubAppGatewayOptions {
 
 const API_VERSION = "2022-11-28";
 const USER_AGENT = "kobudo-worker";
+const CHECK_NAME = "Kobudo Security";
 const MAX_FILES = 3000;
 const FILES_PER_PAGE = 100;
 const MAX_COMMENT_PAGES = 100;
+const MAX_CHECK_RUN_PAGES = 100;
 
 const defaultHttpTransport: GitHubHttpTransport = async (request) => {
   const response = await fetch(request.url, {
@@ -162,6 +167,128 @@ export class GitHubAppGateway implements GitHubGateway {
     return this.commentResultFrom(response, ref, null, null);
   }
 
+  async upsertReviewCheck(input: {
+    readonly ref: RepoPullRequestRef;
+    readonly headSha: HeadSha;
+    readonly checkExternalId: string;
+    readonly existingCheckRunId: CheckRunId | null;
+    readonly presentation: CheckPresentation;
+  }): Promise<{ readonly checkRunId: CheckRunId }> {
+    const { ref, headSha, checkExternalId, existingCheckRunId, presentation } = input;
+    const installationToken = await this.requestInstallationToken(ref.installationId);
+    const repoPath = repositoryPath(ref.repoFullName);
+
+    const existingId =
+      existingCheckRunId ??
+      (await this.findCheckRunId({
+        installationToken,
+        repoPath,
+        headSha,
+        checkExternalId,
+      }));
+
+    if (existingId === null) {
+      const response = await this.requestWithToken({
+        method: "POST",
+        url: `${this.baseUrl}/repos/${repoPath}/check-runs`,
+        token: installationToken,
+        body: JSON.stringify(
+          this.checkCreateBody({ headSha, checkExternalId, presentation }),
+        ),
+      });
+      return { checkRunId: checkRunIdFromResponse(response) };
+    }
+
+    const response = await this.requestWithToken({
+      method: "PATCH",
+      url: `${this.baseUrl}/repos/${repoPath}/check-runs/${encodeURIComponent(existingId)}`,
+      token: installationToken,
+      body: JSON.stringify(this.checkUpdateBody({ checkExternalId, presentation })),
+    });
+    return { checkRunId: checkRunIdFromResponse(response) };
+  }
+
+  private async findCheckRunId(input: {
+    readonly installationToken: string;
+    readonly repoPath: string;
+    readonly headSha: HeadSha;
+    readonly checkExternalId: string;
+  }): Promise<CheckRunId | null> {
+    for (let page = 1; page <= MAX_CHECK_RUN_PAGES; page++) {
+      const url = `${this.baseUrl}/repos/${input.repoPath}/commits/${encodeURIComponent(input.headSha)}/check-runs?check_name=${encodeURIComponent(CHECK_NAME)}&filter=all&per_page=${FILES_PER_PAGE}&page=${page}`;
+      const response = await this.requestWithToken({
+        method: "GET",
+        url,
+        token: input.installationToken,
+      });
+      const json = parseJson(response);
+      if (!isRecord(json) || !Array.isArray(json.check_runs)) {
+        throw new SafeAppError("github_permanent_error", "permanent");
+      }
+      for (const item of json.check_runs) {
+        if (!isRecord(item)) continue;
+        if (item.name !== CHECK_NAME) continue;
+        if (item.external_id !== input.checkExternalId) continue;
+        if (item.head_sha !== input.headSha) continue;
+        const id = parseApiId(item.id);
+        if (id === null) {
+          throw new SafeAppError("github_permanent_error", "permanent");
+        }
+        return id;
+      }
+      if (!hasNextPage(json.check_runs.length, response.headers)) return null;
+    }
+    return null;
+  }
+
+  private checkCreateBody(input: {
+    readonly headSha: HeadSha;
+    readonly checkExternalId: string;
+    readonly presentation: CheckPresentation;
+  }): Record<string, unknown> {
+    const { presentation } = input;
+    const nowIso = this.clock.now().toISOString();
+    const body: Record<string, unknown> = {
+      name: CHECK_NAME,
+      head_sha: input.headSha,
+      external_id: input.checkExternalId,
+      details_url: presentation.detailsUrl,
+      status: presentation.status,
+      started_at: nowIso,
+      output: { title: presentation.title, summary: presentation.summary },
+    };
+    if (presentation.status === "completed") {
+      if (presentation.conclusion === undefined) {
+        throw new SafeAppError("internal_error", "permanent");
+      }
+      body.conclusion = presentation.conclusion;
+      body.completed_at = nowIso;
+    }
+    return body;
+  }
+
+  private checkUpdateBody(input: {
+    readonly checkExternalId: string;
+    readonly presentation: CheckPresentation;
+  }): Record<string, unknown> {
+    const { presentation } = input;
+    const body: Record<string, unknown> = {
+      name: CHECK_NAME,
+      external_id: input.checkExternalId,
+      details_url: presentation.detailsUrl,
+      status: presentation.status,
+      output: { title: presentation.title, summary: presentation.summary },
+    };
+    if (presentation.status === "completed") {
+      if (presentation.conclusion === undefined) {
+        throw new SafeAppError("internal_error", "permanent");
+      }
+      body.conclusion = presentation.conclusion;
+      body.completed_at = this.clock.now().toISOString();
+    }
+    return body;
+  }
+
   private async findCommentByMarker(input: {
     readonly installationToken: string;
     readonly repoPath: string;
@@ -182,7 +309,7 @@ export class GitHubAppGateway implements GitHubGateway {
       for (const item of json) {
         if (!isRecord(item) || typeof item.body !== "string") continue;
         if (!item.body.includes(input.marker)) continue;
-        const commentId = parseCommentId(item.id);
+        const commentId = parseApiId(item.id);
         if (commentId === null) {
           throw new SafeAppError("github_permanent_error", "permanent");
         }
@@ -205,7 +332,7 @@ export class GitHubAppGateway implements GitHubGateway {
     if (!isRecord(json)) {
       throw new SafeAppError("github_permanent_error", "permanent");
     }
-    const responseId = parseCommentId(json.id);
+    const responseId = parseApiId(json.id);
     const commentId = responseId ?? fallbackCommentId;
     if (commentId === null) {
       throw new SafeAppError("github_permanent_error", "permanent");
@@ -322,6 +449,18 @@ function parseJson(response: GitHubHttpResponse): unknown {
   }
 }
 
+function checkRunIdFromResponse(response: GitHubHttpResponse): CheckRunId {
+  const json = parseJson(response);
+  if (!isRecord(json)) {
+    throw new SafeAppError("github_permanent_error", "permanent");
+  }
+  const id = parseApiId(json.id);
+  if (id === null) {
+    throw new SafeAppError("github_permanent_error", "permanent");
+  }
+  return id;
+}
+
 function isSuccess(status: number): boolean {
   return status >= 200 && status < 300;
 }
@@ -363,7 +502,7 @@ function hasNextPage(itemCount: number, headers: Readonly<Record<string, string>
   return itemCount >= FILES_PER_PAGE;
 }
 
-function parseCommentId(value: unknown): string | null {
+function parseApiId(value: unknown): string | null {
   if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) {
     return String(value);
   }

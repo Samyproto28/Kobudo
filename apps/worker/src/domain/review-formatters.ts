@@ -1,4 +1,5 @@
 import type { Severity } from "@kobudo/rules";
+import type { SafeErrorCode } from "./error-codes.js";
 import type { HeadSha, ObservedFinding } from "./review-types.js";
 
 export const REVIEW_COMMENT_MARKER = "<!-- kobudo-security:review -->";
@@ -6,6 +7,25 @@ export const REVIEW_COMMENT_MARKER = "<!-- kobudo-security:review -->";
 export interface CommentPresentation {
   readonly marker: string;
   readonly body: string;
+}
+
+export type KobudoCheckState =
+  | { readonly kind: "in_progress" }
+  | { readonly kind: "no_findings"; readonly filesReviewed: number }
+  | {
+      readonly kind: "findings";
+      readonly total: number;
+      readonly bySeverity: Readonly<Record<Severity, number>>;
+      readonly filesReviewed: number;
+    }
+  | { readonly kind: "inconclusive"; readonly reason: string };
+
+export interface CheckPresentation {
+  readonly status: "in_progress" | "completed";
+  readonly conclusion?: "success" | "neutral";
+  readonly title: string;
+  readonly summary: string;
+  readonly detailsUrl: string;
 }
 
 const SEVERITY_ORDER: readonly Severity[] = ["high", "medium", "low"];
@@ -31,7 +51,7 @@ export function renderReviewComment(input: {
   readonly filesReviewed: number;
   readonly activeFindings: readonly ObservedFinding[];
 }): CommentPresentation {
-  const filesLabel = `${input.filesReviewed} ${input.filesReviewed === 1 ? "archivo revisado" : "archivos revisados"}`;
+  const filesLabel = filesReviewedLabel(input.filesReviewed);
   const lines: string[] = [
     REVIEW_COMMENT_MARKER,
     "## Revisión de PR",
@@ -81,4 +101,70 @@ export function renderReviewComment(input: {
   }
 
   return { marker: REVIEW_COMMENT_MARKER, body: lines.join("\n") };
+}
+
+export function renderReviewCheck(input: {
+  readonly state: KobudoCheckState;
+  readonly detailsUrl: string;
+}): CheckPresentation {
+  const { state, detailsUrl } = input;
+
+  if (state.kind === "in_progress") {
+    return {
+      status: "in_progress",
+      title: "Revisión de PR en curso",
+      summary: "Kobudo Security está revisando el diff actual de este PR.",
+      detailsUrl,
+    };
+  }
+
+  if (state.kind === "no_findings") {
+    return {
+      status: "completed",
+      conclusion: "success",
+      title: "Revisión de PR sin hallazgos",
+      summary: `Se revisó el diff actual (${filesReviewedLabel(state.filesReviewed)}) sin hallazgos activos.`,
+      detailsUrl,
+    };
+  }
+
+  if (state.kind === "findings") {
+    const totalLabel = state.total === 1 ? "1 hallazgo activo" : `${state.total} hallazgos activos`;
+    return {
+      status: "completed",
+      conclusion: "neutral",
+      title: "Revisión de PR con hallazgos",
+      summary: `Se revisó el diff actual (${filesReviewedLabel(state.filesReviewed)}) y se encontraron ${totalLabel}. Por severidad: Alta ${state.bySeverity.high}, Media ${state.bySeverity.medium}, Baja ${state.bySeverity.low}.`,
+      detailsUrl,
+    };
+  }
+
+  return {
+    status: "completed",
+    conclusion: "neutral",
+    title: "Inconcluso",
+    summary: `La revisión del PR no pudo completarse. Motivo: ${state.reason}`,
+    detailsUrl,
+  };
+}
+
+const INCONCLUSIVE_REASONS: Readonly<Record<SafeErrorCode, string>> = {
+  internal_error: "Ocurrió un error interno durante la revisión del PR.",
+  webhook_invalid_payload: "El evento de GitHub no tuvo un formato válido para iniciar la revisión.",
+  github_unavailable: "GitHub no estuvo disponible para completar la revisión del PR.",
+  github_rate_limited: "GitHub limitó temporalmente las solicitudes durante la revisión del PR.",
+  github_auth_failed: "La instalación de GitHub no pudo autenticarse para revisar el PR.",
+  github_not_found: "No se encontró el Pull Request o su diff en GitHub.",
+  github_permanent_error: "GitHub devolvió una respuesta que impidió completar la revisión del PR.",
+  stale_head: "El head del Pull Request cambió antes de completar la revisión.",
+  lease_expired: "El trabajo de revisión perdió su reserva antes de completar la revisión.",
+  job_failed: "El trabajo de revisión falló antes de completar la revisión.",
+};
+
+export function inconclusiveReasonFor(errorCode: SafeErrorCode): string {
+  return INCONCLUSIVE_REASONS[errorCode] ?? "No se pudo completar la revisión del PR.";
+}
+
+function filesReviewedLabel(filesReviewed: number): string {
+  return `${filesReviewed} ${filesReviewed === 1 ? "archivo revisado" : "archivos revisados"}`;
 }
