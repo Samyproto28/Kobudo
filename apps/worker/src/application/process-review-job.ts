@@ -19,6 +19,7 @@ import type {
   ReviewRun,
   ReviewRunId,
 } from "../domain/review-types.js";
+import type { AnalyticsPort } from "../ports/analytics-port.js";
 import type { Clock } from "../ports/clock.js";
 import type { FingerprintService } from "../ports/fingerprint-service.js";
 import type { GitHubGateway } from "../ports/github-gateway.js";
@@ -48,6 +49,7 @@ export interface ProcessNextReviewJobDeps {
   readonly reviews: ReviewStore;
   readonly github: GitHubGateway;
   readonly fingerprints: FingerprintService;
+  readonly analytics: AnalyticsPort;
   readonly clock: Clock;
   readonly log: SafeLogger;
   readonly owner?: string;
