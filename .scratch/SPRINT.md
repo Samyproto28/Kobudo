@@ -11,7 +11,7 @@
 
 | Slice | Planificación | Construcción | Verify staging | Gate | Notas |
 |---|---|---|---|---|---|
-| 1. Esqueleto | [ ] | [ ] | [ ] | [ ] | |
+| 1. Esqueleto | [x] | [ ] | [ ] | [ ] | Planificación cerrada; cuentas de staging listas para construir |
 | 2. Inteligencia | [ ] | [ ] | [ ] | [ ] | |
 | 3. Fix PR base | [ ] | [ ] | [ ] | [ ] | |
 | 4. Fix PR IA | [ ] | [ ] | [ ] | [ ] | |
