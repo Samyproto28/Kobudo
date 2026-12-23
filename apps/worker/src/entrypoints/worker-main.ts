@@ -3,6 +3,7 @@ import { pathToFileURL } from "node:url";
 import pg from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { runWorkerLoop } from "../application/worker-loop.js";
+import { NoopAnalytics } from "../infrastructure/analytics/noop-analytics.js";
 import { ConfigError, parseWorkerConfig } from "../infrastructure/config/env.js";
 import { migrateNodeDatabase } from "../infrastructure/db/migrate.js";
 import { DrizzleJobQueue } from "../infrastructure/db/drizzle-job-queue.js";
@@ -53,6 +54,7 @@ async function main(): Promise<void> {
       clock: systemClock,
     });
     const fingerprints = new FingerprintHmac(config.findingHmacSecret);
+    const analytics = new NoopAnalytics();
     log.log({ event: "worker_started" });
     started = true;
     await runWorkerLoop({
@@ -60,6 +62,7 @@ async function main(): Promise<void> {
       reviews,
       github,
       fingerprints,
+      analytics,
       clock: systemClock,
       log,
       owner: LEASE_OWNER,

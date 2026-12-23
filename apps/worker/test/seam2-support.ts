@@ -7,6 +7,10 @@ import {
 import type { PullRequestSnapshot, RepoPullRequestRef } from "../src/domain/review-types.js";
 import { FingerprintHmac } from "../src/infrastructure/fingerprint/fingerprint-hmac.js";
 import type { SafeLogger, SafeLogEvent } from "../src/ports/safe-logger.js";
+import {
+  createAnalyticsRecorder,
+  type AnalyticsRecorder,
+} from "./analytics-recorder.js";
 import { FakeGitHubGateway } from "./fakes.js";
 import {
   createTestDatabase,
@@ -34,6 +38,7 @@ export type WebhookAction = "opened" | "synchronize" | "reopened";
 function makePayload(options: {
   readonly action?: WebhookAction;
   readonly headSha?: string;
+  readonly extra?: Record<string, unknown>;
 }): Record<string, unknown> {
   return {
     action: options.action ?? "opened",
@@ -44,6 +49,7 @@ function makePayload(options: {
       head: { sha: options.headSha ?? HEAD_A },
       html_url: PR_HTML_URL,
     },
+    ...(options.extra ?? {}),
   };
 }
 
@@ -92,11 +98,13 @@ export interface Seam2Context {
   readonly clock: TestClock;
   readonly github: FakeGitHubGateway;
   readonly fingerprints: FingerprintHmac;
+  readonly analyticsRecorder: AnalyticsRecorder;
   readonly logger: SafeLogger;
   readonly logEvents: SafeLogEvent[];
   enqueueWebhook(options?: {
     readonly action?: WebhookAction;
     readonly headSha?: string;
+    readonly extra?: Record<string, unknown>;
   }): Promise<{ readonly jobId: string; readonly duplicate: boolean }>;
   runWorkerPass(owner?: string): Promise<WorkerTickResult>;
   jobRow(jobId: string): Promise<JobRow>;
@@ -108,6 +116,7 @@ export async function createSeam2Context(): Promise<Seam2Context> {
   const clock = new TestClock(new Date("2026-12-23T12:00:00.000Z"));
   const github = new FakeGitHubGateway();
   const fingerprints = new FingerprintHmac(HMAC_SECRET);
+  const analyticsRecorder = createAnalyticsRecorder();
   const logEvents: SafeLogEvent[] = [];
   const logger: SafeLogger = {
     log(event) {
@@ -118,6 +127,7 @@ export async function createSeam2Context(): Promise<Seam2Context> {
   async function enqueueWebhook(options: {
     readonly action?: WebhookAction;
     readonly headSha?: string;
+    readonly extra?: Record<string, unknown>;
   } = {}): Promise<{ readonly jobId: string; readonly duplicate: boolean }> {
     const body = encodeBody(makePayload(options));
     const result = await handleGitHubWebhook(
@@ -142,6 +152,7 @@ export async function createSeam2Context(): Promise<Seam2Context> {
       reviews: db.reviews,
       github,
       fingerprints,
+      analytics: analyticsRecorder.analytics,
       clock,
       log: logger,
       owner,
@@ -161,6 +172,7 @@ export async function createSeam2Context(): Promise<Seam2Context> {
     clock,
     github,
     fingerprints,
+    analyticsRecorder,
     logger,
     logEvents,
     enqueueWebhook,

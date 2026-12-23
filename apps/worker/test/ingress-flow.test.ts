@@ -5,6 +5,7 @@ import { runWorkerLoop, runWorkerTick } from "../src/application/worker-loop.js"
 import type { PullRequestSnapshot } from "../src/domain/review-types.js";
 import { parseWebConfig, parseWorkerConfig } from "../src/infrastructure/config/env.js";
 import { FingerprintHmac } from "../src/infrastructure/fingerprint/fingerprint-hmac.js";
+import { NoopAnalytics } from "../src/infrastructure/analytics/noop-analytics.js";
 import { createSafeLogger } from "../src/infrastructure/logging/safe-logger.js";
 import type { Clock } from "../src/ports/clock.js";
 import type { SafeLogger, SafeLogEvent } from "../src/ports/safe-logger.js";
@@ -269,6 +270,7 @@ describe("Seam 2 ingress phase: signed webhook -> jobs -> worker pass", () => {
       reviews: testDb.reviews,
       github,
       fingerprints: new FingerprintHmac(HMAC_SECRET),
+      analytics: new NoopAnalytics(),
       clock,
       log: logger,
       owner: "worker-test",
@@ -510,6 +512,7 @@ describe("Seam 2 ingress phase: signed webhook -> jobs -> worker pass", () => {
       reviews: testDb.reviews,
       github,
       fingerprints: new FingerprintHmac(HMAC_SECRET),
+      analytics: new NoopAnalytics(),
       clock: clock as Clock,
       log: logger,
       owner: "worker-loop-test",

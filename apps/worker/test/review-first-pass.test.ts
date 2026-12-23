@@ -10,6 +10,7 @@ import type {
   RepoPullRequestRef,
 } from "../src/domain/review-types.js";
 import { FingerprintHmac } from "../src/infrastructure/fingerprint/fingerprint-hmac.js";
+import { NoopAnalytics } from "../src/infrastructure/analytics/noop-analytics.js";
 import type { SafeLogger, SafeLogEvent } from "../src/ports/safe-logger.js";
 import { FakeGitHubGateway } from "./fakes.js";
 import {
@@ -154,6 +155,7 @@ async function runWorkerPass() {
     reviews: testDb.reviews,
     github,
     fingerprints,
+    analytics: new NoopAnalytics(),
     clock,
     log: logger,
   });
