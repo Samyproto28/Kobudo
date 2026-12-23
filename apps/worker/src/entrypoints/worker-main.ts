@@ -6,7 +6,10 @@ import { runWorkerLoop } from "../application/worker-loop.js";
 import { ConfigError, parseWorkerConfig } from "../infrastructure/config/env.js";
 import { migrateNodeDatabase } from "../infrastructure/db/migrate.js";
 import { DrizzleJobQueue } from "../infrastructure/db/drizzle-job-queue.js";
+import { DrizzleReviewStore } from "../infrastructure/db/drizzle-review-store.js";
 import * as schema from "../infrastructure/db/schema.js";
+import { FingerprintHmac } from "../infrastructure/fingerprint/fingerprint-hmac.js";
+import { GitHubAppGateway } from "../infrastructure/github/github-app-gateway.js";
 import { createSafeLogger } from "../infrastructure/logging/safe-logger.js";
 import { systemClock } from "../infrastructure/system-clock.js";
 
@@ -43,10 +46,20 @@ async function main(): Promise<void> {
     const db = drizzle(pool, { schema });
     await migrateNodeDatabase(db);
     const jobs = new DrizzleJobQueue(db);
+    const reviews = new DrizzleReviewStore(db);
+    const github = new GitHubAppGateway({
+      appId: config.githubAppId,
+      privateKeyBase64: config.githubAppPrivateKeyBase64,
+      clock: systemClock,
+    });
+    const fingerprints = new FingerprintHmac(config.findingHmacSecret);
     log.log({ event: "worker_started" });
     started = true;
     await runWorkerLoop({
       jobs,
+      reviews,
+      github,
+      fingerprints,
       clock: systemClock,
       log,
       owner: LEASE_OWNER,

@@ -19,6 +19,7 @@
     "start:worker": "node dist/entrypoints/worker-main.js"
   },
   "dependencies": {
+    "@kobudo/rules": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1"
   },

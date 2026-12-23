@@ -42,11 +42,22 @@ export function parseWebConfig(env: EnvRecord = process.env): WebConfig {
 
 export interface WorkerConfig {
   readonly databaseUrl: string;
+  readonly githubAppId: string;
+  readonly githubAppPrivateKeyBase64: string;
+  readonly findingHmacSecret: string;
 }
 
 export function parseWorkerConfig(env: EnvRecord = process.env): WorkerConfig {
-  const values = requireKeys(env, ["DATABASE_URL"] as const);
+  const values = requireKeys(env, [
+    "DATABASE_URL",
+    "GITHUB_APP_ID",
+    "GITHUB_APP_PRIVATE_KEY_BASE64",
+    "FINDING_HMAC_SECRET",
+  ] as const);
   return {
     databaseUrl: values.DATABASE_URL,
+    githubAppId: values.GITHUB_APP_ID,
+    githubAppPrivateKeyBase64: values.GITHUB_APP_PRIVATE_KEY_BASE64,
+    findingHmacSecret: values.FINDING_HMAC_SECRET,
   };
 }
