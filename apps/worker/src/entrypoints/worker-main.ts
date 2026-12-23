@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import pg from "pg";
@@ -16,7 +17,10 @@ import { systemClock } from "../infrastructure/system-clock.js";
 
 const POLL_INTERVAL_MS = 2_000;
 const LEASE_MS = 60_000;
-const LEASE_OWNER = `worker-${process.pid}`;
+
+export function createLeaseOwner(): string {
+  return `worker-${process.pid}-${randomUUID()}`;
+}
 
 async function main(): Promise<void> {
   const log = createSafeLogger();
@@ -65,7 +69,7 @@ async function main(): Promise<void> {
       analytics,
       clock: systemClock,
       log,
-      owner: LEASE_OWNER,
+      owner: createLeaseOwner(),
       leaseMs: LEASE_MS,
       pollIntervalMs: POLL_INTERVAL_MS,
       signal: controller.signal,
