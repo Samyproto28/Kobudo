@@ -1,0 +1,216 @@
+{
+  "capturedAt": "2026-12-24T01:45:08.244Z",
+  "repo": "Samyproto28/kobudo-staging-fixture",
+  "openPrNumbers": [
+    3,
+    2,
+    1
+  ],
+  "branches": [
+    "refs/heads/fixture/clean",
+    "refs/heads/fixture/contextual-sql",
+    "refs/heads/fixture/template-html-sink",
+    "refs/heads/main"
+  ],
+  "prs": {
+    "1": {
+      "number": 1,
+      "state": "open",
+      "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/1",
+      "title": "Fixture: unsafe HTML sink (template fix).",
+      "headBranch": "fixture/template-html-sink",
+      "headSha": "d0fef523e65a265d06647f87bb0e841343e16c26",
+      "commits": [
+        {
+          "sha": "40e6710317ed1d69b8c43afc8bd1c30d1d930719",
+          "message": "Add unsafe HTML sink fixture"
+        },
+        {
+          "sha": "30359031b52d09a0bf7a72a16b1dde73fe266b76",
+          "message": "fix: render message with textContent"
+        },
+        {
+          "sha": "d0fef523e65a265d06647f87bb0e841343e16c26",
+          "message": "chore: add safe rendering note"
+        }
+      ],
+      "kobudoComments": [
+        {
+          "id": 8015984921,
+          "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/1#issuecomment-8015984921",
+          "login": "kobudo-security-staging[bot]",
+          "created_at": "2026-12-24T01:24:55Z",
+          "updated_at": "2026-12-24T01:29:51Z",
+          "body": "<!-- kobudo-security:review -->\n## Revisión de PR\n\nComentario único de Kobudo Security.\n\nRevisión de PR completada sin hallazgos en el diff actual (1 archivo revisado).\n\nLas reglas deterministas no encontraron Hallazgos activos en este diff."
+        }
+      ],
+      "checkRunsByHead": {
+        "d0fef523e65a265d06647f87bb0e841343e16c26": [
+          {
+            "id": 159099557767,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/1#issuecomment-8015984921",
+            "external_id": "kobudo-review:v1:1507841567:1:d0fef523e65a265d06647f87bb0e841343e16c26",
+            "app": "kobudo-security-staging",
+            "started_at": "2026-12-24T01:29:49Z",
+            "completed_at": "2026-12-24T01:29:51Z",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "text": null,
+              "annotations_count": 0
+            }
+          }
+        ]
+      },
+      "allHeadsCheckRuns": {
+        "40e6710317ed1d69b8c43afc8bd1c30d1d930719": [
+          {
+            "id": 159097085092,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "neutral",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/1#issuecomment-8015984921",
+            "external_id": "kobudo-review:v1:1507841567:1:40e6710317ed1d69b8c43afc8bd1c30d1d930719",
+            "app": "kobudo-security-staging",
+            "started_at": "2026-12-24T01:24:52Z",
+            "completed_at": "2026-12-24T01:24:55Z",
+            "output": {
+              "title": "Revisión de PR con hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 1 hallazgo activo. Por severidad: Alta 1, Media 0, Baja 0.",
+              "text": null,
+              "annotations_count": 0
+            }
+          }
+        ],
+        "30359031b52d09a0bf7a72a16b1dde73fe266b76": [
+          {
+            "id": 159099323575,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/1#issuecomment-8015984921",
+            "external_id": "kobudo-review:v1:1507841567:1:30359031b52d09a0bf7a72a16b1dde73fe266b76",
+            "app": "kobudo-security-staging",
+            "started_at": "2026-12-24T01:29:20Z",
+            "completed_at": "2026-12-24T01:29:23Z",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "text": null,
+              "annotations_count": 0
+            }
+          }
+        ],
+        "d0fef523e65a265d06647f87bb0e841343e16c26": [
+          {
+            "id": 159099557767,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/1#issuecomment-8015984921",
+            "external_id": "kobudo-review:v1:1507841567:1:d0fef523e65a265d06647f87bb0e841343e16c26",
+            "app": "kobudo-security-staging",
+            "started_at": "2026-12-24T01:29:49Z",
+            "completed_at": "2026-12-24T01:29:51Z",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "text": null,
+              "annotations_count": 0
+            }
+          }
+        ]
+      }
+    },
+    "2": {
+      "number": 2,
+      "state": "open",
+      "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/2",
+      "title": "Fixture: contextual SQL injection.",
+      "headBranch": "fixture/contextual-sql",
+      "headSha": "f942b557d0b662b02008700f079967a702961e71",
+      "commits": [
+        {
+          "sha": "f942b557d0b662b02008700f079967a702961e71",
+          "message": "Add contextual SQL injection fixture"
+        }
+      ],
+      "kobudoComments": [],
+      "checkRunsByHead": {
+        "f942b557d0b662b02008700f079967a702961e71": []
+      },
+      "allHeadsCheckRuns": {
+        "f942b557d0b662b02008700f079967a702961e71": []
+      }
+    },
+    "3": {
+      "number": 3,
+      "state": "open",
+      "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/3",
+      "title": "Fixture: clean change.",
+      "headBranch": "fixture/clean",
+      "headSha": "c01c37767e5a53ca1b783ae35bcf14d5e7cfa9c8",
+      "commits": [
+        {
+          "sha": "c01c37767e5a53ca1b783ae35bcf14d5e7cfa9c8",
+          "message": "Add clean fixture"
+        }
+      ],
+      "kobudoComments": [
+        {
+          "id": 8016043105,
+          "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/3#issuecomment-8016043105",
+          "login": "kobudo-security-staging[bot]",
+          "created_at": "2026-12-24T01:27:10Z",
+          "updated_at": "2026-12-24T01:27:10Z",
+          "body": "<!-- kobudo-security:review -->\n## Revisión de PR\n\nComentario único de Kobudo Security.\n\nRevisión de PR completada sin hallazgos en el diff actual (1 archivo revisado).\n\nLas reglas deterministas no encontraron Hallazgos activos en este diff."
+        }
+      ],
+      "checkRunsByHead": {
+        "c01c37767e5a53ca1b783ae35bcf14d5e7cfa9c8": [
+          {
+            "id": 159098230312,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/3#issuecomment-8016043105",
+            "external_id": "kobudo-review:v1:1507841567:3:c01c37767e5a53ca1b783ae35bcf14d5e7cfa9c8",
+            "app": "kobudo-security-staging",
+            "started_at": "2026-12-24T01:27:08Z",
+            "completed_at": "2026-12-24T01:27:10Z",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "text": null,
+              "annotations_count": 0
+            }
+          }
+        ]
+      },
+      "allHeadsCheckRuns": {
+        "c01c37767e5a53ca1b783ae35bcf14d5e7cfa9c8": [
+          {
+            "id": 159098230312,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/3#issuecomment-8016043105",
+            "external_id": "kobudo-review:v1:1507841567:3:c01c37767e5a53ca1b783ae35bcf14d5e7cfa9c8",
+            "app": "kobudo-security-staging",
+            "started_at": "2026-12-24T01:27:08Z",
+            "completed_at": "2026-12-24T01:27:10Z",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "text": null,
+              "annotations_count": 0
+            }
+          }
+        ]
+      }
+    }
+  }
+}

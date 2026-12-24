@@ -1,0 +1,240 @@
+{
+  "ok": false,
+  "runId": "20261224013503-910e",
+  "startedAt": "2026-12-24T01:35:03.030Z",
+  "finishedAt": "2026-12-24T01:37:27.222Z",
+  "target": {
+    "baseUrl": "https://web-production-aa21503b.up.railway.app",
+    "repo": "Samyproto28/kobudo-staging-fixture"
+  },
+  "assertions": [
+    {
+      "name": "health_200_expected_body",
+      "ok": true,
+      "actual": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "service": "kobudo-web"
+        },
+        "cache_control": "no-store"
+      }
+    },
+    {
+      "name": "webhook_missing_signature_401",
+      "ok": true,
+      "actual": {
+        "status": 401,
+        "body": {
+          "error": "invalid_signature"
+        }
+      }
+    },
+    {
+      "name": "webhook_invalid_signature_401",
+      "ok": true,
+      "actual": {
+        "status": 401,
+        "body": {
+          "error": "invalid_signature"
+        }
+      }
+    },
+    {
+      "name": "main_branch_present",
+      "ok": true,
+      "actual": {
+        "mainSha": "350b5f542e44efbdcefcb54776944ccd6808c04f"
+      }
+    },
+    {
+      "name": "findings_pr_head_matches_seed",
+      "ok": true,
+      "actual": {
+        "prHead": "2b3dc1b04204cb87740134b22a2497b8151e3324",
+        "seededCommit": "2b3dc1b04204cb87740134b22a2497b8151e3324"
+      }
+    },
+    {
+      "name": "findings_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8016255266
+        ]
+      }
+    },
+    {
+      "name": "findings_comment_reports_one_finding",
+      "ok": true,
+      "actual": "<!-- kobudo-security:review -->\n## Revisión de PR\n\nComentario único de Kobudo Security.\n\nHead revisado: `2b3dc1b04204cb87740134b22a2497b8151e3324` (1 archivo revisado).\n\nHallazgos activos: 1.\n\n### 🔴 Alta (1)\n\n#### 🔴 Alta: Inserción de HTML sin escapar\n\n- **Regla:** `js-unsafe-html-sink`\n- **Ubicación:** `src/verify-html-sink.ts:2`\n- **Explicación:** El diff agrega una escritura o inserción de HTML con un valor que no es una cadena literal.\n- **Impacto:** Si ese valor incluye datos de entrada, un atacante puede inyectar HTML o scripts en la página."
+    },
+    {
+      "name": "findings_comment_rule_id",
+      "ok": true,
+      "actual": "<!-- kobudo-security:review -->\n## Revisión de PR\n\nComentario único de Kobudo Security.\n\nHead revisado: `2b3dc1b04204cb87740134b22a2497b8151e3324` (1 archivo revisado).\n\nHallazgos activos: 1.\n\n### 🔴 Alta (1)\n\n#### 🔴 Alta: Inserción de HTML sin escapar\n\n- **Regla:** `js-unsafe-html-sink`\n- **Ubicación:** `src/verify-html-sink.ts:2`\n- **Explicación:** El diff agrega una escritura o inserción de HTML con un valor que no es una cadena literal.\n- **Impacto:** Si ese valor incluye datos de entrada, un atacante puede inyectar HTML o scripts en la página."
+    },
+    {
+      "name": "findings_comment_location",
+      "ok": true,
+      "actual": "<!-- kobudo-security:review -->\n## Revisión de PR\n\nComentario único de Kobudo Security.\n\nHead revisado: `2b3dc1b04204cb87740134b22a2497b8151e3324` (1 archivo revisado).\n\nHallazgos activos: 1.\n\n### 🔴 Alta (1)\n\n#### 🔴 Alta: Inserción de HTML sin escapar\n\n- **Regla:** `js-unsafe-html-sink`\n- **Ubicación:** `src/verify-html-sink.ts:2`\n- **Explicación:** El diff agrega una escritura o inserción de HTML con un valor que no es una cadena literal.\n- **Impacto:** Si ese valor incluye datos de entrada, un atacante puede inyectar HTML o scripts en la página."
+    },
+    {
+      "name": "findings_comment_explanation_and_impact",
+      "ok": true,
+      "actual": "<!-- kobudo-security:review -->\n## Revisión de PR\n\nComentario único de Kobudo Security.\n\nHead revisado: `2b3dc1b04204cb87740134b22a2497b8151e3324` (1 archivo revisado).\n\nHallazgos activos: 1.\n\n### 🔴 Alta (1)\n\n#### 🔴 Alta: Inserción de HTML sin escapar\n\n- **Regla:** `js-unsafe-html-sink`\n- **Ubicación:** `src/verify-html-sink.ts:2`\n- **Explicación:** El diff agrega una escritura o inserción de HTML con un valor que no es una cadena literal.\n- **Impacto:** Si ese valor incluye datos de entrada, un atacante puede inyectar HTML o scripts en la página."
+    },
+    {
+      "name": "findings_comment_no_raw_code",
+      "ok": true,
+      "actual": "<!-- kobudo-security:review -->\n## Revisión de PR\n\nComentario único de Kobudo Security.\n\nHead revisado: `2b3dc1b04204cb87740134b22a2497b8151e3324` (1 archivo revisado).\n\nHallazgos activos: 1.\n\n### 🔴 Alta (1)\n\n#### 🔴 Alta: Inserción de HTML sin escapar\n\n- **Regla:** `js-unsafe-html-sink`\n- **Ubicación:** `src/verify-html-sink.ts:2`\n- **Explicación:** El diff agrega una escritura o inserción de HTML con un valor que no es una cadena literal.\n- **Impacto:** Si ese valor incluye datos de entrada, un atacante puede inyectar HTML o scripts en la página."
+    },
+    {
+      "name": "findings_check_single",
+      "ok": true,
+      "actual": [
+        {
+          "id": 159102313822,
+          "name": "Kobudo Security",
+          "status": "completed",
+          "conclusion": "neutral",
+          "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/4#issuecomment-8016255266",
+          "external_id": "kobudo-review:v1:1507841567:4:2b3dc1b04204cb87740134b22a2497b8151e3324",
+          "app": "kobudo-security-staging",
+          "output": {
+            "title": "Revisión de PR con hallazgos",
+            "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 1 hallazgo activo. Por severidad: Alta 1, Media 0, Baja 0.",
+            "text": null,
+            "annotations_count": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "findings_check_neutral_completed",
+      "ok": true,
+      "actual": {
+        "id": 159102313822,
+        "name": "Kobudo Security",
+        "status": "completed",
+        "conclusion": "neutral",
+        "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/4#issuecomment-8016255266",
+        "external_id": "kobudo-review:v1:1507841567:4:2b3dc1b04204cb87740134b22a2497b8151e3324",
+        "app": "kobudo-security-staging",
+        "output": {
+          "title": "Revisión de PR con hallazgos",
+          "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 1 hallazgo activo. Por severidad: Alta 1, Media 0, Baja 0.",
+          "text": null,
+          "annotations_count": 0
+        }
+      }
+    },
+    {
+      "name": "findings_check_details_url_is_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/4#issuecomment-8016255266",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/4#issuecomment-8016255266"
+      }
+    },
+    {
+      "name": "findings_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR con hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 1 hallazgo activo. Por severidad: Alta 1, Media 0, Baja 0.",
+        "text": null,
+        "annotations_count": 0
+      }
+    }
+  ],
+  "evidence": {
+    "health": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "service": "kobudo-web"
+      },
+      "cache_control": "no-store"
+    },
+    "webhook": {
+      "missingSignature": {
+        "status": 401,
+        "body": {
+          "error": "invalid_signature"
+        }
+      },
+      "invalidSignature": {
+        "status": 401,
+        "body": {
+          "error": "invalid_signature"
+        }
+      }
+    },
+    "findingsPr": {
+      "number": 4,
+      "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/4",
+      "branch": "verify/slice1-20261224013503-910e-findings",
+      "mainSha": "350b5f542e44efbdcefcb54776944ccd6808c04f",
+      "initial": {
+        "headSha": "2b3dc1b04204cb87740134b22a2497b8151e3324",
+        "commitUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/commit/2b3dc1b04204cb87740134b22a2497b8151e3324",
+        "comment": {
+          "id": 8016255266,
+          "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/4#issuecomment-8016255266",
+          "login": "kobudo-security-staging[bot]",
+          "created_at": "2026-12-24T01:35:16Z",
+          "updated_at": "2026-12-24T01:35:16Z",
+          "body": "<!-- kobudo-security:review -->\n## Revisión de PR\n\nComentario único de Kobudo Security.\n\nHead revisado: `2b3dc1b04204cb87740134b22a2497b8151e3324` (1 archivo revisado).\n\nHallazgos activos: 1.\n\n### 🔴 Alta (1)\n\n#### 🔴 Alta: Inserción de HTML sin escapar\n\n- **Regla:** `js-unsafe-html-sink`\n- **Ubicación:** `src/verify-html-sink.ts:2`\n- **Explicación:** El diff agrega una escritura o inserción de HTML con un valor que no es una cadena literal.\n- **Impacto:** Si ese valor incluye datos de entrada, un atacante puede inyectar HTML o scripts en la página."
+        },
+        "check": {
+          "id": 159102313822,
+          "name": "Kobudo Security",
+          "status": "completed",
+          "conclusion": "neutral",
+          "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/4#issuecomment-8016255266",
+          "external_id": "kobudo-review:v1:1507841567:4:2b3dc1b04204cb87740134b22a2497b8151e3324",
+          "app": "kobudo-security-staging",
+          "output": {
+            "title": "Revisión de PR con hallazgos",
+            "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 1 hallazgo activo. Por severidad: Alta 1, Media 0, Baja 0.",
+            "text": null,
+            "annotations_count": 0
+          }
+        },
+        "commentCount": 1,
+        "checks": [
+          {
+            "id": 159102313822,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "neutral",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/4#issuecomment-8016255266",
+            "external_id": "kobudo-review:v1:1507841567:4:2b3dc1b04204cb87740134b22a2497b8151e3324",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR con hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 1 hallazgo activo. Por severidad: Alta 1, Media 0, Baja 0.",
+              "text": null,
+              "annotations_count": 0
+            }
+          }
+        ]
+      },
+      "correction": null,
+      "followup": null
+    },
+    "cleanPr": null
+  },
+  "cleanup": {
+    "closedPrs": [
+      4
+    ],
+    "deletedBranches": [
+      "verify/slice1-20261224013503-910e-findings"
+    ],
+    "errors": []
+  },
+  "error": "Timed out waiting for corrective push review of PR #4. Last snapshot: {\"comments\":[{\"id\":8016255266,\"url\":\"https://github.com/Samyproto28/kobudo-staging-fixture/pull/4#issuecomment-8016255266\",\"login\":\"kobudo-security-staging[bot]\",\"created_at\":\"2026-12-24T01:35:16Z\",\"updated_at\":\"2026-12-24T01:35:27Z\",\"body\":\"<!-- kobudo-security:review -->\\n## Revisión de PR\\n\\nComentario único de Kobudo Security.\\n\\nRevisión de PR completada sin hallazgos en el diff actual (1 archivo revisado).\\n\\nLas reglas deterministas no encontraron Hallazgos activos en este diff.\"}],\"checks\":[{\"id\":159102406722,\"name\":\"Kobudo Security\",\"status\":\"completed\",\"conclusion\":\"neutral\",\"details_url\":\"https://github.com/Samyproto28/kobudo-staging-fixture/pull/4#issuecomment-8016255266\",\"external_id\":\"kobudo-review:v1:1507841567:4:9aedbf0a9850f8688436a68aef7d280d22ea21c1\",\"app\":\"kobudo-security-staging\",\"output\":{\"title\":\"Inconcluso\",\"summary\":\"La revisión del PR no pudo completarse. Motivo: La instalación de GitHub no pudo autenticarse para revisar el PR.\",\"text\":null,\"annotations_count\":0}}],\"completedCheck\":{\"id\":159102406722,\"name\":\"Kobudo Security\",\"status\":\"completed\",\"conclusion\":\"neutral\",\"details_url\":\"https://github.com/Samyproto28/kobudo-staging-fixture/pull/4#issuecomment-8016255266\",\"external_id\":\"kobudo-review:v1:1507841567:4:9aedbf0a9850f8688436a68aef7d280d22ea21c1\",\"app\":\"kobudo-security-staging\",\"output\":{\"title\":\"Inconcluso\",\"summary\":\"La revisión del PR no pudo completarse. Motivo: La instalación de GitHub no pudo autenticarse para revisar el PR.\",\"text\":null,\"annotations_count\":0}}}"
+}

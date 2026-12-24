@@ -1,0 +1,95 @@
+{
+  "ok": false,
+  "runId": "rerun-20261224-013914",
+  "startedAt": "2026-12-24T01:39:14.678Z",
+  "finishedAt": "2026-12-24T01:41:22.164Z",
+  "target": {
+    "baseUrl": "https://web-production-aa21503b.up.railway.app",
+    "repo": "Samyproto28/kobudo-staging-fixture"
+  },
+  "assertions": [
+    {
+      "name": "health_200_expected_body",
+      "ok": true,
+      "actual": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "service": "kobudo-web"
+        },
+        "cache_control": "no-store"
+      }
+    },
+    {
+      "name": "webhook_missing_signature_401",
+      "ok": true,
+      "actual": {
+        "status": 401,
+        "body": {
+          "error": "invalid_signature"
+        }
+      }
+    },
+    {
+      "name": "webhook_invalid_signature_401",
+      "ok": true,
+      "actual": {
+        "status": 401,
+        "body": {
+          "error": "invalid_signature"
+        }
+      }
+    },
+    {
+      "name": "main_branch_present",
+      "ok": true,
+      "actual": {
+        "mainSha": "350b5f542e44efbdcefcb54776944ccd6808c04f"
+      }
+    },
+    {
+      "name": "findings_pr_head_matches_seed",
+      "ok": true,
+      "actual": {
+        "prHead": "95795473751aa651a2e51acf3b6e9c5650326516",
+        "seededCommit": "95795473751aa651a2e51acf3b6e9c5650326516"
+      }
+    }
+  ],
+  "evidence": {
+    "health": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "service": "kobudo-web"
+      },
+      "cache_control": "no-store"
+    },
+    "webhook": {
+      "missingSignature": {
+        "status": 401,
+        "body": {
+          "error": "invalid_signature"
+        }
+      },
+      "invalidSignature": {
+        "status": 401,
+        "body": {
+          "error": "invalid_signature"
+        }
+      }
+    },
+    "findingsPr": null,
+    "cleanPr": null
+  },
+  "cleanup": {
+    "closedPrs": [
+      5
+    ],
+    "deletedBranches": [
+      "verify/slice1-rerun-20261224-013914-findings"
+    ],
+    "errors": []
+  },
+  "error": "Timed out waiting for initial review of PR #5. Last snapshot: {\"comments\":[],\"checks\":[{\"id\":159104401220,\"name\":\"Kobudo Security\",\"status\":\"completed\",\"conclusion\":\"neutral\",\"details_url\":\"https://github.com/Samyproto28/kobudo-staging-fixture/pull/5\",\"external_id\":\"kobudo-review:v1:1507841567:5:95795473751aa651a2e51acf3b6e9c5650326516\",\"app\":\"kobudo-security-staging\",\"output\":{\"title\":\"Inconcluso\",\"summary\":\"La revisión del PR no pudo completarse. Motivo: La instalación de GitHub no pudo autenticarse para revisar el PR.\",\"text\":null,\"annotations_count\":0}}],\"completedCheck\":{\"id\":159104401220,\"name\":\"Kobudo Security\",\"status\":\"completed\",\"conclusion\":\"neutral\",\"details_url\":\"https://github.com/Samyproto28/kobudo-staging-fixture/pull/5\",\"external_id\":\"kobudo-review:v1:1507841567:5:95795473751aa651a2e51acf3b6e9c5650326516\",\"app\":\"kobudo-security-staging\",\"output\":{\"title\":\"Inconcluso\",\"summary\":\"La revisión del PR no pudo completarse. Motivo: La instalación de GitHub no pudo autenticarse para revisar el PR.\",\"text\":null,\"annotations_count\":0}}}"
+}
