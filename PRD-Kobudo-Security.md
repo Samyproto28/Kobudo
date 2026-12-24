@@ -4,8 +4,10 @@
 **Nombre y marca (decisión, 20-dic-2026):** **Kobudo** (japonés 古武道, *kobudō*: "el camino marcial clásico", las artes marciales antiguas de Okinawa). Pronunciación: "ko-BÚ-do" (ES) / "ko-BOO-doh" (EN). El nombre va siempre acompañado del descriptor de categoría: **Kobudo Security** (Kobudo no dice "seguridad" por sí solo). Tagline: *Old-school defense for every pull request.* / *Defensa de vieja escuela para cada pull request.*
 **Naming:** nombre elegido por el fundador entre los finalistas de la ronda 4 (`product-naming-kanso-vein.md`; también en `product-naming-universal.md`). Verificación de escritorio al 20-dic-2026: `kobudo.com` aparcado en Afternic (en venta), `kobudo.ai` registrado sin web activa y `kobudo.dev`, `.io`, `.app` y `.security` libres (RDAP/DNS/HTTP); sin búsqueda formal de marcas ni reserva de dominios todavía (siguientes pasos en `product-naming-kanso-vein.md` §9). Usos previos del nombre: escuelas y tiendas de artes marciales (kobudo.de, kobudo.co.jp, kobudomart.com) y KOBUDO LIMITED (UK); ningún producto de software o seguridad homónimo.
 **Nota de renombrado:** este archivo se llamaba `PRD-AI-Powered-Pull-Request-Security.md` y se renombró a `PRD-Kobudo-Security.md` el 20-dic-2026; las referencias internas de los demás documentos ya apuntan al nuevo nombre.
-**Nota de alcance V1 (20-dic-2026):** por decisión del fundador, **Fix PR en 1 clic con IA (Spec 06 v0.2, IA-first)** es feature central de V1 (mínima fricción estilo Railway/CheckVibe desde el día 1). La IA escribe el parche (las plantillas deterministas son fast path), se verifica estáticamente en una copia efímera aislada (reglas + re-análisis contextual; **sin sandbox de ejecución ni tests/build del repo en V1**) y un clic-confirmación abre un PR draft en rama nueva. **Modelo de permisos confirmado (20-dic-2026):** App única con `contents: write` desde el install (write opt-in separado estilo CheckVibe descartado para V1); la escritura se limita por código al flujo de Fix PR, sin merge ni push a `main`/rama del autor. Detalle en `specs/06-fix-pr-v1.md` y `specs/00-indice-friccion-cero-top5.md`. **Escáner y agent-native (revisado 21-dic-2026):** el **escáner público/local se mantiene en V1**; el **kit agent-native estático (Spec 07)** —`AGENTS.md`, `install.md` público, skill/prompt versionada `use-kobudo`, página `/for-agents`, Check JSON autenticado y botón "Copiar instrucción para mi agente"— y el **experimento E-Fix** salen de V1 y pasan a la **expansión 3 (Ola 2, post-lanzamiento)**, condicionados por señal (≥ 5% de trials atribuibles a agentes y ≥ 10% de signups nuevos agente-asistidos, o ≥ 3 cuentas pagas lo piden). **Trust Center (revisado 21-dic-2026):** V1 incluye la página de confianza básica y la pantalla de permisos; el **Trust Center completo** (métricas públicas de precisión con metodología, VDP y plan de respuesta a incidentes) y la recolección del **Founding Benchmark** pasan a la **expansión 7** (Ola 2, post-lanzamiento).
-**Nota de stack, cobro y cupo V1 (22-dic-2026):** stack y hosting decididos en `docs/adr/` (Railway para web y worker persistente, Supabase para Postgres y Auth, Polar como Merchant of Record sin integración directa con Stripe; Polar procesa los pagos con Stripe; ver ADR-0001 a ADR-0004). La unidad de cupo es **validación** = 1 corrida de IA por repo + PR + head SHA (análisis contextual y validación selectiva de esa pasada, hasta 1 reintento), más 1 validación por Fix PR con IA al crearse cuando al menos un fix usa IA (mixto consume 1; solo plantillas consume 0); el escaneo de onboarding consume como máximo 1 validación si ejecuta análisis contextual; plantillas, reglas deterministas, comentario, Check, re-chequeo determinista y feedback no consumen (ADR-0009). El tope es 10 Fix PR/mes/repo total para todos los planes y el trial, contando solo Fix PR creados; los cupos son mensuales desde el inicio de la suscripción, también en anuales (ADR-0009/0010). En V1 los créditos adicionales son solo crédito manual de soporte (sin pack automático), Fundadores es cupón manual en Polar, el trial de 14 días es uno por cuenta GitHub y vence a read-only sin auto-cobro, los impagos tienen 7 días de gracia propia con reintentos Polar hasta el día 21, las supresiones activas y su auditoría se conservan mientras la instalación siga activa (ADR-0007/0010/0011) y PostHog es Cloud EU anónimo server-side (ADR-0012). Para construir/staging con el fixture sintético puede usarse un proveedor LLM dev-only sin crédito Anthropic (OpenRouter free pinned no chino, `LLM_PROVIDER=openrouter_dev`), nunca con datos de clientes ni en producción; producción sigue con Anthropic/OpenAI pagos y verificados (ADR-0008/0012).
+**Nota de alcance V1 (20-dic-2026):** por decisión del fundador, **Fix PR en 1 clic con IA (Spec 06 v0.2, IA-first)** es feature central de V1 (mínima fricción estilo Railway/CheckVibe desde el día 1). La IA escribe el parche (las plantillas deterministas son fast path), se verifica estáticamente en una copia efímera aislada (reglas + re-análisis contextual; **sin sandbox de ejecución ni tests/build del repo en V1**) y un clic-confirmación abre un PR draft en rama nueva. **Modelo de permisos confirmado (20-dic-2026):** App única con `contents: write` desde el install (write opt-in separado estilo CheckVibe descartado para V1); la escritura se limita por código al flujo de Fix PR, sin merge ni push a `main`/rama del autor. Detalle en `06-fix-pr-v1.md` y `specs/00-indice-friccion-cero-top5.md`. **Escáner y agent-native (revisado 21-dic-2026):** el **escáner público/local se mantiene en V1**; el **kit agent-native estático (Spec 07)** —`AGENTS.md`, `install.md` público, skill/prompt versionada `use-kobudo`, página `/for-agents`, Check JSON autenticado y botón "Copiar instrucción para mi agente"— y el **experimento E-Fix** salen de V1 y pasan a la **expansión 3 (Ola 2, post-lanzamiento)**, condicionados por señal (≥ 5% de trials atribuibles a agentes y ≥ 10% de signups nuevos agente-asistidos, o ≥ 3 cuentas pagas lo piden). **Trust Center (revisado 21-dic-2026):** V1 incluye la página de confianza básica y la pantalla de permisos; el **Trust Center completo** (métricas públicas de precisión con metodología, VDP y plan de respuesta a incidentes) y la recolección del **Founding Benchmark** pasan a la **expansión 7** (Ola 2, post-lanzamiento).
+**Nota de stack, cobro y cupo V1 (22-dic-2026):** stack y hosting decididos en `docs/adr/` (Railway para web y worker persistente, Supabase para Postgres y Auth, Polar como Merchant of Record sin integración directa con Stripe; Polar procesa los pagos con Stripe; ver ADR-0001 a ADR-0004). La unidad de cupo es **validación** = 1 corrida de IA por repo + PR + head SHA (análisis contextual y validación selectiva de esa pasada, hasta 1 reintento), más 1 validación por Fix PR con IA al crearse cuando al menos un fix usa IA (mixto consume 1; solo plantillas consume 0); el escaneo de onboarding consume como máximo 1 validación si ejecuta análisis contextual; plantillas, reglas deterministas, comentario, Check, re-chequeo determinista y feedback no consumen (ADR-0009). El tope es 10 Fix PR/mes/repo total para todos los planes y el trial, contando solo Fix PR creados; los cupos son mensuales desde el inicio de la suscripción, también en anuales (ADR-0009/0010). En V1 los créditos adicionales son solo crédito manual de soporte (sin pack automático), Fundadores es cupón manual en Polar, el trial de 14 días es uno por cuenta GitHub y vence a read-only sin auto-cobro, los impagos tienen 7 días de gracia propia con reintentos Polar hasta el día 21, las supresiones activas y su auditoría se conservan mientras la instalación siga activa (ADR-0007/0010/0011) y PostHog es Cloud EU anónimo server-side (ADR-0012). Para construir/staging con el fixture sintético puede usarse un proveedor LLM dev-only sin crédito Anthropic (OpenRouter free pinned no chino, `LLM_PROVIDER=openrouter_dev`), nunca con datos de clientes ni en producción; producción usa Anthropic Claude como proveedor (adaptador único, modelo frontera único pinned por snapshot exacto; OpenAI solo como fallback condicional si se habilita; ver ADR-0008/0012 y nota de privacidad, cupos y operación V1).
+**Nota de arquitectura, cobertura, hallazgos y Fix PR V1 (24-dic-2026):** decisión del fundador. **Arquitectura V1:** híbrida de un solo agente, sin multiagentes: workflows determinísticos + Repository Context read-only + Single Security Agent + Harness + skills internas versionadas + tools/analyzers/parsers + Fix Engine + Independent Verification Engine estático + GitHub Writer + Reporting/coverage. El Security Agent se invoca solo cuando hace falta investigar contexto/falsos positivos/posible fix y corre bajo el Harness (contexto, tool allowlist, argumentos validados, iteraciones, tokens, tiempo, costo, reintentos, stop conditions, auditoría y permisos en código determinístico); el agente puede leer el repo con tools read-only y proponer diagnóstico/parche, pero no puede escribir archivos, hacer git push, crear ramas/PRs, tener tokens GitHub ni secretos, ni ejecutar shell/red/MCP/BD/tests/build/código del repo. La escritura es exclusiva del GitHub Writer y solo ocurre tras verificación estática superada y autorización humana en V1. **Cobertura V1 (cuatro verticales tecnológicos):** JS/TS (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`), Python (`.py`), PHP (`.php`) y SQL/PostgreSQL/Supabase (`.sql`, migraciones y código cliente/servidor estático); Go, Java, Ruby, C#, Rust, C/C++ y demás lenguajes quedan fuera de V1 (expansión 1). **Clases V1:** (1) ejecución dinámica de código en JS/TS, Python y PHP, determinista + Fix PR (TS/JS existente; Python `eval`, `exec`, `compile` dinámico; PHP `eval` dinámico); (2) inyección de comandos en JS/TS, Python y PHP, determinista + Fix PR (TS/JS existente; Python `os.system`, `os.popen`, `subprocess` con `shell=True` y comando no literal; PHP `shell_exec`, `system`, `exec`, `passthru`, `popen`, `proc_open` con argumento no literal); (3) XSS / sinks HTML: JS/TS determinista (existente) y Python/PHP contextual en primera instancia (Jinja/Django `|safe`/`mark_safe`, plantillas PHP, escapes), con regla determinista acotada solo si el corpus la justifica y sin prometer paridad determinista; (4) SQL injection y NoSQL injection en código JS/TS, Python y PHP, contextual con validación selectiva (descarta ORM, consultas parametrizadas, query builders y patrones seguros) + Fix PR verificado cuando aplique, sin resolverlo con regex ingenuas; (5) seguridad estática de PostgreSQL/Supabase sobre migraciones `.sql` y código cliente/servidor, sin conexión a BD: tablas en esquema expuesto/public sin `ENABLE ROW LEVEL SECURITY`; políticas RLS permisivas (`USING (true)`, `WITH CHECK (true)` y equivalentes triviales) para roles expuestos (`anon`/`authenticated`); privilegios excesivos a `PUBLIC`/`anon`/`authenticated` sobre tablas, vistas, funciones o secuencias; `SECURITY DEFINER` sin `search_path` endurecido; migraciones que desactivan RLS o eliminan políticas de protección; `service_role`, credenciales privilegiadas o connection strings en variables cliente (`NEXT_PUBLIC_*`, `VITE_*`) o código de navegador; SQL dinámico en PL/pgSQL con concatenación cuando el análisis contextual lo confirme; contexto de DB/Supabase (esquema, migraciones, roles, políticas, cliente, ruta, exposición real) para investigar; sin conexión a BD, sin `anon key probe`, sin tocar dashboard/RLS en vivo, sin dialecto SQL completo ni configuración runtime de BD (el "anon key probe" en vivo estilo CheckVibe queda fuera de V1); (6) detección de prompt injection en apps del cliente: clase beta con gate duro de precisión (si el eval no pasa el umbral se apaga y pasa a expansión 2; no se promete en Trust Center ni marketing hasta activarla). La **defensa propia** de Kobudo contra prompt injection es obligatoria en todas las llamadas LLM (texto del PR/repo como dato delimitado no confiable, system prompt inmutable, salida estructurada validada, suite de inyección) y es distinta de la detección beta en apps del cliente. **Matrices y hallazgos:** detección, autofix y verificación son capacidades distintas y se declaran por tecnología/lenguaje × clase × estado (activa/beta/apagada) × tipo de verificación (estática); solo clases/lenguajes con evidencia de eval pasada están activos/comercializables. El pipeline de falsos positivos V1 es: detección determinística → recuperación de contexto cross-file → investigación del Security Agent cuando corresponde (presupuesto limitado) → validación selectiva + verificación independiente con evidencia técnica → clasificación y publicación. Estados internos estables: `confirmed` (evidencia suficiente; **único que se publica** en comentario/Check), `likely` (indicios fuertes, falta prueba; métrica interna, no se publica), `unverified` (no se pudo comprobar; métrica interna, no se publica; `Inconcluso` del Check solo si el análisis global no pudo completarse) y `false_positive` (requiere evidencia de que no corresponde, p. ej. parametrización/sanitizador comprobado, código muerto/fixture, ruta inalcanzable; nunca se clasifica falso positivo solo porque el agente no pudo demostrar explotabilidad). Evals obligatorias por lenguaje × clase (precisión, recall, FP, cross-file, evidencia, fixes verificados, regresiones, costo/latencia, suite de inyección); sin pasar gate no se activa la clase/skill. **Fix PR:** el Fix PR aplicado es la única remediación del producto; se eliminan de la app `Copiar fix`, `Ver fix` y `Apply suggestion` como caminos de fix (también en la tarjeta). Para hallazgos `confirmed` sin autofix seguro/verificable (rotación de secretos, cambios de arquitectura/auth, decisiones de negocio, RLS/políticas que requieren decisión, credenciales, etc.) se muestra hallazgo + motivo + acción humana requerida, sin PR dudoso ni promesa de autofix. El Fix Engine aplica plantillas determinísticas o propuesta estructurada del Security Agent en copia efímera aislada con parser puro/allowlist; el Independent Verification Engine verifica estáticamente sin confiar en el LLM (desaparece el hallazgo objetivo con mismas versiones de reglas/analizadores, sin hallazgos nuevos relevantes, segunda pasada contextual independiente si aplica, políticas de diff y sintaxis; máximo 1 reintento). Fallo de verificación/permiso/protección/API no crea rama/PR ni publica parche; `Fix verificado` significa verificación estática superada en V1, no garantía funcional; no se ejecuta código/tests/build del repo. V1 autoriza por lote con un clic-confirmación (POST autenticado, permiso write, CSRF/token de un solo uso; nunca por GET; revalidar SHA original antes de escribir), solo PRs del mismo repo (forks fuera del autofix V1 y soporte en expansión 2), auto-Fix opt-in sin clic en expansión 2, máximo 5 hallazgos por Fix PR y 1 Fix PR abierto por PR original. La UI, el Check, el PR y la página de confirmación muestran el tipo de verificación (`Verificación estática (no ejecuta tests ni build)`; la verificación funcional en sandbox queda en expansión 2). El `GitHub Writer` usa tokens de instalación de vida corta emitidos on-demand solo para él, en memoria, no persistidos/logueados y nunca accesibles al agente/resto de módulos; la escritura queda auditada con rate limits, alertas y kill switch, y el threat model de Fundaciones/Slice 3 cubre backend/clave comprometidos (ADR-0005). **Escáner:** `/scan` y `/scan/local` (sin LLM, sin agente, ADR-0013) siguen en V1, deterministas; `/scan` solo URLs canónicas de PR públicos de `github.com` con API pública sin credenciales, sin redirects y con límites/rate limit (privado o inexistente = mismo estado); `/scan/local` corre 100% en el navegador con reglas isomorfas, sin red ni registro. Reutilizan reglas deterministas incluidas Python/PHP y DB/SQL; las clases contextuales (SQL/NoSQLi, XSS Python/PHP y prompt injection beta) no aparecen en el escáner público. No tienen permiso de escritura ni instalación, así que no aplican Fix PR: el resultado es detección + explicación/impacto + CTA contextual para instalar la App y obtener un Fix PR, **sin `Copiar fix`**. El reporte enmascarado compartible guarda solo hallazgos/reglas/severidad/impacto/ubicación enmascarada (sin código, diff crudo, secretos ni rutas sensibles), con URL aleatoria no adivinable, `noindex`, TTL 24 h y purga al vencer. No se promete cobertura de lenguajes fuera de V1, escaneo de BD en vivo, DAST, ejecución de código del repo ni "100% OWASP".
+**Nota de privacidad, cupos y operación V1 (24-dic-2026):** el agente lee archivos del repo bajo demanda (además del diff) con contexto mínimo al LLM; sin guardar código, diff, comentarios, prompts ni respuestas LLM en DB/logs/errores/caché/observabilidad; sin índice persistente (índice efímero por job permitido); solo metadatos (repo/PR/head SHA, hallazgo regla/archivo/línea/severidad/huella HMAC/estado/confianza, IDs de comentario/Check, Fix PR, auditoría, costos/tokens estimados, estado cuenta/plan); evidencia en memoria/efímera; tokens de instalación de vida corta emitidos on-demand solo al GitHub Writer/token broker, en memoria, nunca persistidos/logueados ni accesibles al Security Agent; retención existente por plan + excepción de supresiones/auditoría. Trust Center básico actualizado explica lectura de repo, qué se envía al LLM, no persistencia de código, no entrenamiento, retención/ZDR acordados; completo/métricas/VDP/incidentes/Founding Benchmark siguen en expansión 7. Producción con Anthropic Claude como proveedor (adaptador único, modelo frontera único pinned por snapshot exacto en env, sin alias flotante; upgrade solo deploy + evals; OpenAI fallback condicional solo si se habilita); excepción dev-only staging `openrouter_dev` free con fixtures sintéticos únicamente (producción la rechaza; no es subencargado). La unidad de validación es 1 corrida de IA por repo + PR + head SHA: análisis contextual + investigación del Security Agent/Harness + validación selectiva, dedupe y máximo 1 reintento; tools read-only/context retrieval determinístico no consumen cupo; Fix PR con IA consume 1 validación adicional al crearse si al menos un fix usa IA (mixto 1; solo plantillas 0); onboarding: reglas deterministas 0 cupo y máximo 1 análisis contextual consume 1 validación si hay cupo y path activo; fallo o Fix PR no creado no consume cupo del cliente pero sí tope global de gasto; deterministas/comentario/Check/re-chequeo/supresión/feedback no consumen (si "Explicame más simple" usa LLM, solo cuenta contra el tope global). Los cupos/precios actuales (Indie 5, Pro 30, Team 150, Repo 30 validaciones/mes; 10 Fix PR/mes/repo; trial 30/10; USD 19/29/49/59 etc.) se mantienen como baseline aprobado, pero la unidad incluye agente y debe **re-baselinearse con medición real de costo antes de producción**, sin inventar cifras nuevas; se mantienen topes duros, tope global de gasto USD 200/mes inicial (subtopes staging/producción), alertas y kill switches. Flags `fix_pr`, `fix_pr_llm`, `billing`, `scanner` y por clase/lenguaje/skill/agente: apagadas por defecto en prod, staging tras evals, prod primero repo(s) de prueba; sin raw logs; sin nuevo SaaS/subencargado sin ADR + Trust Center; PostHog Cloud EU anónimo server-side (ADR-0012). Sin live DB probing/DAST (sin conexión a Supabase/Postgres en vivo, sin anon key probe, sin dashboard/RLS live; si se evalúa, ADR y decisión aparte). La UI/UX y flujos V1 existentes se mantienen: GitHub App, comentario único, Check básico sin JSON para agentes, re-chequeo push, feedback/supresión ("Esto no es un problema", "Explicame más simple"), login/sesión GitHub, onboarding mínimo, trial/planes/cobro Polar, Trust Center básico, páginas, free OSS beta, event credits, evidencia concierge.
 
 ## 1. Summary
 
@@ -20,16 +22,37 @@ devs con una app que factura, multi-app builders y desarrolladores que
 construyen apps para otros—.
 
 El producto analiza el código modificado y el contexto relevante del
-repositorio, explica por qué un cambio podría ser vulnerable, aporta
-evidencia comprensible y, cuando sea viable, ejecuta comprobaciones
-específicas para reducir falsos positivos. Después propone una
-corrección revisable: en V1, para hallazgos con fix verificable, la IA
-escribe el parche (con plantillas deterministas como fast path), Kobudo
-lo verifica estáticamente en una copia efímera aislada y un
-clic-confirmación abre un PR draft en una rama nueva; el desarrollador
-lo revisa y mergea (nunca hay merge automático). Para el resto quedan la
-sugerencia nativa y el fix copiable (el kit agent-native estático y E-Fix
-son expansión 3, post-V1). Está diseñado para comprarse y activarse sin vendedores: el equipo conoce la
+repositorio con una **arquitectura híbrida de un solo agente**: workflows
+deterministas + Repository Context read-only + Single Security Agent bajo
+un Harness que controla tools read-only, presupuesto y límites + skills
+internas versionadas + Fix Engine + Independent Verification Engine
+estático + GitHub Writer + reporting/cobertura (sin multiagentes ni agente
+con escritura). Explica por qué un cambio podría ser vulnerable, aporta
+evidencia comprensible y aplica verificación estática independiente para
+reducir falsos positivos; solo los hallazgos `confirmed` se publican
+(`likely`, `unverified` y `false_positive` son estados internos con reglas
+propias). En V1 la cobertura se declara por lenguaje/tecnología × clase ×
+estado × tipo de detección: JS/TS, Python, PHP y SQL/PostgreSQL/Supabase
+(reglas estáticas de BD sin conexión ni prueba en vivo) son los cuatro
+verticales; las clases V1 cubren ejecución dinámica de código e
+inyección de comandos deterministas, XSS y SQL/NoSQLi contextuales,
+seguridad de BD estática (RLS, políticas, privilegios, `SECURITY DEFINER`,
+migraciones y exposición de credenciales) y detección de prompt injection
+en apps del cliente en beta gateada, mientras la defensa propia de Kobudo
+contra prompt injection sigue siendo obligatoria y otros lenguajes quedan
+fuera de V1 (detalle en la nota de cobertura V1). Después propone una
+corrección revisable: **el Fix PR aplicado es la única remediación del
+producto**; para hallazgos `confirmed` con fix verificable, la IA escribe
+el parche (con plantillas deterministas como fast path), el Fix Engine lo
+aplica en copia efímera aislada, el Independent Verification Engine lo
+verifica estáticamente sin ejecutar código/tests/build del repo y un
+clic-confirmación abre un PR draft en una rama nueva contra la rama head
+del PR original; el desarrollador lo revisa y mergea (nunca hay
+auto-merge). Para hallazgos `confirmed` sin autofix seguro/verificable se
+muestra el hallazgo, el motivo y la acción humana requerida, sin PR
+dudoso ni "Fix verificado"; ya no hay `Copiar fix`, `Ver fix` ni `Apply
+suggestion` como caminos de fix (el kit agent-native estático y E-Fix son
+expansión 3, post-V1). Está diseñado para comprarse y activarse sin vendedores: el equipo conoce la
 propuesta, lo instala, obtiene su primera revisión y paga por su cuenta,
 con precios públicos, prueba de 14 días sin tarjeta y checkout con
 tarjeta.
@@ -370,8 +393,9 @@ despliegues on-premise o cobertura exhaustiva de todos los lenguajes.
     GitHub App en 1 repo y eligen **Indie** (USD 19/mes, 1 dev/1 repo) si
     tienen una app, o **Pro** (USD 29/dev/mes, todos los repos) si tienen
     varias apps o más validaciones; checkout y upgrade self-serve, sin
-    llamadas. Si usa un agente de código, puede copiar el fix y aplicarlo
-    en local (el kit agent-native completo es expansión 3, Ola 2).
+    llamadas. Si un hallazgo tiene fix verificable, puede abrir un Fix PR
+    draft con un clic-confirmación y mergearlo él mismo; el kit
+    agent-native completo es expansión 3, Ola 2 (no V1).
 -   **What after:** cada PR pasa por una revisión de seguridad con
     evidencia y fix, sin sumar ruido; tienen una respuesta concreta y
     proporcional para su primer cliente empresa y un camino de upgrade
@@ -417,12 +441,30 @@ obligatorio.
 
 1.  **Entender y confiar (antes del signup):** la web pública explica el
     producto con precios claros y una página de confianza / Trust Center
-    con los permisos exactos de GitHub, qué se lee y qué no, retención de
-    datos, subencargados, DPA y cobertura actual de lenguajes y clases de
-    vulnerabilidad. El Trust Center declara también los **límites del
-    revisor** (no ejecuta código del repo, no hace merge, el análisis es
-    del diff + contexto, puede haber "inconcluso" con motivo) y por qué
-    es independiente del agente que escribe código. Las **métricas
+    con los permisos exactos de GitHub, qué se lee y qué no, lectura del
+    repo bajo demanda por el agente con tools read-only y contexto mínimo
+    (sin índice persistente), qué se envía al LLM, retención de datos, no
+    persistencia de código/diff/comentarios/prompts/respuestas LLM, no
+    entrenamiento, retención/ZDR acordados, subencargados, DPA y cobertura
+    actual declarada por lenguaje/tecnología × clase × estado (activa/beta/
+    apagada) × tipo de verificación (estática), con matrices separadas de
+    detección, autofix y verificación. Explica por qué la App única pide
+    `contents: write` (crear la rama y el PR draft del Fix PR solo tras
+    verificación y clic; nunca merge, approve, force-push, push a `main`
+    ni a la rama del autor), que el Security Agent no recibe tokens ni
+    secretos y que los tokens de instalación son de vida corta, no
+    persistidos y exclusivos del GitHub Writer (ADR-0005). El Trust Center
+    declara también los **límites del revisor** (no ejecuta código/tests/
+    build del repo, no hace merge, el análisis es del diff + contexto
+    read-only, puede haber "inconcluso" con motivo, solo `confirmed` se
+    publica, no se conecta ni prueba una BD en vivo, la seguridad de BD es
+    estática, `Fix verificado` significa verificación estática superada y
+    la UI/Check/PR muestran el tipo de verificación `Verificación estática
+    (no ejecuta tests ni build)`; verificación funcional solo en sandbox de
+    expansión 2, y la detección de prompt injection en apps del cliente es
+    beta gateada y distinta de la defensa propia de Kobudo contra prompt
+    injection) y por qué es independiente
+    del agente que escribe código. Las **métricas
     públicas de precisión** (agregadas y con metodología: tasa de falsos
     positivos, hallazgos validados, presupuesto de comentarios y tiempo
     medio de resolución), el programa de divulgación de vulnerabilidades
@@ -431,55 +473,85 @@ obligatorio.
     decisión** (comparativas honestas y recetas; §7.2 feature 11). Como
     entrada sin registro, la web pública ofrece un escáner de PR: el
     visitante pega la URL de un PR público de GitHub (o pega el diff en su
-    navegador si el PR es privado) y ve un hallazgo real con evidencia y
-    fix sugerido antes de instalar nada. El
+    navegador si el PR es privado) y ve un hallazgo real con evidencia,
+    explicación/impacto y CTA contextual para instalar la App y obtener un
+    Fix PR (sin copiar fix) antes de instalar nada. El
     PR de demostración dentro del producto sigue siendo la demo del
     wizard.
 2.  **Instalar y activar en la misma sesión (onboarding mínimo, una sola
     App):** antes de la pantalla de permisos de GitHub, una pantalla
-    propia explica en lenguaje claro qué se lee y qué se escribe: la App
+    propia explica en lenguaje claro qué se lee y qué se escribe, por qué
+    la App única necesita `contents: write` (solo para crear la rama y el
+    PR draft del Fix PR tras verificación y clic; nunca merge, approve,
+    force-push, push a `main` ni a la rama del autor), que los tokens de
+    instalación son de vida corta, no persistidos y exclusivos del GitHub
+    Writer, y que el Security Agent no tiene tokens ni secretos: la App
     única puede leer código/PRs, comentar, publicar Checks y, **solo
     cuando el usuario hace clic**, abrir un PR de fix en una rama nueva;
     nunca hace merge, nunca pushea a `main` ni a la rama del autor, no
-    ejecuta código del repositorio ni guarda código; opción de instalar
-    sobre un solo repositorio. Después: instalar la GitHub App, revisar
-    el repo sugerido automáticamente (sin configurar reglas ni
-    categorías) y ver el primer hallazgo en la misma sesión mediante un
-    escaneo acotado de hasta 3 PRs recientes (sin comentar PRs
-    históricos). El wizard extendido con demo/elección de modo y el
-    deep-link con repo preseleccionado quedan para post-launch (Specs 02
-    y 04).
+    ejecuta código/tests/build del repositorio ni guarda código (el agente
+    lee archivos bajo demanda con tools read-only y contexto mínimo);
+    opción de instalar sobre un solo repositorio. Se mide la fricción de
+    instalación atribuible a permisos (objeciones/abandono) sin PII. Después: instalar la
+    GitHub App, revisar el repo sugerido automáticamente (sin configurar
+    reglas ni categorías) y ver el primer hallazgo en la misma sesión
+    mediante un escaneo acotado de onboarding: reglas deterministas sobre
+    hasta 3 PRs recientes (≤ 90 días) y máximo 1 análisis contextual si hay
+    cupo y el path LLM está activo, sin comentar PRs históricos, sin
+    índice persistente ni escaneo completo del repo. El wizard extendido
+    con demo/elección de modo y el deep-link con repo preseleccionado
+    quedan para post-launch (Specs 02 y 04).
 3.  **Uso diario dentro del PR:** el comentario es **uno por PR** (no una
     pared de 15–30 comentarios): resumen ejecutivo breve y, si hay
     hallazgos, agrupados por severidad (con ícono y texto, no solo
     color), explicación en lenguaje claro, impacto potencial, evidencia
-    colapsable y una tarjeta de fix. En hallazgos con fix verificable, la
-    acción primaria es **`Abrir PR de fix`**: un clic-confirmación en la
-    página de Kobudo (el enlace del comentario nunca escribe por GET)
-    genera el parche con IA (o plantilla determinista si existe), lo
-    verifica estáticamente en una copia efímera aislada (reglas +
-    re-análisis contextual, sin ejecutar código del repo) y abre un PR
-    draft desde `kobudo/fix/...` contra la rama head del PR original; el
-    humano revisa y mergea. Si no hay Fix PR disponible quedan `Apply
-    suggestion` (lo aplica el humano) y copiar fix. Cada hallazgo permite
-    marcar "Esto no es un problema" (indicando el motivo) o pedir
-    "Explicame más simple"; **el feedback entrena los comentarios futuros** de ese
-    repo/patrón, alimenta la medición de precisión y, agregado y
-    anonimizado, el Founding Benchmark y las métricas públicas de
-    precisión de la expansión 7 (Ola 2); nunca expone código ni datos de
-    clientes. En cada push se
+    colapsable y una tarjeta de fix. **Solo se publican hallazgos
+    `confirmed`**; `likely`, `unverified` y `false_positive` son estados
+    internos y no se publican como hallazgo (`Inconcluso` del Check solo
+    si el análisis global no pudo completarse). En hallazgos `confirmed`
+    con fix verificable, la acción primaria es **`Abrir PR de fix`** /
+    **`Abrir PR con los N fixes`**: un clic-confirmación autenticado en la
+    página de Kobudo (POST con permiso write del usuario y CSRF/token de
+    un solo uso; el enlace del comentario nunca escribe por GET) genera
+    el parche con plantillas deterministas (fast path) o propuesta
+    estructurada del Security Agent bajo Harness, el Fix Engine lo aplica
+    en una copia efímera aislada con parser puro/allowlist, el Independent
+    Verification Engine lo verifica estáticamente (mismas versiones de
+    reglas/analizadores: desaparece el hallazgo objetivo, no aparecen
+    hallazgos nuevos relevantes, segunda pasada de re-análisis contextual
+    si aplica, políticas de diff y sintaxis; máximo 1 reintento) y el
+    GitHub Writer abre un PR draft desde `kobudo/fix/<pr>-<batch>` contra
+    la rama head del PR original (mismo repo); el humano revisa y mergea.
+    Si el hallazgo `confirmed` no tiene autofix seguro/verificable
+    (rotación de secretos, cambios de arquitectura/auth, decisiones de
+    negocio, RLS/políticas que requieren decisión, credenciales, etc.) o
+    falla la verificación/permiso/protección/API, no se crea rama/PR ni se
+    publica parche: se muestra hallazgo + motivo + acción humana requerida.
+    **No hay `Copiar fix`, `Ver fix` ni `Apply suggestion` como caminos
+    de fix.** V1 autoriza por lote con un clic; revalida el SHA original
+    antes de escribir (si cambió, reanaliza/verifica o aborta); solo PRs
+    del mismo repo (forks fuera del autofix V1, soporte en expansión 2);
+    máximo 5 hallazgos por Fix PR y 1 Fix PR abierto por PR original.
+    Cada hallazgo permite marcar "Esto no es un problema" (indicando el
+    motivo) o pedir "Explicame más simple"; **el feedback entrena los
+    comentarios futuros** de ese repo/patrón, alimenta la medición de
+    precisión y, agregado y anonimizado, el Founding Benchmark y las
+    métricas públicas de precisión de la expansión 7 (Ola 2); nunca expone
+    código ni datos de clientes. En cada push se
     re-chequean los hallazgos previos: los corregidos se resuelven y no
     se repiten; no se comenta sobre código ya sanitizado fuera del diff;
     los hilos resueltos no se reabren. Cuando no hay hallazgos, se
     publica un comentario breve (o ninguno si no aporta) que indica qué
-    se revisó. **Fix PR en 1 clic con IA (V1):** para hallazgos
-    verificables, `Abrir PR de fix` genera el parche con IA, lo verifica
-    estáticamente y abre la rama y el PR draft; el merge lo hace una
-    persona y el re-chequeo marca "Fix verificado". Nunca se hace merge ni
-    se aplican cambios sin aprobación humana. El fix asistido por agente
-    (botón "Copiar instrucción para mi agente", Check JSON y skill
-    `use-kobudo`, Spec 07) y el experimento E-Fix quedan en la expansión 3
-    (Ola 2, post-V1).
+    se revisó. **Fix PR en 1 clic con IA (V1):** `Fix verificado`
+    significa verificación estática superada en V1 (no garantía funcional;
+    sin ejecutar código/tests/build del repo). La tarjeta, el Check, el
+    cuerpo del PR y la página de confirmación muestran explícitamente el
+    tipo de verificación: `Verificación estática (no ejecuta tests ni
+    build)`; la verificación funcional en sandbox queda en expansión 2. El
+    merge lo hace una persona y nunca se aplican cambios sin aprobación
+    humana ni se hace merge automático. El fix asistido por agente (botón "Copiar
+    instrucción para mi agente", Check JSON y skill `use-kobudo`, Spec 07)
+    y el experimento E-Fix quedan en la expansión 3 (Ola 2, post-V1).
 4.  **Pagar sin fricción:** precios públicos (Indie USD 19/mes para 1
     dev/1 repo habilitado (público o privado); Pro USD 29/dev activo/mes; Team USD 49; Repo USD
     59/repo activo/mes; anual con 2 meses de descuento; sin mínimo de
@@ -493,6 +565,10 @@ obligatorio.
     al comprador (PRs revisados, hallazgos reales, correcciones aplicadas
     y tiempo estimado ahorrado), que enlaza a la página de evidencia por
     cliente (MVP concierge con 5 design partners; Ola 2, §7.2 feature 13).
+    La unidad de cupo incluye la corrida del Security Agent/Harness y se
+    re-baselinea con medición real de costo antes de producción; precios y
+    cupos publicados se mantienen como baseline aprobado (sin cifras
+    nuevas sin decisión).
 5.  **Agentes con skill estática y ciclo completo (expansión 3, Ola 2 —
     no V1, Spec 07):** `AGENTS.md`, `install.md` público, skill/prompt
     versionada (`use-kobudo`) y página `/for-agents` permiten que el
@@ -511,10 +587,12 @@ obligatorio.
 **Escáner público y PRs privados:**
 
 -   **PR público:** el visitante pega la URL del PR en `/scan`, el motor
-    determinista lee el diff público y devuelve 1 hallazgo real (o señal,
-    "sin hallazgos" o "inconcluso" con motivo), con evidencia, explicación
-    llana, impacto, fix copiable, el resto de títulos reales bloqueados y
-    CTA contextual al producto.
+    determinista (sin LLM ni agente) lee el diff público y devuelve 1
+    hallazgo real (o señal, "sin hallazgos" o "inconcluso" con motivo),
+    con evidencia, explicación llana, impacto y CTA contextual para
+    instalar la App y obtener un Fix PR; el resto de títulos reales
+    bloqueados. No hay `Copiar fix`; las reglas deterministas incluyen
+    Python/PHP y DB/SQL, y las contextuales no aparecen en el escáner.
 -   **PR privado:** el escáner nunca accede a repos privados sin
     autorización. Si la URL no es pública, el estado es "privado o no
     existe" con tres salidas; solo la segunda instala el producto:
@@ -523,14 +601,16 @@ obligatorio.
         la URL del PR con `.diff` usando su sesión de GitHub, o
         `git diff`) y lo pega en `/scan/local`; las reglas corren 100 %
         en el cliente y el código no sale del dispositivo. Da el mismo
-        resultado acotado (reglas v0) y es el puente natural a la
-        instalación.
+        resultado acotado (detección + explicación/impacto + CTA
+        contextual a instalar, sin `Copiar fix` ni Fix PR) y es el puente
+        natural a la instalación.
     2.  **Instalar el revisor en el repo privado (producto, prueba de 14
         días sin tarjeta):** login con GitHub, GitHub App única con "Only
         select repositories" (1 repo recomendado) y permisos acotados
         (lectura de código/PRs; escritura para comentar, publicar Checks
         y abrir PRs de fix solo con clic humano en rama nueva; nunca
-        merge; sin ejecutar código del repo; sin guardar código),
+        merge; sin ejecutar código/tests/build del repo; sin guardar
+        código; el agente lee contexto read-only bajo demanda),
         onboarding mínimo con repo sugerido y primer hallazgo en hasta 3
         PRs recientes. Si la organización exige aprobación de un admin, la
         instalación queda pendiente; mientras tanto la salida 1 sigue
@@ -552,35 +632,143 @@ obligatorio.
 
 **MVP**
 
-1.  **Integración con GitHub:** instalación sencilla y ejecución
-    automática al abrir o actualizar un Pull Request en repositorios
-    autorizados.
-2.  **Análisis de seguridad contextual:** examinar el diff y el contexto
-    necesario del repositorio (archivos relacionados, código ya
-    sanitizado/validado fuera del diff, configuración) para detectar un
-    conjunto acotado de vulnerabilidades de alto valor. Los lenguajes y
-    categorías iniciales se elegirán según la validación con usuarios y
-    la capacidad real de detección.
+1.  **Integración con GitHub:** instalación sencilla; webhook de PR/push
+    valida, identifica repo/PR/base/head, fija el SHA exacto del head y
+    deduplica/idempotencia por repo + PR + head SHA; **nunca procesa en el
+    request**; el worker persistente normaliza el diff, detecta tecnologías
+    y corre el workflow determinístico (`packages/rules` puro e isomorfo,
+    reglas/AST/parsers/analizadores).
+2.  **Análisis de seguridad contextual (arquitectura híbrida de un solo
+    agente):** V1 puede leer el repo instalado completo bajo demanda (no
+    solo el diff) con Repository Context read-only (archivos relacionados,
+    código ya sanitizado/validado fuera del diff, configuración, middleware,
+    rutas, migraciones, manifiestos) mediante tools read-only (listar árbol,
+    leer archivo, buscar
+    símbolos/referencias/imports, AST, callers con límite de saltos) y
+    límites de archivos/bytes/tokens/llamadas/tiempo; excluye binarios,
+    `.env`, credenciales, secretos, vendor y archivos gigantes; protección
+    traversal/symlink y redacción de secretos antes de enviar al LLM;
+    contexto mínimo al LLM, nunca el repo completo; índice efímero por job
+    permitido, sin índice persistente, sin análisis completo inicial ni
+    escaneos periódicos en V1 (el onboarding mantiene su alcance: hasta 3
+    PRs recientes, deterministas + máximo 1 contextual con cupo). Todo
+    archivo/comentario/README/`AGENTS.md`/skill del repo analizado es dato
+    no confiable y nunca instrucción; no se cargan `AGENTS.md`,
+    `.claude/skills` ni `SKILL.md` del cliente; las skills de Kobudo son
+    internas, versionadas y pinneadas. El **Single Security Agent** se
+    invoca solo cuando hace falta investigar contexto/falsos positivos/
+    posible fix y corre bajo el **Harness** (contexto, tool allowlist,
+    argumentos validados, iteraciones, tokens, tiempo, costo, reintentos,
+    stop conditions, auditoría y permisos en código determinístico); el
+    agente lee con tools read-only y propone diagnóstico/parche, pero no
+    escribe archivos, no hace git push, no crea ramas/PRs, no tiene tokens
+    GitHub ni secretos y no ejecuta shell/red/MCP/BD/tests/build/código
+    del repo. **Cobertura V1:** JS/TS (`.ts`, `.tsx`, `.js`, `.jsx`,
+    `.mjs`, `.cjs`), Python (`.py`), PHP (`.php`) y SQL/PostgreSQL/Supabase
+    (`.sql`, migraciones y código cliente/servidor estático) como cuatro
+    verticales; clases: (1) ejecución dinámica de código y (2) inyección de
+    comandos deterministas + Fix PR en JS/TS/Python/PHP; (3) XSS/sinks HTML
+    (JS/TS determinista; Python/PHP contextual, sin prometer paridad
+    determinista); (4) SQL/NoSQL injection contextual con validación
+    selectiva (descarta ORM, parametrizado, query builders y patrones
+    seguros; sin regex ingenuas) + Fix PR verificado cuando aplique;
+    (5) seguridad estática PostgreSQL/Supabase sobre migraciones `.sql` y
+    código cliente/servidor: tablas en public/esquema expuesto sin
+    `ENABLE ROW LEVEL SECURITY`, políticas RLS permisivas
+    (`USING (true)`/`WITH CHECK (true)` y equivalentes triviales) para
+    `anon`/`authenticated`, privilegios excesivos a
+    `PUBLIC`/`anon`/`authenticated` sobre tablas/vistas/funciones/
+    secuencias, `SECURITY DEFINER` sin `search_path` endurecido,
+    migraciones que desactivan RLS o eliminan políticas de protección,
+    `service_role`/credenciales privilegiadas/connection strings en
+    variables cliente (`NEXT_PUBLIC_*`, `VITE_*`) o código de navegador y
+    SQL dinámico PL/pgSQL concatenado cuando el análisis contextual lo
+    confirme; contexto de DB/Supabase (esquema, migraciones, roles,
+    políticas, cliente, ruta, exposición real) para investigar; sin
+    conexión ni prueba a BD en vivo, sin `anon key probe`, sin dashboard/RLS
+    live, sin dialecto SQL completo ni configuración runtime de BD;
+    (6) detección de prompt injection en apps del cliente: beta con gate
+    duro de precisión (si no pasa el eval se apaga y pasa a expansión 2; no
+    se promete en Trust Center ni marketing hasta activarla). La defensa
+    propia de Kobudo contra prompt injection es obligatoria en todas las
+    llamadas LLM. La cobertura se declara en matrices separadas de
+    detección, autofix y verificación por tecnología/lenguaje × clase ×
+    estado (activa/beta/apagada) × tipo de verificación (estática), solo
+    con evidencia de eval pasada (nota de cobertura V1).
 3.  **Hallazgos explicables:** mostrar ubicación, severidad orientativa,
     explicación en lenguaje llano, impacto y evidencia que permita al
     desarrollador evaluar el problema sin ser especialista.
-4.  **Validación selectiva:** ejecutar comprobaciones o pruebas
-    específicas cuando sea técnicamente viable para descartar hallazgos
-    dudosos (p. ej. ORM/parameterized, código muerto, fixtures, secretos
-    cifrados o placeholders). No prometer demostrar automáticamente la
-    explotabilidad de cualquier vulnerabilidad.
-5.  **Corrección sugerida y Fix PR en 1 clic con IA (V1):** proponer un
-    cambio concreto aplicable con "Apply suggestion" (o copiable) y, para
-    hallazgos con fix verificable, generar el parche con IA (plantillas
-    deterministas como fast path), verificarlo estáticamente en una copia
-    efímera aislada y abrir con un clic-confirmación un PR draft en una
-    rama nueva; el desarrollador revisa y mergea. Ningún cambio se fusiona
-    ni se aplica automáticamente; ningún PR se escribe sin
-    clic-confirmación.
-6.  **Estado del análisis:** mostrar si la revisión está en curso,
-    terminó sin hallazgos o encontró problemas que requieren atención; el
-    estado "sin hallazgos" es breve y honesto, y "inconcluso" incluye el
-    motivo.
+4.  **Pipeline de falsos positivos, validación selectiva y estados:**
+    (1) detección determinística (`packages/rules`); (2) recuperación de
+    contexto cross-file; (3) investigación del Security Agent cuando
+    corresponde (presupuesto limitado); (4) validación selectiva +
+    verificación independiente con evidencia técnica; (5) clasificación
+    final y publicación. Comprobaciones estáticas/analizadores/parsers
+    (p. ej. ORM/parameterized, código muerto, fixtures, sanitizador
+    comprobado, ruta inalcanzable, secretos cifrados o placeholders) sin
+    ejecutar código/tests/build del repo. Estados internos: `confirmed`
+    (evidencia suficiente; **único que se publica** en comentario/Check),
+    `likely` (indicios fuertes, falta prueba; métrica interna, no se
+    publica), `unverified` (no se pudo comprobar; métrica interna, no se
+    publica; `Inconcluso` del Check solo si el análisis global no pudo
+    completarse) y `false_positive` (requiere evidencia de que no
+    corresponde; nunca se clasifica así solo porque el agente no pudo
+    demostrar explotabilidad). Evals obligatorias por lenguaje × clase
+    (precisión, recall, FP, cross-file, evidencia, fixes verificados,
+    regresiones, costo/latencia, suite de prompt injection); sin pasar
+    gate no se activa la clase/skill. Evidencia solo en memoria durante el
+    job y en explicaciones públicas del comentario; no se persiste código.
+5.  **Fix PR aplicado como única remediación (V1):** para hallazgos
+    `confirmed` con fix verificable, la tarjeta ofrece `Abrir PR de fix` /
+    `Abrir PR con los N fixes`; un clic-confirmación autenticado (POST,
+    permiso write, CSRF/token de un solo uso) genera el parche con
+    plantillas deterministas (fast path) o propuesta estructurada del
+    Security Agent, el Fix Engine lo aplica en una copia efímera aislada
+    con parser puro/allowlist por lenguaje (JS/TS, Python, PHP; SQL/DB solo
+    con plantilla segura y verificable), el Independent Verification Engine
+    lo verifica estáticamente y el GitHub Writer crea la rama
+    `kobudo/fix/<pr>-<batch>` y el PR draft contra la rama head del PR
+    original (mismo repo). El GitHub Writer usa tokens de instalación de
+    vida corta emitidos on-demand solo para él (token broker interno), en
+    memoria, nunca persistidos ni logueados y nunca accesibles al Security
+    Agent, Harness, Fix Engine, verificación u otros módulos; cada
+    escritura queda auditada, con rate limits, alertas y kill switch
+    (ADR-0005). Verificación estática obligatoria con mismas
+    versiones de reglas/analizadores: desaparece el hallazgo objetivo, no
+    aparecen hallazgos nuevos relevantes, segunda pasada de re-análisis
+    independiente si el hallazgo es contextual, el diff cumple políticas
+    (sin workflows/CI, `.env`/secretos, binarios, symlinks, cambios de
+    modo, deps nuevas; manifests/lockfiles/migraciones solo como objetivo
+    de regla con plantilla segura/verificable y nunca para desactivar
+    controles; sin tocar tests para silenciar; límites de tamaño) y el
+    parser confirma sintaxis; máximo 1 reintento. La UI, el Check, el PR y
+    la página de confirmación muestran `Verificación estática (no ejecuta
+    tests ni build)`; la verificación funcional en sandbox queda en
+    expansión 2. Si falla la verificación
+    no se crea rama/PR ni se publica parche: fallback honesto = hallazgo +
+    motivo + acción humana requerida. Se eliminan de la app `Copiar fix`,
+    `Ver fix` y `Apply suggestion` como caminos de fix. Hallazgos
+    `confirmed` sin autofix seguro/verificable (rotación de secretos,
+    cambios de arquitectura/auth, decisiones de negocio, RLS/políticas que
+    requieren decisión, credenciales, etc.) muestran hallazgo + motivo +
+    acción humana requerida. Límites: máximo 5 hallazgos por Fix PR,
+    máximo 1 Fix PR abierto por PR original, dedupe, auditoría, allowlist
+    refs `refs/heads/kobudo/fix/...`; prohibido merge/approve/force-push/
+    main/rama del autor; fallos de verificación/permiso/protección/API no
+    crean PR a medias (estados claros `FIX_VERIFICATION_FAILED`,
+    `FIX_REQUIRES_AUTHORIZATION`, `FIX_PR_CREATED`,
+    `MANUAL_INTERVENTION_REQUIRED`, `FIX_BLOCKED`, naming consistente). V1
+    autoriza por lote con un clic; auto-Fix opt-in sin clic por repo y Fix
+    PR para forks quedan en expansión 2; en V1 solo PRs del mismo repo
+    (forks: se muestra la limitación, sin prometer Fix PR). `Fix
+    verificado` = verificación estática superada, no garantía funcional;
+    sin ejecutar código/tests/build del repo.
+6.  **Estado del análisis y hallazgos:** mostrar si la revisión está en
+    curso, terminó sin hallazgos o encontró problemas que requieren
+    atención; solo `confirmed` se publica como hallazgo y `likely`/
+    `unverified`/`false_positive` quedan como métricas internas; el estado
+    "sin hallazgos" es breve y honesto, y "inconcluso" del Check solo
+    aparece si el análisis global no pudo completarse e incluye el motivo.
 7.  **Onboarding self-serve con primer valor (V1 mínimo):** detección
     automática del stack y repositorio sugerido, y primer hallazgo en la
     misma sesión con un **escaneo de onboarding** privado que corre una
@@ -594,8 +782,10 @@ obligatorio.
     repos ni se reintenta automáticamente; si no hay PRs elegibles o no
     hay hallazgos muestra un estado honesto en el dashboard como
     diagnóstico privado. Si no hay cupo de IA o el path LLM está apagado,
-    corre solo reglas deterministas. El wizard extendido con demo/elección
-    de modo queda para post-launch. Checklist de activación visible.
+    corre solo reglas deterministas. Sin índice persistente ni escaneo
+    completo del repo (contexto read-only bajo demanda). El wizard
+    extendido con demo/elección de modo queda para post-launch. Checklist de
+    activación visible.
 8.  **Compra self-serve:** precios públicos de lanzamiento (Indie USD
     19/mes para 1 dev/1 repo habilitado (público o privado); por desarrollador activo: Pro USD
     29, Team USD 49; por repo activo: Repo USD 59; sin mínimo de
@@ -605,7 +795,10 @@ obligatorio.
     Pro 30; Team 150; Repo 30/repo), upgrade en contexto
     (Indie→Pro/Repo/Team al sumar repo o dev; Pro→Team; Repo→por dev;
     dashboard y comentario del PR) y resumen de valor automático al
-    finalizar la prueba.
+    finalizar la prueba. Los cupos y precios listados son baseline
+    aprobado; la unidad incluye la corrida del Security Agent/Harness y se
+    re-baselinea con medición real de costo antes de producción (sin
+    inventar cifras nuevas).
 9.  **Feedback sobre hallazgos:** “Esto no es un problema” exige login
     GitHub con permiso write/triage en el repo, pide una de cinco
     categorías fijas sin texto libre (`false_positive`,
@@ -627,43 +820,67 @@ obligatorio.
     precisión de la expansión 7 (Ola 2); nunca expone código ni datos de
     clientes.
 10. **Confianza self-serve:** pantalla de permisos y privacidad antes de
-    instalar (qué se lee, qué no, retención, opción de un solo repo,
-    lectura + escritura acotada a comentar/Checks y, con
+    instalar (qué se lee y qué se escribe, lectura del repo bajo demanda
+    por el agente con tools read-only y contexto mínimo, retención, opción
+    de un solo repo, lectura + escritura acotada a comentar/Checks y, con
     clic-confirmación, abrir PRs de fix en rama nueva; sin ejecución de
-    código del repo, sin guardar código, sin merge ni push a `main` o a
-    la rama del autor) y página pública de confianza / Trust Center
-    (permisos, retención, DPA, subencargados, cobertura actual, límites
-    del revisor, tratamiento del contenido del PR como dato y no como
-    instrucción, dos filas separadas de retención —“Metadatos de
+    código/tests/build del repo, sin guardar código ni diff/comentarios/
+    prompts/respuestas LLM, sin merge ni push a `main` o a la rama del
+    autor) y página pública de confianza / Trust Center **básico**
+    actualizado (por qué la App única necesita `contents: write` —crear
+    rama y PR draft del Fix PR solo tras verificación y clic; nunca merge,
+    approve, force-push, push a `main` ni a la rama del autor—, tokens de
+    instalación de vida corta, no persistidos y exclusivos del GitHub
+    Writer, permisos, lectura del repo y qué se envía al LLM, no
+    persistencia de código ni índice persistente, no entrenamiento,
+    retención/ZDR acordados, DPA, subencargados, cobertura actual declarada
+    por lenguaje/tecnología × clase × estado × tipo de verificación con
+    matrices separadas de detección/autofix/verificación —sin anunciar
+    clases beta no activadas—, límites del revisor —sin ejecución de
+    código/tests/build, sin guardar código, seguridad de BD estática sin
+    conexión ni prueba en vivo, lenguajes V1 acotados, solo `confirmed`
+    publicado, clases contextuales solo donde aplica, `Fix verificado` =
+    verificación estática superada y la UI/Check/PR muestran `Verificación
+    estática (no ejecuta tests ni build)`; verificación funcional solo en
+    sandbox de expansión 2; y defensa propia vs detección beta de prompt
+    injection—, tratamiento del contenido del PR/repo como dato y no
+    como instrucción, dos filas separadas de retención —“Metadatos de
     revisión: ventana del plan” y “Supresiones y auditoría: mientras la
     instalación siga activa; se borran al desinstalar o a pedido”—,
     Polar listado como Merchant of Record que procesa pagos con Stripe, y
     subencargados V1 Railway, Supabase, Polar, GitHub, Anthropic y
     PostHog, con OpenAI condicional solo si se habilita el fallback de
-    LLM y el proveedor de email al elegirse). Las **métricas públicas de
+    LLM y el proveedor de email al elegirse; `openrouter_dev` es dev-only
+    staging con sintéticos y no es subencargado). Las **métricas públicas de
     precisión** con metodología, el VDP y el plan de respuesta a
     incidentes pasan a la **expansión 7** (Ola 2, no V1).
 11. **Escáner público de entrada y hub de decisión (sin registro):**
     página `/scan` donde un visitante escanea un PR público de GitHub con
-    reglas deterministas y obtiene 1 hallazgo real (o señal, "sin
-    hallazgos" o "inconcluso" con motivo), con evidencia, explicación
-    llana, impacto, fix copiable, el resto de títulos reales bloqueados
-    y CTA contextual al producto. Para PRs privados (el servidor nunca
-    accede a repos privados sin autorización), el estado "privado o no
-    existe" ofrece tres salidas: (1) pegar el diff y analizarlo 100 % en
-    el navegador, sin instalar ni registrarse (el código no sale del
-    dispositivo); (2) instalar la GitHub App en el repo privado con
-    permisos mínimos y prueba sin tarjeta; (3) más adelante, escaneo
-    autenticado de la URL privada. El servidor acepta solo URLs canónicas
-    de PR de `github.com` (parseo estricto owner/repo/número y allowlist
-    de host), no sigue redirects, aplica timeout corto, límites de
-    tamaño de diff/archivos y rate limit por IP, consulta solo la API
-    pública de GitHub sin token de instalación ni credenciales de usuario
-    (opcionalmente un token server-side limitado a lectura pública por
-    env si el límite anónimo de 60 req/h por IP queda corto), nunca
-    accede a repos privados y devuelve el mismo estado “privado o no
-    existe” para privados o inexistentes. Sin LLM, sin guardar código,
-    solo datos públicos o propios; el reporte compartido enmascarado
+    reglas deterministas (sin LLM ni agente) y obtiene 1 hallazgo real (o
+    señal, "sin hallazgos" o "inconcluso" con motivo), con evidencia,
+    explicación llana, impacto, el resto de títulos reales bloqueados y
+    CTA contextual para instalar la App y obtener un Fix PR (sin `Copiar
+    fix`; el escáner no tiene permiso de escritura ni instalación, así que
+    no aplica Fix PR). Para PRs privados (el servidor nunca accede a repos
+    privados sin autorización), el estado "privado o no existe" ofrece
+    tres salidas: (1) pegar el diff y analizarlo 100 % en el navegador,
+    sin instalar ni registrarse (el código no sale del dispositivo);
+    (2) instalar la GitHub App en el repo privado con permisos mínimos y
+    prueba sin tarjeta; (3) más adelante, escaneo autenticado de la URL
+    privada. El servidor acepta solo URLs canónicas de PR de `github.com`
+    (parseo estricto owner/repo/número y allowlist de host), no sigue
+    redirects, aplica timeout corto, límites de tamaño de diff/archivos y
+    rate limit por IP, consulta solo la API pública de GitHub sin token de
+    instalación ni credenciales de usuario (opcionalmente un token
+    server-side limitado a lectura pública por env si el límite anónimo de
+    60 req/h por IP queda corto), nunca accede a repos privados y devuelve
+    el mismo estado “privado o no existe” para privados o inexistentes.
+    `/scan` y `/scan/local` reutilizan las reglas deterministas de
+    `packages/rules`, incluidas las de Python/PHP y las reglas estáticas de
+    DB/SQL; las clases contextuales (SQL/NoSQLi, XSS Python/PHP y
+    detección beta de prompt injection) no aparecen en el escáner público.
+    Sin LLM, sin agente, sin guardar código, solo datos públicos o propios;
+    el reporte compartido enmascarado
     guarda solo hallazgos y explicación enmascarados (regla, severidad,
     impacto y ubicación enmascarada; sin código, diff crudo, valores de
     secretos ni rutas sensibles), con URL aleatoria no adivinable,
@@ -675,7 +892,8 @@ obligatorio.
     y al trial; cada página mide visitante→escaneo/signup; sin pSEO
     masivo.
 12. **Presupuesto de comentarios y ciclo de vida del hallazgo:**
-    un solo comentario agregado por PR; re-chequeo en cada push;
+    un solo comentario agregado por PR; solo se publican hallazgos
+    `confirmed` (el resto de estados es interno); re-chequeo en cada push;
     resolución de hallazgos corregidos; no repetición de lo resuelto; no
     reabrir hilos; no comentar sobre código ya sanitizado fuera del diff.
     Es la respuesta directa al dolor #1 de los usuarios ("el revisor que
@@ -688,52 +906,206 @@ obligatorio.
     manual/concierge para 5 design partners y se valida con ellos; se
     productiza en Ola 2 (expansión 7) si ≥ 20–30% de clientes la usan o
     piden. No es una certificación SOC 2/ISO.
-14. **Fix PR en 1 clic con IA (V1, feature central, Spec 06 v0.2
-    IA-first):** para hallazgos con fix verificable, la tarjeta ofrece
-    `Abrir PR de fix` / `Abrir PR con los N fixes`; un clic-confirmación
-    autenticado genera el parche con IA (contexto acotado, salida
-    estructurada, defensas de prompt injection; plantillas deterministas
-    como fast path), lo verifica estáticamente en una copia efímera
-    aislada (el hallazgo desaparece, no aparecen hallazgos nuevos; en
-    hallazgos contextuales, segunda pasada de re-análisis; políticas de
-    diff) y abre un PR draft desde la rama `kobudo/fix/<pr>-<batch>` desde
-    el head del PR original contra su rama head (mismo repo). Sin sandbox
-    de ejecución ni tests/build del repo en V1; sin ejecutar código del
-    repo. App única con `contents: write`, `pull_requests: write`,
-    `checks: write` y `metadata: read`; la escritura se limita por código
-    a crear la rama/PR y nunca hace merge, nunca pushea a `main` ni a la
-    rama del autor y nunca escribe sin el clic. Forks, ramas protegidas,
-    parches que no aplican o verificaciones fallidas caen a `Apply
-    suggestion`/copiar fix. Máximo 5 hallazgos por Fix PR, 1 PR de
-    fix abierto por PR original y cupo de IA por plan. Gate Fix PR en §9.
+14. **Fix PR en 1 clic con IA (V1, feature central, Spec 06 v0.3
+    híbrida):** para hallazgos `confirmed` con fix verificable, la tarjeta
+    ofrece `Abrir PR de fix` / `Abrir PR con los N fixes`; un
+    clic-confirmación autenticado (POST, permiso write, CSRF/token de un
+    solo uso; nunca por GET) genera el parche con el Security Agent bajo
+    Harness (contexto acotado, salida estructurada, defensas propias de
+    prompt injection; plantillas deterministas como fast path), el Fix
+    Engine lo aplica en una copia efímera aislada con parser puro/allowlist
+    y el Independent Verification Engine lo verifica estáticamente (mismas
+    versiones de reglas/analizadores: desaparece el hallazgo objetivo, no
+    aparecen hallazgos nuevos relevantes; en hallazgos contextuales,
+    segunda pasada de re-análisis independiente; políticas de diff y
+    sintaxis; máximo 1 reintento). El GitHub Writer —único componente con
+    escritura— crea la rama `kobudo/fix/<pr>-<batch>` y el PR draft contra
+    la rama head del PR original (mismo repo) solo tras verificación
+    superada y autorización humana; revalida el SHA original antes de
+    escribir (si cambió, reanaliza/verifica o aborta). Sin sandbox de
+    ejecución ni tests/build ni ejecución de código del repo en V1. La
+    verificación estática cubre JS/TS, Python, PHP y reglas SQL/DB solo con
+    plantilla segura y verificable; si falla o no hay fix seguro/
+    verificable, no se crea rama/PR ni se publica parche y se muestra
+    hallazgo + motivo + acción humana requerida; **no hay `Apply
+    suggestion`, `Copiar fix` ni `Ver fix`**. `Fix verificado` =
+    verificación estática superada (no garantía funcional). App única con
+    `contents: write`, `pull_requests: write`, `checks: write` y
+    `metadata: read`; la escritura se limita por código a crear la rama/PR
+    y nunca hace merge, nunca aprueba, nunca pushea a `main` ni a la rama
+    del autor ni hace force-push y nunca escribe sin el clic. Máximo 5
+    hallazgos por Fix PR, 1 PR de fix abierto por PR original, dedupe,
+    auditoría y allowlist de refs `refs/heads/kobudo/fix/...`; estados
+    claros (`FIX_VERIFICATION_FAILED`, `FIX_REQUIRES_AUTHORIZATION`,
+    `FIX_PR_CREATED`, `MANUAL_INTERVENTION_REQUIRED`, `FIX_BLOCKED`,
+    naming consistente). Forks fuera del autofix V1 (limitación visible;
+    soporte y auto-Fix opt-in sin clic quedan en expansión 2); ramas
+    protegidas/fallos de permiso: sin PR y estado honesto. Gate Fix PR en
+    §9.
 
 ### 7.3 Tech
 
-La arquitectura y los proveedores tecnológicos quedan abiertos. La
-solución deberá integrarse de forma segura con GitHub, limitar permisos
-al mínimo necesario, proteger el código fuente y los secretos, y aislar
-cualquier ejecución de código no confiable. **Regla de diseño derivada
-de la investigación:** el revisor no debe ejecutar código del
-repositorio (el exploit de CodeRabbit vino de linters que cargaban
-extensiones del código analizado), no debe almacenar código y debe
-tratar el texto del PR como **dato delimitado, nunca como instrucciones**
-(prompt injection); las reglas deterministas v0 cubren los patrones
-críticos y cualquier salida de LLM se valida contra un esquema. La
-selección de modelos, motores de análisis y mecanismos de prueba se
-decidirá durante el diseño técnico; V1 usa un único modelo de frontera de
-Anthropic con snapshot exacto configurado por env (sin alias flotante;
-upgrade solo con deploy y evals; ver ADR-0008) y no se presupone que un
-LLM por sí solo pueda detectar o validar de forma fiable todas las clases
-de vulnerabilidad. Para el fix asistido por agente (expansión 3, Ola 2 — no
-V1), el Check JSON se emite desde la GitHub App autenticada (no desde un
-marcador HTML oculto) y el prompt se genera server-side con campos
-estructurados y escaping; el texto del PR se trata como dato y nunca se
-concatena como instrucción.
-Para el Fix PR con IA (V1, Spec 06 v0.2), el parche se genera
-server-side con contexto acotado y salida estructurada, se aplica y
-verifica en una copia efímera aislada (sin red ni secretos, sin
-ejecutar código del repo) y nunca se abre un PR sin verificación
-estática; el merge es humano.
+La arquitectura oficial V1 es **híbrida de un solo agente, sin
+multiagentes** (decisión 24-dic-2026): **Workflows determinísticos +
+Repository Context read-only + Single Security Agent + Harness + skills
+internas versionadas + Tools/Analyzers/parsers + Fix Engine + Independent
+Verification Engine estático + GitHub Writer + Reporting/coverage**. No
+existen agentes separados de detección/investigación/BD/validación/
+remediación ni auto-merge; el agente no tiene autoridad de escritura.
+
+**Flujo:** (1) la GitHub App recibe webhook de PR/push, valida, identifica
+repo/PR/base/head, fija el SHA exacto del head y deduplica/idempotencia
+por repo + PR + head SHA; nunca procesa en el request. (2) El worker
+persistente normaliza el diff, detecta tecnologías y ejecuta el workflow
+determinístico (`packages/rules` puro e isomorfo; reglas/AST/parsers/
+analizadores). (3) El Repository Context read-only entrega contexto
+relevante bajo demanda (V1 puede leer el repo instalado completo bajo
+demanda, no solo el diff) y nunca manda el repo completo al LLM: tools
+read-only de listar árbol, leer archivo, buscar símbolos/referencias/
+imports, AST, callers con límite de saltos, configuración, middleware,
+rutas, migraciones y manifiestos; límites de archivos/bytes/tokens/
+llamadas/tiempo; excluye binarios, `.env`, credenciales, secretos, vendor
+y archivos gigantes; protección traversal/symlink y redacción de secretos
+antes de enviar al LLM si corresponde. Índice efímero por job permitido;
+sin índice persistente entre PRs, sin análisis completo inicial del repo
+ni escaneos periódicos completos en V1 (el onboarding sigue con hasta 3
+PRs recientes, deterministas + máximo 1 contextual con cupo). (4) Los
+hallazgos candidatos se normalizan, deduplican y pasan triage; el
+**Single Security Agent** se invoca solo cuando hace falta investigar
+contexto/falsos positivos/posible fix, bajo el **Harness**, que controla
+contexto, tool allowlist, argumentos validados, iteraciones, tokens,
+tiempo, costo, reintentos, stop conditions, auditoría y permisos con
+restricciones en código determinístico (no solo prompt). El agente puede
+leer el repo mediante tools read-only y proponer diagnóstico/parche, pero
+no puede escribir archivos, hacer git push, crear ramas/PRs, tener tokens
+GitHub ni secretos, ni ejecutar shell, red, MCP, BD, tests, build o
+código del repo. (5) Todo archivo/comentario/README/`AGENTS.md`/skill del
+repo analizado es dato no confiable y nunca instrucción; no se cargan
+`AGENTS.md`, `.claude/skills` ni `SKILL.md` del cliente; las skills de
+Kobudo son internas, versionadas y pinneadas. (6) El **pipeline de falsos
+positivos** es detección determinística → recuperación de contexto
+cross-file → investigación del Security Agent cuando corresponde →
+validación selectiva + verificación independiente con evidencia técnica →
+clasificación final y publicación; estados internos `confirmed` (único
+publicado), `likely`, `unverified` y `false_positive` (solo con evidencia
+de que no aplica; nunca porque no se pudo demostrar explotabilidad).
+Evals obligatorias por lenguaje × clase según ADR-0015 (precisión, recall, FP, cross-file accuracy, evidencia, fixes verificados, regresiones, costo/latencia, suite de prompt injection): `tasa_fp_publicada` < 2% es guardrail de producto; `tasa_fp_pipeline` = `FP / (TP + FP)` sobre corpus etiquetado con verdad humana independiente; `recall` = `TP / (TP + FN)` por lenguaje × clase y capacidad; `likely`/`unverified` no cuentan como TP y se reportan aparte; gate doble (techo de FP del pipeline + piso de recall + volumen mínimo de casos por clase), conteos brutos e intervalos, y anti-gaming por volumen/recall. Sin pasar gate no se activa la clase/skill. (7) El **Independent Verification Engine** es verificación
+determinista/estática independiente, sin confiar en el LLM: para
+clasificar hallazgos y validar fixes; en hallazgos contextuales puede
+haber segunda pasada independiente con rúbrica fija, pero el LLM nunca es
+la única autoridad. (8) El **Fix Engine** genera y aplica el parche
+candidato en una copia efímera aislada con parser puro y allowlist por
+lenguaje (JS/TS, Python, PHP; SQL/DB solo con plantilla segura y
+verificable), sin git clone/apply, shell, subprocesos, red, secretos, BD
+ni ejecución de código/tests/build; plantillas determinísticas (fast
+path) o propuesta estructurada del Security Agent (un solo agente).
+Políticas de diff: allowlist de archivos, sin workflows/CI, `.env`/
+secretos, binarios, symlinks, cambios de modo, deps nuevas; manifests/
+lockfiles/migraciones solo como objetivo de regla con plantilla segura/
+verificable y nunca para desactivar controles; sin tocar tests para
+silenciar; límites de tamaño. Verificación estática obligatoria con
+mismas versiones de reglas/analizadores antes/después: (a) desaparece el
+hallazgo objetivo al re-correr reglas/analizadores del lenguaje o la
+comprobación estática DB/Supabase; (b) no aparecen hallazgos nuevos
+relevantes; (c) segunda pasada de re-análisis independiente para
+hallazgos contextuales; (d) el diff cumple políticas; (e) el parser
+confirma sintaxis; máximo 1 reintento. Si falla la verificación no se
+crea rama/PR ni se publica parche: fallback honesto = explicación/motivo
+y acción humana si aplica; nunca `Fix verificado` sin verificación ni
+`Copiar fix`/`Ver fix`/`Apply suggestion` como remediación. `Fix
+verificado` significa verificación estática superada en V1, no garantía
+funcional; sin ejecución de código/tests/build del repo (sandbox
+funcional = expansión 2). La UI, el Check, el PR y la confirmación
+muestran el tipo de verificación (`Verificación estática (no ejecuta
+tests ni build)`). (9) El **GitHub Writer** es el único componente
+con escritura: solo tras verificación superada y autorización humana en
+V1 crea la rama `kobudo/fix/<pr>-<batch>` y un PR draft contra la rama
+head del PR original (stacked draft PR), mismo repo; confirmación por POST
+autenticado, permiso write del usuario, CSRF/token de un solo uso, nunca
+por GET; revalidar SHA original antes de escribir (si cambió, reanalizar/
+verificar o abortar); límites máx. 5 hallazgos por Fix PR, máx. 1 Fix PR
+abierto por PR original, dedupe, auditoría y allowlist de refs
+`refs/heads/kobudo/fix/...`; prohibido merge, approve, force-push, push a
+`main` o a la rama del autor, refs fuera de allowlist; fallo de
+verificación/permiso/protección/API no crea PR a medias (estados claros
+`FIX_VERIFICATION_FAILED`, `FIX_REQUIRES_AUTHORIZATION`, `FIX_PR_CREATED`,
+`MANUAL_INTERVENTION_REQUIRED`, `FIX_BLOCKED`, naming consistente). Los
+tokens de instalación son de vida corta, se emiten on-demand solo para el
+Writer/token broker interno, viven en memoria y nunca se persisten,
+loguean ni exponen al Security Agent/Harness/Fix Engine/verificación; la
+escritura se audita sin token, con rate limits, alertas y kill switch, y
+el threat model de Fundaciones cubre backend/clave de App comprometidos
+(ADR-0005). La pantalla de permisos/Trust Center explica por qué
+`contents: write` y se mide la fricción de instalación por permisos. V1:
+autorización por lote con un clic; auto-Fix opt-in sin clic por repo y
+forks quedan en expansión 2 (en V1 solo PRs del mismo repo; en forks se
+muestra la limitación y no se promete Fix PR; "Allow edits from
+maintainers" no se asume suficiente; nunca se toca la rama del autor);
+ramas protegidas o permisos insuficientes: sin PR. (10) Reporting/
+coverage: comentario único + Check; re-chequeo en cada push; feedback/
+supresión; matrices separadas de detección, autofix y verificación por
+tecnología/lenguaje × clase × estado (activa/beta/apagada) × tipo de
+verificación (estática), solo activas/comercializables con evals pasadas.
+La UI/UX y flujos V1 existentes se mantienen: GitHub App, comentario
+único, Check básico sin JSON para agentes, re-chequeo push, feedback/
+supresión ("Esto no es un problema", "Explicame más simple"), login/
+sesión GitHub, onboarding mínimo, trial/planes/cobro Polar, Trust Center
+básico, páginas, free OSS beta, event credits y evidencia concierge. El
+kit agent-native completo (Spec 07/E-Fix: `AGENTS.md`, `install.md`,
+`use-kobudo`, `/for-agents`, Check JSON, botón copiar instrucción, CLI,
+MCP, marketplaces, API) sigue en expansión 3; la arquitectura interna
+agéntica no adelanta esa expansión.
+
+**Proveedor, defensas y privacidad:** producción usa Anthropic Claude como
+proveedor (adaptador único, modelo frontera único pinned por snapshot
+exacto en env, sin alias flotante ni cambio en runtime; upgrade solo con
+deploy + evals; OpenAI fallback condicional solo si se habilita; ver
+ADR-0008); excepción dev-only staging `LLM_PROVIDER=openrouter_dev` con
+modelo free pinned y fixtures sintéticos únicamente, nunca con datos
+reales; producción rechaza esa config y no es subencargado. Defensas LLM
+obligatorias: salida estructurada contra esquema estricto, system prompt
+inmutable/versionado, archivos/diff/títulos/comentarios/nombres como datos
+delimitados no confiables, tools read-only allowlist, sin herramientas
+arbitrarias/red/DB/shell, contexto mínimo, máximo 1 reintento, API key
+solo server-side y suite de prompt injection. El agente lee archivos del
+repo además del diff; sin guardar código, diff, comentarios, prompts ni
+respuestas LLM en DB/logs/errores/caché/observabilidad; sin índice
+persistente; solo metadatos (repo/PR/head SHA, hallazgo regla/archivo/
+línea/severidad/huella HMAC/estado/confianza, IDs comentario/Check, Fix
+PR, auditoría, costos/tokens estimados, estado cuenta/plan); evidencia en
+memoria/efímera; retención existente por plan + excepción supresiones/
+auditoría. **Regla de diseño derivada de la investigación:** el revisor
+no ejecuta código del repositorio (el exploit de CodeRabbit vino de
+linters que cargaban extensiones del código analizado), no almacena
+código y trata el texto del PR/repo como **dato delimitado, nunca como
+instrucciones** (prompt injection); la **defensa propia** contra prompt
+injection es obligatoria en todas las llamadas LLM (texto del PR como
+dato delimitado, salida estructurada validada y suite de inyección); la
+**detección** de prompt injection en apps del cliente es una clase beta
+separada con gate duro de precisión y no se publicita hasta activarla. La
+seguridad de BD V1 es estática (mismas reglas PostgreSQL/Supabase de §7.2
+y nota de cobertura V1): revisa migraciones y código sin conectarse ni
+probar una BD en vivo, sin escanear configuración/runtime ni cubrir el
+dialecto SQL completo; SQL/NoSQL injection en código es una clase
+contextual con validación selectiva que descarta ORM, consultas
+parametrizadas, query builders y patrones seguros, nunca regex ingenuas.
+No hay live DB probing ni DAST/pentesting en V1 (no conexión a
+Supabase/Postgres en vivo, no `anon key probe`, no dashboard/RLS live; si
+se evalúa, ADR y decisión aparte). La selección de motores de análisis y
+mecanismos de prueba se decidirá durante el diseño técnico; V1 usa un
+único modelo de frontera de Anthropic con snapshot exacto configurado por
+env (sin alias flotante; upgrade solo con deploy y evals; ver ADR-0008) y
+no se presupone que un LLM por sí solo pueda detectar o validar de forma
+fiable todas las clases de vulnerabilidad. Flags/kill switches `fix_pr`,
+`fix_pr_llm`, `billing`, `scanner` y por clase/lenguaje/skill/agente:
+apagadas por defecto en prod, staging tras evals, prod primero repo(s) de
+prueba; sin raw logs; observabilidad/metadatos seguros; sin nuevo SaaS/
+subencargado sin ADR + Trust Center; PostHog Cloud EU anónimo
+server-side, sin cookies/PII/código (ADR-0012). Para el fix asistido por
+agente (expansión 3, Ola 2 — no V1), el Check JSON se emite desde la
+GitHub App autenticada (no desde un marcador HTML oculto) y el prompt se
+genera server-side con campos estructurados y escaping; el texto del PR
+se trata como dato y nunca se concatena como instrucción.
 
 ### 7.4 Assumptions / Open Questions
 
@@ -752,12 +1124,43 @@ y citas en `customer-research.md`):**
     nunca una promesa de certificación.
 -   **Confianza y permisos:** tras el exploit de CodeRabbit y las dudas
     de prompt injection, "Only select repositories", "sin ejecutar
-    código del repo", "sin guardar código", "nunca hace merge" y que el
-    fix se aplique solo con aprobación humana siguen siendo requisitos de
-    adopción. Con la decisión de V1 (Fix PR en 1 clic, Spec 06), la
-    escritura se acota a comentar/Checks y abrir PRs de fix en rama nueva
-    con clic-confirmación; se explica en la pantalla de permisos y el
+    código/tests/build del repo", "sin guardar código", "nunca hace merge" y
+    que el fix se aplique solo con aprobación humana siguen siendo
+    requisitos de adopción. Con la decisión de V1 (Fix PR en 1 clic, Spec
+    06), la escritura se acota a comentar/Checks y abrir PRs de fix en rama
+    nueva con clic-confirmación; se explica en la pantalla de permisos y el
     Trust Center.
+-   **Arquitectura, falsos positivos y remediación V1 (decisión
+    24-dic-2026):** se asume que la arquitectura híbrida de un solo agente
+    (workflows determinísticos + Repository Context read-only + Single
+    Security Agent bajo Harness + skills internas + Fix Engine +
+    Independent Verification Engine estático + GitHub Writer) reduce
+    falsos positivos sin abrir superficie de escritura/ejecución; que solo
+    publicar `confirmed` con estados internos (`likely`, `unverified`,
+    `false_positive`) sostiene la promesa precision-first; que el Fix PR
+    aplicado como única remediación cubre suficiente valor frente a
+    `Copiar fix`/`Apply suggestion`; y que leer archivos del repo bajo
+    demanda con contexto mínimo es aceptable para los clientes. Todo se
+    valida con evals por lenguaje × clase (definiciones/gates en ADR-0015) y
+    evidencia de staging/piloto; los cupos/precios se re-baselinean con
+    costo real del agente antes de producción.
+-   **Precisión medible y frontera de credenciales (24-dic-2026):** se asume
+    que `< 2%` de `tasa_fp_publicada` como guardrail de producto más un gate
+    doble por lenguaje × clase (`tasa_fp_pipeline` + piso de recall + volumen
+    mínimo de casos etiquetados, sin contar `likely`/`unverified` como TP y
+    con anti-gaming por volumen/recall) permite afirmar precisión sin
+    esconder detección real; la `tasa_fp_pipeline` y el piso de recall
+    concretos se fijan por clase en la spec de evals antes de activar. Se
+    asume que la separación Security Agent/GitHub Writer sumada a tokens de
+    instalación de vida corta, no persistidos y exclusivos del Writer,
+    auditoría, alertas, kill switch y tests/formales reduce el riesgo de
+    backend/clave comprometidos, sin eliminarlo; el threat model de
+    Fundaciones lo trata explícitamente. La fricción de instalación por
+    `contents: write` se mide (objeciones/abandono sin PII) y una señal
+    material habilita reevaluar post-V1 un write opt-in o segunda App con
+    ADR, sin cambiarlo en V1. La UI/Check/PR muestra siempre `Verificación
+    estática (no ejecuta tests ni build)`; la funcional solo existe en
+    expansión 2.
 -   **Precio predecible:** rechazo al precio por review/archivo y al
     costo por contribuyente sin techo; validan el modelo por dev activo
     o por repo, sin mínimos, con anual y grandfathering.
@@ -830,30 +1233,36 @@ WTP y experimentos en `pricing-strategy.md`):**
 -   **Modelo:** híbrido con precio base por desarrollador activo
     (humano distinto con commits en el repositorio en los últimos 90 días,
     excluyendo bots) o, como vía alternativa, por repo activo; cupo
-    mensual de validaciones incluido. En V1 los créditos adicionales no se
+    mensual de validaciones incluido. Los cupos y precios actuales son
+    baseline aprobado; la unidad incluye la corrida del Security Agent/
+    Harness y se re-baselinea con medición real de costo antes de producción
+    (sin inventar cifras nuevas). En V1 los créditos adicionales no se
     venden como SKU ni pack automático: al agotar cupo se ofrece upgrade y
     un crédito manual de soporte caso por caso. Sin mínimo de asientos ni
     venta asistida.
 -   **Validación (cupo):** 1 validación = 1 corrida de IA por repo + PR +
-    head SHA (análisis contextual y validación selectiva de esa pasada,
-    con hasta 1 reintento) deduplicada; más 1 validación por Fix PR con IA
-    al crearse cuando al menos un fix usa IA (un Fix PR mixto consume 1;
-    uno solo de plantillas consume 0). El escaneo de onboarding consume
-    como máximo 1 validación si ejecuta análisis contextual en un PR.
-    Reglas deterministas, plantillas, comentario único, Check, re-chequeo
-    determinista, motivo de feedback y "Explicame más simple" no consumen
-    cupo del cliente. Una operación fallida o un Fix PR que no llega a
-    crearse no consume cupo del cliente pero sí el tope global de gasto.
-    Los cupos son mensuales, contados desde el inicio de la suscripción,
-    también en planes anuales, y no se acumulan entre meses. El tope de
-    **10 Fix PR/mes/repo** es total para todos los planes y el trial
-    (plantillas o IA) y cuenta solo Fix PR creados. Al agotar Fix PR
-    quedan `Apply suggestion`/`Copiar fix` y no se abre ningún Fix PR más,
-    tampoco de plantilla; al agotar validaciones siguen las reglas
-    deterministas y las plantillas sujetas al tope de Fix PR, sin Fix PR
-    con IA y sin overage automático. Con Indie (5 validaciones/mes), el
-    máximo de Fix PR con IA es 5/mes y comparte el cupo con el análisis
-    contextual.
+    head SHA (análisis contextual + investigación del Security Agent/
+    Harness + validación selectiva de esa pasada, dedupe y hasta 1
+    reintento); más 1 validación adicional por Fix PR con IA al crearse
+    cuando al menos un fix usa IA (un Fix PR mixto consume 1; uno solo de
+    plantillas consume 0). Tools read-only y context retrieval
+    determinístico no consumen cupo. El escaneo de onboarding consume como
+    máximo 1 validación si ejecuta análisis contextual en un PR. Reglas
+    deterministas, plantillas, comentario único, Check, re-chequeo
+    determinista, supresión y feedback no consumen cupo del cliente (si
+    "Explicame más simple" usa LLM, solo cuenta contra el tope global de
+    gasto). Una operación fallida o un Fix PR que no llega a crearse no
+    consume cupo del cliente pero sí el tope global de gasto. Los cupos son
+    mensuales, contados desde el inicio de la suscripción, también en
+    planes anuales, y no se acumulan entre meses. El tope de **10 Fix
+    PR/mes/repo** es total para todos los planes y el trial (plantillas o
+    IA) y cuenta solo Fix PR creados. Al agotar Fix PR no se abre ningún
+    Fix PR más, tampoco de plantilla; los hallazgos `confirmed` elegibles
+    muestran hallazgo + motivo + acción humana requerida; al agotar
+    validaciones siguen las reglas deterministas y las plantillas sujetas
+    al tope de Fix PR, sin Fix PR con IA y sin overage automático. Con
+    Indie (5 validaciones/mes), el máximo de Fix PR con IA es 5/mes y
+    comparte el cupo con el análisis contextual.
 -   **Medición y facturación de devs y repos:** en planes mensuales se
     toma un snapshot de devs activos al inicio de cada ciclo y la cantidad
     se sincroniza con Polar para el ciclo siguiente, sin prorrateo a mitad
@@ -964,8 +1373,11 @@ WTP y experimentos en `pricing-strategy.md`):**
     meses; no aplica a Indie; cupón manual en Polar, no automatizado en
     V1).
 -   **Métricas de pricing:** conversión por plan, ACV/ARPA, mix
-    mensual/anual, upgrade Pro→Team, uso y costo de validaciones, churn
-    y NRR, margen bruto ≥ 75–80% y CAC payback < 6–9 meses.
+    mensual/anual, upgrade Pro→Team, uso y costo de validaciones (incluida
+    la corrida del Security Agent/Harness y el costo por Fix PR),
+    re-baseline de cupos y precios con medición real de costo antes de
+    producción, churn y NRR, margen bruto ≥ 75–80% y CAC payback < 6–9
+    meses.
 -   **Plan Indie (V1) y Launch Pack (post-lanzamiento):** el **Plan
     Indie** (USD 19/mes; 1 dev activo, 1 repo habilitado (público o privado), 5 validaciones/mes,
     30 días de historial, reglas deterministas + validación selectiva;
@@ -986,15 +1398,33 @@ WTP y experimentos en `pricing-strategy.md`):**
 **Preguntas abiertas (producto, confianza y validación):**
 
 -   ¿Qué stack y lenguajes aparecen con mayor frecuencia en los primeros
-    clientes?
--   ¿Qué categorías de vulnerabilidades generan mayor valor y pueden
-    detectarse con precisión en un MVP?
+    clientes, y qué demanda justifica que la expansión 1 amplíe la
+    cobertura más allá de JS/TS, Python, PHP y SQL/PostgreSQL/Supabase?
+-   ¿Qué precisión y valor logran las clases V1 (ejecución dinámica e
+    inyección de comandos deterministas, XSS, SQL/NoSQLi contextual,
+    seguridad de BD estática y prompt injection beta) y qué categorías
+    justifican la expansión 1?
+-   ¿Cuánto mejora la precisión/falsos positivos el pipeline con Single
+    Security Agent + Harness + Repository Context read-only, y qué costo y
+    latencia reales tiene para re-baselinear cupos y precios antes de
+    producción?
+-   ¿Los equipos aceptan que el agente lea archivos del repo bajo demanda
+    con tools read-only y contexto mínimo (sin índice persistente) y la
+    política de no persistir código/diff/comentarios/prompts/respuestas
+    LLM?
+-   ¿El Fix PR aplicado como única remediación cubre suficiente valor en
+    las clases V1 y qué proporción de hallazgos `confirmed` tiene fix
+    seguro/verificable? ¿La verificación estática independiente mantiene
+    en 0 los falsos "Fix verificado" y los estados `likely`/`unverified`/
+    `false_positive` mejoran la medición de precisión?
 -   ¿Qué porcentaje de hallazgos puede validarse automáticamente sin
     elevar demasiado el coste o el tiempo de revisión?
 -   ¿Qué permisos de GitHub y qué política de retención de código
     aceptarán los clientes?
--   ¿Qué nivel de falsos positivos resulta tolerable y cómo se medirá de
-    forma independiente?
+-   ¿Qué piso de recall y qué umbrales de `tasa_fp_pipeline` por lenguaje ×
+    clase se fijan con evidencia antes de activar cada clase, manteniendo
+    `tasa_fp_publicada < 2%` como guardrail y sin contar `likely`/`unverified`
+    como TP (definiciones en ADR-0015)?
 -   Validación de pricing: ¿la estructura Pro/Team por dev + Repo
     maximiza conversión × ACV frente a una tarifa única o por review?
     ¿Los precios de lanzamiento (USD 29/49/59) son los óptimos? Se
@@ -1028,7 +1458,10 @@ WTP y experimentos en `pricing-strategy.md`):**
     secret scanning)?
 -   ¿Los permisos de GitHub son la principal fricción de instalación y
     la pantalla de privacidad más la página de confianza alcanzan para
-    destrabarla?
+    destrabarla, o la medición de objeciones/abandono por `contents: write`
+    justifica reevaluar post-V1 un write opt-in o segunda App con ADR?
+    (En V1 no se cambia; la explicación previa y los tokens de vida corta
+    exclusivos del Writer son la mitigación.)
 -   ¿Qué proporción de visitantes que intentan escanear un PR tiene
     repos privados? ¿Cuántos usan el escáner local de diff y cuántos
     instalan la GitHub App directamente? ¿Alcanza el escáner local para
@@ -1048,7 +1481,8 @@ WTP y experimentos en `pricing-strategy.md`):**
     evidencia enterprise decide la compra.
 -   ¿Cuánto pesa la desconfianza en permisos/auto-review/prompt
     injection en la decisión de instalar? ¿Alcanzan la pantalla de
-    permisos, el sandbox y el Trust Center para bajarla?
+    permisos, la verificación estática aislada y el Trust Center básico
+    para bajarla?
 -   ¿Los equipos aceptan un presupuesto de comentarios estricto (un
     comentario agregado por PR; ninguno si no hay hallazgos) o esperan
     "más cobertura" aunque agregue ruido?
@@ -1090,23 +1524,46 @@ WTP y experimentos en `pricing-strategy.md`):**
     preseleccionado y la pantalla de admin pendiente pasan a post-launch
     (Specs 02 y 04). Checklist de activación visible.
 -   Pantalla de permisos y privacidad antes de instalar, más página
-    pública de confianza / Trust Center **básico** (permisos, qué se lee
-    y qué se escribe, retención, DPA, subencargados, cobertura actual,
-    límites del revisor, dos filas de retención —metadatos de revisión
-    según ventana del plan y supresiones/auditoría mientras la instalación
-    siga activa—, Polar como Merchant of Record que procesa pagos con
-    Stripe, subencargados V1 Railway/Supabase/Polar/GitHub/Anthropic/
-    PostHog con OpenAI condicional y proveedor de email al elegirse, sin
-    ejecución de código del repo, sin guardar código, contenido del PR
-    como dato y no como instrucción). Las **métricas públicas de
+    pública de confianza / Trust Center **básico** actualizado (por qué la
+    App única necesita `contents: write` —crear rama y PR draft del Fix PR
+    solo tras verificación y clic; nunca merge, approve, force-push, push a
+    `main` ni a la rama del autor—, tokens de instalación de vida corta, no
+    persistidos y exclusivos del GitHub Writer, permisos,
+    qué se lee y qué se escribe, lectura del repo bajo demanda por el agente
+    con tools read-only y contexto mínimo sin índice persistente, qué se
+    envía al LLM, retención, no persistencia de código/diff/comentarios/
+    prompts/respuestas LLM, no entrenamiento, retención/ZDR acordados, DPA,
+    subencargados, cobertura actual declarada por lenguaje/tecnología ×
+    clase × estado × tipo de verificación con matrices separadas de
+    detección/autofix/verificación —sin anunciar clases beta no activadas—,
+    límites del revisor —sin ejecución de código/tests/build del repo, sin
+    guardar código, seguridad de BD estática sin conexión ni prueba en
+    vivo, lenguajes V1 acotados, solo `confirmed` publicado, clases
+    contextuales solo donde aplica, `Fix verificado` = verificación
+    estática superada; la UI/Check/PR muestran `Verificación estática (no
+    ejecuta tests ni build)` y la verificación funcional en sandbox queda
+    en expansión 2, y defensa propia vs detección beta de prompt
+    injection—, contenido del PR/repo como dato y no como instrucción, dos
+    filas de retención —metadatos de revisión según ventana del plan y
+    supresiones/auditoría mientras la instalación siga activa—, Polar como
+    Merchant of Record que procesa pagos con Stripe, subencargados V1
+    Railway/Supabase/Polar/GitHub/Anthropic/PostHog con OpenAI condicional
+    y proveedor de email al elegirse; `openrouter_dev` es dev-only staging
+    con sintéticos y no es subencargado). Las **métricas públicas de
     precisión**, el VDP y el plan de respuesta a incidentes pasan a la
     **expansión 7** (Ola 2, no V1).
 -   Escáner público de entrada sin registro: PR público de GitHub vía URL
-    canónica de `github.com` (reglas deterministas, API pública sin token
-    de instalación, sin redirects, sin acceso a repos privados, 1 hallazgo
-    destacado + títulos reales bloqueados + CTA contextual; reporte
-    enmascarado con URL aleatoria no adivinable, `noindex`, TTL 24 h y sin
-    código, diff crudo, secretos ni rutas sensibles). Para PRs privados:
+    canónica de `github.com` (reglas deterministas sin LLM ni agente, API
+    pública sin token de instalación, sin redirects, sin acceso a repos
+    privados, 1 hallazgo destacado + títulos reales bloqueados + CTA
+    contextual para instalar la App y obtener un Fix PR, sin `Copiar fix`;
+    reporte enmascarado con URL aleatoria no adivinable, `noindex`, TTL
+    24 h y sin código, diff crudo, secretos ni rutas sensibles). `/scan` y
+    `/scan/local` reutilizan las reglas deterministas de `packages/rules`,
+    incluidas las de Python/PHP y las reglas estáticas de DB/SQL, y nunca
+    corren clases contextuales (SQL/NoSQLi, XSS Python/PHP ni prompt
+    injection beta). No tienen permiso de escritura ni instalación, así que
+    no aplican Fix PR. Para PRs privados:
     escáner local del diff en el navegador (sin instalar ni enviar código)
     y CTA para instalar la GitHub App en el repo privado (prueba sin
     tarjeta); el escaneo autenticado de la URL privada queda en Later.
@@ -1118,18 +1575,147 @@ WTP y experimentos en `pricing-strategy.md`):**
     SaaSHub, Reddit, YouTube y LinkedIn; panel de 50–100 prompts;
     `llms.txt` solo como higiene.
 -   Análisis automático de Pull Requests.
--   Cobertura acotada a lenguajes y clases de vulnerabilidad priorizados.
+-   **Arquitectura híbrida de un solo agente (V1):** workflows
+    determinísticos + Repository Context read-only + Single Security Agent
+    + Harness + skills internas versionadas + tools/analyzers/parsers + Fix
+    Engine + Independent Verification Engine estático + GitHub Writer +
+    reporting/coverage; sin multiagentes (no Detection/Investigation/
+    Database/Validation/Remediation agents). Webhook valida, identifica
+    repo/PR/base/head, fija el SHA exacto del head, deduplica/idempotencia
+    por repo+PR+head SHA y nunca procesa en el request; worker persistente
+    normaliza diff, detecta tecnologías y corre `packages/rules` puro e
+    isomorfo. El Repository Context read-only entrega contexto relevante
+    bajo demanda (listar árbol, leer archivo, buscar símbolos/referencias/
+    imports, AST, callers con límite, configuración, middleware, rutas,
+    migraciones, manifiestos), con límites de archivos/bytes/tokens/
+    llamadas/tiempo, exclusión de binarios/`.env`/credenciales/secretos/
+    vendor/archivos gigantes, protección traversal/symlink y redacción de
+    secretos; contexto mínimo al LLM, nunca repo completo; índice efímero
+    por job permitido, sin índice persistente ni análisis completo/
+    periódico en V1. Archivos/comentarios/README/AGENTS/skills del repo son
+    datos no confiables; no se cargan AGENTS.md/`.claude/skills`/SKILL.md
+    del cliente; skills de Kobudo internas, versionadas y pinneadas. El
+    Security Agent se invoca solo cuando hace falta investigar contexto/
+    falsos positivos/posible fix y corre bajo Harness (tool allowlist,
+    argumentos validados, iteraciones, tokens, tiempo, costo, reintentos,
+    stop conditions, auditoría y permisos en código determinístico); no
+    escribe archivos, no hace git push, no crea ramas/PRs, no tiene tokens
+    GitHub/secretos ni ejecuta shell/red/MCP/BD/tests/build/código del repo.
+-   **Pipeline de falsos positivos y estados (V1):** detección
+    determinística → contexto cross-file → investigación del Security Agent
+    cuando corresponde (presupuesto limitado) → validación selectiva +
+    verificación independiente con evidencia técnica → clasificación y
+    publicación. Estados internos: `confirmed` (único publicado en
+    comentario/Check), `likely` (indicio fuerte sin prueba; no se publica),
+    `unverified` (no se pudo comprobar; no se publica; `Inconcluso` del
+    Check solo si el análisis global no pudo completarse) y
+    `false_positive` (solo con evidencia de que no aplica; nunca porque el
+    agente no pudo demostrar explotabilidad). Evidencia solo en memoria
+    durante el job y en explicaciones públicas del comentario; no se
+    persiste código. Evals obligatorias por lenguaje × clase según ADR-0015:
+    `tasa_fp_publicada` < 2% es guardrail de producto (publicados que luego
+    se comprueban falsos / `confirmed` publicados); `tasa_fp_pipeline` =
+    `FP / (TP + FP)` sobre corpus etiquetado con verdad humana independiente;
+    `recall` = `TP / (TP + FN)` por lenguaje × clase y capacidad; los estados
+    `likely`/`unverified` no cuentan como TP y se reportan aparte como no
+    confirmados/misses; corpus de referencia versionado por lenguaje × clase
+    con positivos/negativos etiquetados, hold-out, sintético + OSS con
+    licencia compatible y sin datos de clientes; gate doble por clase (techo
+    de FP del pipeline + piso de recall + volumen mínimo de casos), reporte
+    de conteos brutos e intervalos si la muestra es chica, y anti-gaming por
+    volumen/recall (si la precisión sube solo porque se publica menos o sube
+    `likely`/`unverified`, el gate no se cumple); sin pasar gate no se activa
+    la clase/skill.
+-   **Cobertura V1 declarada por tecnología/lenguaje × clase × estado ×
+    tipo de verificación:** detección, autofix y verificación son
+    capacidades distintas y se declaran en matrices separadas; solo
+    clases/lenguajes con evidencia de eval pasada están activos/
+    comercializables. Lenguajes de primera clase JS/TS (`.ts`, `.tsx`,
+    `.js`, `.jsx`, `.mjs`, `.cjs`), Python (`.py`) y PHP (`.php`), más
+    SQL/PostgreSQL/Supabase (`.sql`, migraciones y código cliente/servidor
+    estático) como cuarto vertical; Go, Java, Ruby, C#, Rust, C/C++ y demás
+    lenguajes quedan fuera de V1 (expansión 1).
+-   **Clases V1:** (1) ejecución dinámica de código en JS/TS, Python y PHP
+    (determinista + Fix PR; TS/JS existente, Python `eval`/`exec`/`compile`
+    dinámico, PHP `eval` dinámico); (2) inyección de comandos en JS/TS,
+    Python y PHP (determinista + Fix PR; TS/JS existente; Python
+    `os.system`/`os.popen`/`subprocess(..., shell=True)` con comando no
+    literal; PHP `shell_exec`/`system`/`exec`/`passthru`/`popen`/
+    `proc_open` con argumento no literal); (3) XSS / sinks HTML: JS/TS
+    determinista y Python/PHP contextual en primera instancia
+    (Jinja/Django `|safe`/`mark_safe`, plantillas PHP, escapes; regla
+    determinista acotada solo si el corpus la justifica, sin prometer
+    paridad determinista); (4) SQL/NoSQL injection en código para JS/TS,
+    Python y PHP, contextual con validación selectiva (descarta ORM,
+    consultas parametrizadas, query builders y patrones seguros) + Fix PR
+    verificado cuando aplique, prohibido resolverlo con regex ingenuas;
+    (5) seguridad estática PostgreSQL/Supabase sobre migraciones `.sql` y
+    código cliente/servidor: tablas en esquema expuesto/public sin
+    `ENABLE ROW LEVEL SECURITY`; políticas RLS permisivas (`USING (true)`,
+    `WITH CHECK (true)` y equivalentes triviales) para roles expuestos
+    (`anon`/`authenticated`); privilegios excesivos a `PUBLIC`/`anon`/
+    `authenticated` sobre tablas, vistas, funciones o secuencias;
+    `SECURITY DEFINER` sin `search_path` endurecido; migraciones que
+    desactivan RLS o eliminan políticas de protección; `service_role`,
+    credenciales privilegiadas o connection strings en variables cliente
+    (`NEXT_PUBLIC_*`, `VITE_*`) o código de navegador; SQL dinámico en
+    PL/pgSQL con concatenación cuando el análisis contextual lo confirme;
+    contexto DB/Supabase (esquema, migraciones, roles, políticas, cliente,
+    ruta, exposición real) para investigar; sin conexión a BD, sin `anon key
+    probe`, sin dashboard/RLS en vivo, sin dialecto SQL completo ni
+    configuración runtime de BD (el "anon key probe" en vivo estilo
+    CheckVibe queda fuera de V1); (6) detección de prompt injection en apps
+    del cliente: beta con gate duro de precisión (si el eval no pasa el
+    umbral se apaga y pasa a expansión 2; no se promete en Trust Center ni
+    marketing hasta activarla). La defensa propia de Kobudo contra prompt
+    injection sigue siendo obligatoria en todas las llamadas LLM.
+-   **Límites de Fix PR y verificación:** el Fix PR aplicado es la única
+    remediación; se eliminan `Copiar fix`, `Ver fix` y `Apply suggestion`
+    como caminos de fix. Plantillas deterministas (fast path) o propuesta
+    estructurada del Security Agent; Fix Engine aplica en copia efímera
+    aislada con parser puro/allowlist por lenguaje (JS/TS, Python, PHP;
+    SQL/DB solo con plantilla segura y verificable); verificación estática
+    independiente obligatoria con mismas versiones de reglas/analizadores
+    (desaparece el hallazgo objetivo re-corriendo reglas/analizadores o
+    comprobación estática DB/Supabase; no aparecen hallazgos nuevos
+    relevantes; segunda pasada de re-análisis independiente si es
+    contextual; políticas de diff sin workflows/CI, `.env`/secretos,
+    binarios, symlinks, cambios de modo ni deps nuevas; manifests/
+    lockfiles/migraciones solo como objetivo de regla con plantilla segura/
+    verificable y nunca para desactivar controles; sin tocar tests para
+    silenciar; límites de tamaño; parser confirma sintaxis); máximo 1
+    reintento. Fallo = sin rama/PR ni parche publicado; fallback honesto =
+    explicación/motivo y acción humana si aplica; nunca `Fix verificado` sin
+    verificación ni `Copiar fix`/`Ver fix`/`Apply suggestion`. `Fix
+    verificado` = verificación estática superada, no garantía funcional;
+    sin sandbox de ejecución ni tests/build ni ejecución de código del repo
+    en V1. La tarjeta, el Check, el cuerpo del PR y la página de
+    confirmación muestran `Verificación estática (no ejecuta tests ni
+    build)`; el sandbox funcional queda en expansión 2. Hallazgos
+    `confirmed` sin autofix seguro/verificable (rotación
+    de secretos, arquitectura/auth, decisión de negocio, RLS/políticas que
+    requieren decisión, credenciales, etc.) muestran hallazgo + motivo +
+    acción humana requerida. Sin DAST, sin escaneo de BD en vivo, sin
+    "100% OWASP"; la seguridad de BD estática no se confunde con SQL/NoSQL
+    injection contextual.
 -   Hallazgos explicables con evidencia y severidad orientativa,
     agrupados en **un solo comentario por PR**, con tarjeta de fix y
-    **Fix PR en 1 clic con IA** (feature central): para hallazgos con fix
-    verificable, la IA escribe el parche (plantillas deterministas como
-    fast path), Kobudo lo verifica estáticamente en copia aislada y un
-    clic-confirmación abre un PR draft en rama nueva; el humano lo revisa
-    y mergea. Si no aplica o no verifica, quedan "Apply suggestion" (la
-    aplica el humano) y copiar fix. Comentario breve de "sin hallazgos".
+    **Fix PR en 1 clic con IA** (feature central): solo se publican
+    hallazgos `confirmed`; para hallazgos con fix verificable, plantillas
+    deterministas (fast path) o el Security Agent bajo Harness escriben el
+    parche, el Fix Engine lo aplica en copia efímera aislada con parser
+    puro/allowlist, el Independent Verification Engine lo verifica
+    estáticamente (sin ejecutar código/tests/build) y un clic-confirmación
+    abre un PR draft en rama nueva contra la rama head del PR original
+    (mismo repo); el humano lo revisa y mergea. Si no aplica o no verifica,
+    **no hay PR ni parche**: se muestra hallazgo + motivo + acción humana
+    requerida, sin `Apply suggestion`/`Copiar fix`/`Ver fix`. Comentario
+    breve de "sin hallazgos".
 -   **Presupuesto de comentarios y ciclo de vida del hallazgo:**
-    re-chequeo en cada push, resolución de lo corregido, sin repetir ni
-    reabrir hilos, sin comentar código ya sanitizado fuera del diff.
+    solo se publican hallazgos `confirmed` (el resto de estados es
+    interno); re-chequeo en cada push, resolución de lo corregido, sin
+    repetir ni reabrir hilos, sin comentar código ya sanitizado fuera del
+    diff.
 -   Feedback en el PR: "Esto no es un problema" exige login GitHub con
     write/triage, pide una categoría fija sin texto libre
     (`false_positive`, `test_or_fixture`, `already_sanitized`,
@@ -1145,22 +1731,49 @@ WTP y experimentos en `pricing-strategy.md`):**
     agregado y anonimizado, el Founding Benchmark y las métricas públicas
     de precisión de la expansión 7 (nunca expone código ni datos de
     clientes).
--   Validación selectiva cuando sea viable.
--   Sugerencias de corrección revisables por humanos; ningún cambio se
-    fusiona automáticamente.
--   **Fix PR en 1 clic con IA (V1, Spec 06 v0.2 IA-first):** App única
+-   Validación selectiva y verificación independiente con evidencia técnica
+    cuando sea viable; pipeline de falsos positivos y estados internos
+    (`confirmed`/`likely`/`unverified`/`false_positive`) definidos arriba;
+    sin prometer demostrar automáticamente la explotabilidad.
+-   Fix PR draft revisable por humanos; ningún cambio se fusiona
+    automáticamente; ninguna rama/PR se escribe sin clic-confirmación
+    autenticada.
+-   **Fix PR en 1 clic con IA (V1, Spec 06 v0.3 híbrida):** App única
     con `contents: write`, `pull_requests: write`, `checks: write` y
     `metadata: read`; escritura limitada por código a crear ramas
     `kobudo/fix/<pr>-<batch>` y abrir PR draft contra la rama head del PR
-    original (solo PRs del mismo repo; forks y ramas protegidas caen a
-    `Apply suggestion`/copiar fix). IA escribe el parche con contexto
-    acotado y salida estructurada; plantillas deterministas como fast
-    path. Verificación estática obligatoria en copia efímera aislada
-    (reglas + re-análisis contextual para hallazgos contextuales) antes de
-    abrir; sin sandbox de ejecución ni tests/build del repo; 1 PR de fix
-    abierto por PR original; máx. 5 hallazgos; cupo de IA por plan; sin
-    auto-merge, sin push a `main` ni a la rama del autor. Gate y kill en
-    §9.
+    original (solo PRs del mismo repo; forks fuera del autofix V1 con
+    limitación visible, soporte en expansión 2; ramas protegidas/fallos de
+    permiso: sin PR y estado honesto). La tarjeta, el Check, el cuerpo del
+    PR y la página de confirmación muestran el tipo de verificación
+    (`Verificación estática (no ejecuta tests ni build)`). El Security
+    Agent bajo Harness escribe el parche (contexto acotado y salida
+    estructurada; plantillas deterministas como fast path); el Fix Engine
+    lo aplica en copia efímera
+    aislada con parser puro/allowlist; el Independent Verification Engine
+    exige verificación estática independiente antes de abrir (mismas
+    versiones de reglas/analizadores, desaparece el hallazgo, sin hallazgos
+    nuevos relevantes, segunda pasada contextual si aplica, políticas de
+    diff y sintaxis; máximo 1 reintento) y nunca se abre un PR sin
+    verificación; sin sandbox de ejecución ni tests/build del repo. Fallo
+    de verificación = sin rama/PR ni parche publicado, fallback honesto
+    hallazgo + motivo + acción humana; nunca `Apply suggestion`/`Copiar
+    fix`/`Ver fix` ni "Fix verificado" sin verificación; las reglas de
+    BD/Supabase solo generan Fix PR con plantilla segura y verificable y
+    nunca tocan BD en vivo ni dashboard. Confirmación autenticada por POST
+    (permiso write, CSRF/token de un solo uso, nunca por GET), revalidar
+    SHA original antes de escribir, 1 PR de fix abierto por PR original,
+    máx. 5 hallazgos, dedupe, auditoría, allowlist de refs
+    `refs/heads/kobudo/fix/...`; sin merge/approve/force-push, sin push a
+    `main` ni a la rama del autor; estado claro si falla verificación/
+    permiso/protección/API y no se crea PR a medias. El GitHub Writer usa
+    tokens de instalación de vida corta emitidos on-demand solo para él
+    (token broker interno), en memoria, nunca persistidos/logueados ni
+    accesibles al Security Agent/Harness/Fix Engine/verificación; la
+    escritura se audita sin token, con rate limits, alertas y kill switch.
+    La pantalla de permisos y el Trust Center explican por qué `contents:
+    write` y se mide la fricción de instalación por permisos (ADR-0005).
+    Gate y kill en §9.
 -   Compra self-serve: precios públicos de lanzamiento (Indie USD
     19/mes; Pro USD 29/dev activo/mes; Team USD 49; Repo USD 59/repo
     activo/mes; anual con 2 meses de descuento; sin mínimo de asientos),
@@ -1169,7 +1782,10 @@ WTP y experimentos en `pricing-strategy.md`):**
     PR por repo durante los 14 días), cupo de validaciones visible, checkout y portal de
     cliente vía Polar, upgrade en contexto (Indie→Pro/Repo/Team al sumar
     repo o dev; Pro→Team; Repo→por dev), medidor de devs/repos activos y
-    resumen de valor al finalizar la prueba.
+    resumen de valor al finalizar la prueba. Cupos y precios actuales son
+    baseline aprobado; la unidad incluye Security Agent/Harness y se
+    re-baselinea con medición real de costo antes de producción (sin cifras
+    nuevas sin decisión).
 -   **Plan Indie (V1):** USD 19/mes (anual USD 190/año ≈ USD 15,83/mes):
     1 dev activo, 1 repo habilitado (público o privado), reglas deterministas + validación
     selectiva con 5 validaciones/mes, 30 días de historial; sin equipo,
@@ -1220,24 +1836,68 @@ a incidentes) y la recolección del **Founding Benchmark** se movieron de
 V1 a la **expansión 7** (Ola 2, post-lanzamiento; 21-dic-2026); en V1
 queda la página de confianza básica con la pantalla de permisos. Las
 **expansiones de fricción cero** (Specs 02–04) se registran en su propia
-subsección más abajo (aprobadas 20-dic-2026, post-MVP).
+subsección más abajo (aprobadas 20-dic-2026, post-MVP). Con las decisiones
+del 24-dic-2026, V1 queda con arquitectura híbrida de un solo agente
+(Security Agent bajo Harness, Repository Context read-only, Fix Engine,
+Independent Verification Engine y GitHub Writer), cobertura de cuatro
+verticales (JS/TS, Python, PHP y SQL/PostgreSQL/Supabase), pipeline de
+falsos positivos/estados (solo `confirmed` publicado), Fix PR aplicado como
+única remediación (sin `Copiar fix`/`Ver fix`/`Apply suggestion`) y escáner
+público/local determinista sin LLM/agente ni `Copiar fix`; las expansiones
+1 y 2 se actualizan con cobertura de autofix y contexto de repositorio
+ampliado (índice persistente, incremental/periódico, cross-PR/org y
+dataflow) y sandbox funcional/auto-Fix opt-in sin clic/agente de
+CI/forks (rama fork) respectivamente; la gestión avanzada de falsos
+positivos y calibración queda en su propia expansión post-V1, y el Trust
+Center completo y las métricas públicas siguen en expansión 7.
 
-1.  **Cobertura dirigida por demanda + validación v2:** ampliar
-    lenguajes, frameworks y clases de vulnerabilidad según los datos de
-    los primeros clientes (`unsupported_lang`, entrevistas, pedidos) y
-    evolucionar la validación selectiva a un sandbox con evidencia
-    reproducible (log/trace) y coste controlado por créditos. Señal:
-    ≥ 20–30% de escaneos inconclusos por `unsupported_lang` o ≥ 5
-    clientes pagos lo piden; coste por validación < 10–15% del ARPU.
-2.  **Sandbox de ejecución + agente de fix + check bloqueante
-    configurable:** el Fix PR en 1 clic con IA y verificación estática ya
-    está en V1 (Spec 06 v0.2); esta expansión suma un sandbox de ejecución
-    opt-in con tests/build declarados por el repo, un agente que corrige
-    checks de CI y conflictos, y un check de merge bloqueante configurable
-    (empezar por críticos; modo comentar o bloquear). Siempre con
-    aprobación humana: nada se fusiona automáticamente. Señal: ≥ 20% de
-    sugerencias aplicadas o Fix PRs usados, ≥ 3 clientes piden bloquear
-    merge o "corré mis tests".
+1.  **Cobertura, autofix y contexto de repositorio avanzados:** ampliar
+    lenguajes más allá de JS/TS, Python y PHP (p. ej. Go, Java, Ruby,
+    C#, Rust, C/C++), motores DB extra (MySQL/MariaDB, SQL Server, Oracle,
+    SQLite y otros), frameworks completos con módulos propios,
+    SCA/dependencias, Docker, Kubernetes, Terraform/IaC y scanners
+    externos. Ampliar la cobertura de **autofix/Fix PR** a los
+    lenguajes/clases nuevos con las mismas plantillas/skills, políticas de
+    diff, verificación estática independiente, matrices y evals por
+    lenguaje × clase (mismo Fix Engine/Independent Verification Engine, sin
+    saltar gates). En **Repository Context** ampliado: índice persistente
+    del repo, actualización incremental, análisis completo
+    inicial/periódico de todo el repo, reporte de hallazgos históricos
+    fuera del PR, contexto cross-PR y entre repos de la misma organización
+    con aislamiento por tenant, y Repository-wide Context & Dataflow Engine
+    (taint/dataflow/reachability interprocedural profundo); con ADR de
+    privacidad/retención y evals antes de activar. También validación
+    selectiva más profunda con evidencia reproducible y coste controlado
+    por créditos (cualquier ejecución de código queda en el sandbox de
+    expansión 2). Conserva Single Security Agent bajo Harness, contexto
+    mínimo al LLM y tools read-only. Según los datos de los primeros
+    clientes (`unsupported_lang`, entrevistas, pedidos). Señal: ≥ 20–30%
+    de escaneos inconclusos por `unsupported_lang` o ≥ 5 clientes pagos lo
+    piden; coste por validación < 10–15% del ARPU.
+2.  **Sandbox funcional + automatización de Fix PR + check bloqueante
+    configurable:** el Fix PR aplicado en 1 clic con IA y verificación
+    estática independiente ya está en V1 (Spec 06 v0.3 híbrida: plantillas
+    + Security Agent + Fix Engine + Independent Verification Engine); esta
+    expansión suma un sandbox de ejecución funcional opt-in con
+    tests/build/scripts declarados por el repo (verificación funcional,
+    aislado y con presupuesto), **auto-Fix PR opt-in por repo sin clic**
+    (crea solo PR draft; el merge sigue siendo humano; requiere flags,
+    cupos, tope de gasto, límites, auditoría y evals; no V1), el único
+    Security Agent bajo Harness que corrige checks de CI y conflictos,
+    **Fix PR para
+    forks/ramas fork** (PRs abiertos desde forks: requiere instalación
+    explícita o acceso de escritura al repo origen del fork; "Allow edits
+    from maintainers" no se asume suficiente; nunca se toca la rama del
+    autor; mismas reglas de confirmación, verificación, límites y GitHub
+    Writer), un check de merge bloqueante configurable (empezar por
+    críticos; modo comentar o bloquear) y reubicar/reevaluar la clase beta
+    de detección de prompt injection en apps del cliente si no supera su
+    gate de precisión. Siempre con aprobación humana: nada se fusiona
+    automáticamente; el auto-Fix opt-in solo evita el clic de creación del
+    PR draft. Señal: ≥ 20% de hallazgos elegibles con Fix PR usado/
+    mergeado o acción humana aplicada, ≥ 3 clientes piden bloquear merge o
+    "corré mis tests", o demanda explícita de soporte de forks/auto-Fix
+    opt-in.
 3.  **Agent-native kit completo (incluye Spec 07 + E-Fix; Ola 2, no V1):**
     primero el kit estático que se movió de V1: `AGENTS.md`, `install.md`
     público, skill/prompt versionada (`use-kobudo`) con ciclo completo
@@ -1255,12 +1915,14 @@ subsección más abajo (aprobadas 20-dic-2026, post-MVP).
     y el merge son humanos. Se evalúa con el experimento **E-Fix** (§9),
     que se corre al activar esta expansión y se lee a los 30–45 días.
     Después suma CLI con escaneo local, GitHub Action como vía de
-    instalación alternativa con API key, MCP Server y plugins/skills en
-    marketplaces de agentes, para que el agente de código consulte al
-    revisor antes y después de escribir (`review_diff`,
+    instalación alternativa con API key, API pública, MCP Server y
+    plugins/skills en marketplaces de agentes, para que el agente de código
+    consulte al revisor antes y después de escribir (`review_diff`,
     `explain_finding`, `propose_fix`, `validate_finding`). Señal: ≥ 5% de
     trials atribuibles a agentes y ≥ 10% de signups nuevos
-    agente-asistidos (o ≥ 3 cuentas pagas lo piden).
+    agente-asistidos (o ≥ 3 cuentas pagas lo piden). La arquitectura
+    interna agéntica de V1 (Single Security Agent bajo Harness) no adelanta
+    esta expansión.
 4.  **Plan Agencia self-serve + compliance evidence packs:** Plan
     Agencia desde 5 repos activos (USD 99–149/repo/mes) con sub-cuentas
     por cliente, reportes exportables/white-label y precio por volumen;
@@ -1272,8 +1934,11 @@ subsección más abajo (aprobadas 20-dic-2026, post-MVP).
     en Linear/Jira, digest por rol y facturación a través de GitHub
     Marketplace (solo tras verified publisher + ≥ 100 instalaciones de la
     GitHub App); más el informe de valor mensual para el CTO (riesgo por
-    repo, hallazgos abiertos/resueltos, tiempo a corrección, FP). Señal:
-    ≥ 5 clientes piden la integración; uso semanal recurrente estable.
+    repo, hallazgos abiertos/resueltos, tiempo a corrección, FP); puede
+    incluir la gestión avanzada de falsos positivos de la expansión de
+    precisión (supresiones ampliadas, calibración por repo y analítica de
+    FP con metadatos). Señal: ≥ 5 clientes piden la integración; uso
+    semanal recurrente estable.
 6.  **Programa partner/creator v0:** 5–10 partners de servicio
     (consultores SOC 2/vCISO, agencias AI-builder, expertos
     Lovable/Supabase/Vercel) + 5–10 creadores técnicos; 20–25%
@@ -1285,16 +1950,22 @@ subsección más abajo (aprobadas 20-dic-2026, post-MVP).
     + Founding Benchmark v1 (Ola 2, no V1):** publicar las **métricas
     públicas de precisión** con metodología y límites (agregadas y
     anonimizadas: tasa de falsos positivos, hallazgos validados,
-    presupuesto de comentarios y tiempo medio de resolución), el
-    **programa de divulgación de vulnerabilidades (VDP)** y el **plan de
-    respuesta a incidentes**; productizar la página de evidencia (enlace
-    privado/exportable; PRs revisados, hallazgos resueltos, tiempo a
-    corrección, precisión, cobertura); y publicar el **Founding
-    Benchmark** (escaneo de 500–2.000 PRs públicos + encuesta n ≥ 30;
-    solo datos agregados/anonimizados y con limitaciones declaradas).
-    Señal: ≥ 20–30% de clientes piden/usar la página o ≥ 3 la comparten
-    con su cliente enterprise; si no, mantener la página como concierge
-    para design partners.
+    presupuesto de comentarios y tiempo medio de resolución; matrices por
+    tecnología/lenguaje × clase y por detección/autofix/verificación, sin
+    código ni diff), el **programa de divulgación de vulnerabilidades
+    (VDP)** y el **plan de respuesta a incidentes**; productizar la página
+    de evidencia (enlace privado/exportable; PRs revisados, hallazgos
+    resueltos, tiempo a corrección, precisión, cobertura); y publicar el
+    **Founding Benchmark** (escaneo de 500–2.000 PRs públicos + encuesta
+    n ≥ 30; solo datos agregados/anonimizados y con limitaciones
+    declaradas). Incluye la analítica pública/agregada de FP y estados de
+    la expansión de precisión, sin exponer nunca código ni datos de
+    clientes. Señal: ≥ 20–30% de clientes piden/usar la página o ≥ 3 la
+    comparten con su cliente enterprise; si no, mantener la página como
+    concierge para design partners. En V1 el Trust Center básico ya explica
+    lectura de repo por el agente, qué se envía al LLM, no persistencia de
+    código y retención/ZDR; esta expansión 7 publica métricas/VDP/
+    incidentes y el Founding Benchmark.
 8.  **Reglas/CLI open source acotado + repo público:** publicar en
     GitHub las reglas deterministas v0, tests, ejemplos y CLI local
     (`kobudo scan`) con licencia permisiva (Apache-2.0 o MIT), más
@@ -1317,13 +1988,55 @@ subsección más abajo (aprobadas 20-dic-2026, post-MVP).
     canibalización de Indie/Pro/Repo, soporte no desproporcionado; kill:
     < 10 pagos, canibalización > 20% o soporte desproporcionado.
 
+**Expansiones de precisión y falsos positivos (post-V1, condicionadas por señales)**
+
+La V1 ya incluye el pipeline de falsos positivos, estados internos
+(`confirmed` único publicado; `likely`/`unverified`/`false_positive`
+internos), validación selectiva, re-análisis independiente y supresión
+única por huella con permisos write/triage, undo auditado y links
+firmados. Lo que no entra en V1 queda como expansión de precisión y
+falsos positivos:
+
+-   **Supresiones ampliadas y sugeridas:** alcance por repo, organización
+    o patrón de código/regla (además de la huella repo + regla + archivo),
+    reglas de supresión compartidas y sugerencias de supresión derivadas
+    de feedback agregado, siempre confirmadas por un usuario con permiso
+    write/triage. Nunca auto-supresión silenciosa ni supresión desde forks
+    o usuarios de solo lectura.
+-   **Calibración por repo/equipo:** ajustes de severidad/umbral de
+    publicación y triage de `likely`/`unverified`/`false_positive` con
+    evidencia, manteniendo que solo `confirmed` se publica y que
+    `false_positive` exige evidencia, nunca solo la falta de prueba de
+    explotabilidad.
+-   **Analítica y aprendizaje de FP:** paneles internos de precisión/FP/
+    estados y feedback agregado; sin persistir código, diff, prompts ni
+    respuestas LLM y sin entrenar modelos con datos de clientes sin ADR,
+    Trust Center y contrato nuevo. Cualquier uso público de métricas sigue
+    en expansión 7.
+
+Señal: supresiones repetidas por huella/patrón o feedback recurrente
+pidiendo alcance por repo/organización, calibración o revisión de casos
+`likely`/`unverified`, con evals de precisión/FP y sin datos de clientes.
+Ninguna de estas capacidades se promete en V1 ni se activa sin flags,
+evals y revisión de privacidad.
+
+**No expansión estándar / descartado por ahora:** multiagentes o agentes
+especializados, auto-merge, agente con escritura directa/tokens/secretos,
+ejecución de código en el entorno principal (fuera del sandbox opt-in de
+expansión 2), saltar la verificación estática, `Copiar fix`/`Ver fix`/
+`Apply suggestion` como remediación en la app, auto-supresión silenciosa
+sin confirmación humana, entrenar modelos con código/datos de clientes sin
+ADR/contrato nuevo, y live DB probing/DAST fuera (ADR y decisión aparte
+si se evalúa).
+
 **Expansiones de fricción cero (post-MVP, aprobadas 20-dic-2026; Specs 02–04)**
 
 Las antiguas recomendaciones 2, 3 y 4 del top 5 de fricción cero quedan
 fuera de V1 por capacidad (V1 = App, revisión, Fix PR IA-first, Spec 05
 tarjeta/"Fix verificado", checkout/Indie, onboarding mínimo y escáner) y
-se ejecutan como primeras iteraciones post-lanzamiento, sin
-mover el 9-feb. Orden propuesto: **Spec 02 → Spec 04 → Spec 03**. No
+se ejecutan como primeras iteraciones post-lanzamiento, sin fijar fechas
+como criterio de gate (re-baseline explícito; ver §8 Timeframe). Orden
+propuesto: **Spec 02 → Spec 04 → Spec 03**. No
 cambian precios, permisos de V1 ni el Fix PR con IA.
 
 -   **Spec 02 — Wizard "sin preguntas" (prioridad 1 post-MVP; 5–8
@@ -1358,8 +2071,9 @@ cambian precios, permisos de V1 ni el Fix PR con IA.
 -   **Spec 03 — Loop gratis completo (prioridad 3 post-MVP; M1 3–5
     dev-days; M2 4–7 dev-days):** M1: vista previa del comentario real
     que Kobudo publicaría (mismo formatter, sin exponer títulos
-    bloqueados) + `Copiar comentario` y `Copiar fix` en `/scan` y
-    `/scan/local`, con CTA de instalación atribuido. M2: `Probar el fix en tu navegador` en
+    bloqueados) + `Copiar comentario` en `/scan` y `/scan/local` (sin
+    `Copiar fix`; el fix aplicado vive solo en el Fix PR), con CTA de
+    instalación atribuido. M2: `Probar el fix en tu navegador` en
     `/scan/local` (100% cliente, sin red con el diff, sin persistencia,
     sin LLM; solo reglas con fix determinista representable en cliente);
     muestra `Fix verificado en tu navegador` solo si el hallazgo
@@ -1370,9 +2084,9 @@ cambian precios, permisos de V1 ni el Fix PR con IA.
 **Expansiones de fricción en GitHub (post-V1, evaluadas 21-dic-2026; Specs 08–09)**
 
 Quedan fuera de V1 por capacidad y porque el flujo de página con POST ya
-cubre el caso; se evalúan después del lanzamiento, sin cambiar permisos,
-precios ni fechas. Orden propuesto: **Spec 08 (botón en Checks) → Spec 09
-(`/kobudo fix` con confirmación)**.
+cubre el caso; se evalúan después del lanzamiento, sin cambiar permisos ni
+precios (fechas sujetas a re-baseline; ver §8). Orden propuesto: **Spec 08
+(botón en Checks) → Spec 09 (`/kobudo fix` con confirmación)**.
 
 -   **Spec 08 — Botón `Abrir PR de fix` en la pestaña Checks (prioridad 1
     de esta camada; 1–3 dev-days + QA):** el Check Run publica
@@ -1418,8 +2132,9 @@ precios ni fechas. Orden propuesto: **Spec 08 (botón en Checks) → Spec 09
 -   Supply chain e IaC dentro del PR: diff de lockfiles/dependencias
     (paquete nuevo, typosquatting, versión sin pin, scripts de
     instalación), Terraform, K8s y Dockerfile.
--   Radiografía de repo y línea base histórica (Variante C del escáner);
-    ampliación del escáner público: más reglas y lenguajes, historial
+-   Radiografía de repo y línea base histórica: incluida en la expansión
+    1 (índice persistente del repo y análisis completo/incremental), no
+    V1; ampliación del escáner público: más reglas y lenguajes, historial
     con cuenta y escaneo autenticado opcional de PRs privados con
     permisos mínimos.
 -   API pública + webhooks + partners.
@@ -1434,22 +2149,34 @@ calidad general, estilo, rendimiento o arquitectura como un code
 reviewer genérico. - Pentesting autónomo de aplicaciones en
 producción. - Soporte empresarial avanzado, despliegue on-premise y
 múltiples proveedores Git desde el lanzamiento. - Aplicar o fusionar
-correcciones sin aprobación humana.
+correcciones sin aprobación humana. - Multiagentes, auto-merge, agente
+con escritura directa/tokens, ejecución de código/tests/build del repo,
+live DB probing/DAST y `Copiar fix`/`Ver fix`/`Apply suggestion` como
+remediación en la app.
 
 **Timeframe:** primero construir y probar un prototipo funcional con
 repositorios controlados; después ejecutar un piloto con equipos reales.
-Las fechas y duración se definirán una vez seleccionados los lenguajes,
-las categorías iniciales y el método de validación.
+Las fechas calendario originales (22-dic-2026, 15-ene-2027, 9-feb-2027)
+son referencia histórica y no criterios de gate; el alcance y la
+arquitectura ampliados en esta revisión (cuatro verticales de cobertura,
+Single Security Agent bajo Harness, Repository Context read-only, Fix
+Engine/verificación independiente y Fix PR aplicado) requieren un
+**re-baseline explícito** usando el colchón disponible, con la evidencia
+decidiendo los gates y sin recortar V1 en silencio. Los lenguajes y clases
+V1 ya están definidos (nota de cobertura V1).
 
 ## 9. Go-to-Market Motions (self-serve, sin vendedores)
 
-El **plan maestro de lanzamiento** (fechas concretas: Día 0 4-ene-2027,
-lanzamiento público 9-feb-2027, gates 3-feb / 5-mar / 5-abr-2027;
-posicionamiento, mensajería por stakeholder, calendario semanal, runbook
-de launch week, métricas y anexos operativos) está en `gtm-plan.md`.
-El análisis completo de motions (scoring ponderado de los 7 motions,
-rúbrica, herramientas, plan a 90 días, recursos, presupuesto y marco de
-medición) está en `gtm-motions.md`. **Restricción:** sin SDRs, sin asesores
+El **plan maestro de lanzamiento** (fechas calendario de referencia: Día 0
+4-ene-2027, lanzamiento público 9-feb-2027, gates 3-feb / 5-mar /
+5-abr-2027; posicionamiento, mensajería por stakeholder, calendario
+semanal, runbook de launch week, métricas y anexos operativos) está en
+`gtm-plan.md`. Esas fechas son referencia histórica, no criterios de gate;
+el alcance y la arquitectura ampliados requieren un **re-baseline
+explícito** usando el colchón disponible, con la evidencia decidiendo los
+gates (ver §8 Timeframe). El análisis completo de motions (scoring
+ponderado de los 7 motions, rúbrica, herramientas, plan a 90 días, recursos,
+presupuesto y marco de medición) está en `gtm-motions.md`. **Restricción:** sin SDRs, sin asesores
 comerciales ni vendedores, sin llamadas comerciales, sin demos
 obligatorias y sin planes custom; el producto, el contenido, la comunidad
 y el ecosistema son el motor de adquisición.
@@ -1615,10 +2342,13 @@ medible en citas.
 `beachhead-segment.md` §8 y `growth-research.md` §10):**
 
 1.  **Días 0–30 — Fundamentos, activos y validación:** escáner público
-    y local, onboarding mínimo, Fix PR en 1 clic, prueba sin tarjeta,
-    pricing con Indie/Pro/Team/Repo, página de confianza / Trust Center
-    básico (permisos, retención, DPA, subencargados, límites), checkout y
-    analítica del funnel/PQLs (`ref=scan&scan_id=`, `ref=indie`);
+    y local (detección + CTA, sin `Copiar fix`), onboarding mínimo, Fix PR
+    en 1 clic, prueba sin tarjeta, pricing con Indie/Pro/Team/Repo, página
+    de confianza / Trust Center básico actualizado (permisos, lectura de
+    repo por el agente con contexto mínimo, qué se envía al LLM, retención/
+    ZDR, no persistencia de código, DPA, subencargados, límites y cobertura
+    por lenguaje × clase × estado), checkout y analítica del funnel/PQLs
+    (`ref=scan&scan_id=`, `ref=indie`);
     **6 páginas de decisión** (2 recetas + 4
     comparativas; una receta para builders con ingresos); **3
     piezas/semana + 1 video corto** del fundador; 20–30 entrevistas;
@@ -1630,9 +2360,10 @@ medible en citas.
     GitHub Marketplace (gratuito), G2, Capterra, TrustRadius,
     AlternativeTo y SaaSHub.
 2.  **Días 31–60 — Lanzar y activar:** lanzamiento coordinado en la
-    ventana del 9-feb (Product Hunt, Show HN, GitHub Marketplace y
-    directorios), con el objetivo de ≥ 100 instalaciones
-    activadas antes del pico y 1–2 lanzamientos; invitación 1:1 del
+    ventana del 9-feb (referencia; sujeta a re-baseline; Product Hunt,
+    Show HN, GitHub Marketplace y directorios), con el objetivo
+    de ≥ 100 instalaciones activadas antes del pico y 1–2 lanzamientos;
+    invitación 1:1 del
     fundador a las 100 cuentas semilla + olas de builders en X/LinkedIn
     (20 en launch week + 15 siguientes); onboarding de 5–10 partners y
     5–10 creadores (incluye estudios/freelancers y builders-educadores de
@@ -1666,7 +2397,12 @@ asistidas)**; **PQL→pago ≥ 30–35%**; 3–5 casos de estudio/referencias;
 OSS en beta con 10–20 repos y señal de upgrade ≥ 3–5% a 6 meses
 (seguimiento desde el día 90); ≥ 50% de clientes nuevos por orgánico,
 referidos o escáner; **CAC payback < 6–9 meses**; **costo de
-validaciones ≤ 10–15% del ingreso de la cuenta**; **FP < 2%**. Señal de
+validaciones ≤ 10–15% del ingreso de la cuenta** (incluida la corrida del
+Security Agent/Harness; cupos y precios a re-baseline explícito con
+medición real antes de producción); **tasa_fp_publicada < 2%** (ADR-0015:
+con `tasa_fp_pipeline`, recall y volumen mínimo por lenguaje × clase en
+los gates de evals, y sin contar `likely`/`unverified` como TP; los
+conteos brutos acompañan a la tasa). Señal de
 agente/AEO: ≥ 5% de trials atribuibles a agentes/AEO a 60 días; si no,
 posponer la expansión 3 (kit agent-native estático, CLI/MCP/marketplaces).
 El **Plan Indie (V1)** se mide como cohorte aparte (no PQL): meta **≥ 3 cuentas
@@ -1690,11 +2426,20 @@ in public). PQL = repo activo +
 primer PR revisado + primer fix aplicado + ≥ 2 devs activos; alerta
 in-app/email al ocurrir y nudge el día 7 del trial. Cohortes de
 trial→pago, NRR/GRR por cohorte (mediana de referencia en ACV < USD 12k:
-NRR 98%), uso y costo de validaciones. **Fix PR (V1):** % de hallazgos
+NRR 98%), uso y costo de validaciones. **Estados de hallazgo:** solo
+`confirmed` se publica; `likely`, `unverified` y `false_positive` se miden
+internamente (precisión/FP, tiempo y calidad de triage) sin publicarse como
+hallazgo. Se reportan por lenguaje × clase `tasa_fp_publicada`,
+`tasa_fp_pipeline`, recall y conteos (`TP`/`FP`/`FN`/total) con la
+metodología de ADR-0015; se monitorea también la fricción de instalación
+atribuible a permisos (`contents: write`, objeciones/abandono sin PII).
+**Fix PR (V1):** % de hallazgos
 elegibles con Fix PR ofrecido → PR abierto, merge rate a 7 días, % de
-hallazgos resueltos vía Fix PR, tiempo a "Fix verificado", generador
+hallazgos resueltos vía Fix PR, tiempo a "Fix verificado" (verificación
+estática superada; no garantía funcional), generador
 (IA vs plantilla), verificación al primer intento, latencia/costo por fix,
-PRs de fix cerrados sin merge y errores/incidentes de escritura. **Plan Indie (V1):** cohorte separada (no PQL);
+PRs de fix cerrados sin merge y errores/incidentes de escritura, y casos
+sin fix seguro/verificable con acción humana. **Plan Indie (V1):** cohorte separada (no PQL);
 medir escáner→pago, lista de 50 builders→trial, trial→pago, % net-new vs
 downgrade de Pro/Repo, upgrade a Pro/Repo/Team, churn, costo de
 validaciones y soporte; **Launch Pack** se mide aparte si se activa
@@ -1703,29 +2448,35 @@ mix.
 
 **Experimento E-Fix — Fix asistido por agente y skill estática (expansión
 3, Ola 2 — no V1; flag por repo/PR al activarse):**
-hipótesis: agregar prompt/patch copiable + GitHub Check autenticado con
-JSON + skill estática `use-kobudo` (Spec 07) (vs "Apply suggestion" solo)
-sube ≥ 5–10 pp los hallazgos re-chequeados como resueltos en ≤ 7 días sin
-más feedback negativo. Método: 5–10 design partners; 8–10 tareas con
+hipótesis: agregar instrucción/skill copiable (`use-kobudo`) + GitHub
+Check autenticado con JSON + skill estática (Spec 07), frente al flujo
+actual de Fix PR aplicado + acción humana, sube ≥ 5–10 pp los hallazgos
+re-chequeados como resueltos en ≤ 7 días sin más feedback negativo.
+Método: 5–10 design partners; 8–10 tareas con
 Claude Code/Cursor/Codex (5 agente vs 5 humano) sobre PRs sembrados +
 test de inyección; re-chequeo obligatorio. Medición: % de hallazgos
-resueltos vía agente, % de prompts/skills copiados y usados, % de fixes
-que pasan re-chequeo a 7 días, intentos por hallazgo, incidencias de
+resueltos vía agente, % de instrucciones/skills copiados y usados, % de
+fixes que pasan re-chequeo a 7 días, intentos por hallazgo, incidencias de
 inyección/parseo y feedback negativo/FP. Éxito: ≥ 20% de hallazgos
 resueltos vía agente, ≥ 5/10 tareas sin ayuda, lift ≥ 5 pp en fix rate a
-7 días. Kill: lift < 5 pp o < 30% de prompts usados; inyección/parseo >
-5% → dejar solo botón copiable o apagar bloque; feedback negativo +2 pp
-→ revertir. Esfuerzo: 1–2 semanas dev + diseño (E-Fix base) + 1–3
-dev-days + 1–2 QA de la skill estática (Spec 07); leer a los 30–45 días
-de activada la expansión 3.
+7 días. Kill: lift < 5 pp o < 30% de instrucciones usadas; inyección/
+parseo > 5% → dejar solo botón "Copiar instrucción para mi agente" o
+apagar bloque; feedback negativo +2 pp → revertir. Esfuerzo: 1–2 semanas
+dev + diseño (E-Fix base) + 1–3 dev-days + 1–2 QA de la skill estática
+(Spec 07); leer a los 30–45 días de activada la expansión 3.
 
 **Gate Fix PR — Fix PR en 1 clic con IA (V1, feature central, flags
-`fix_pr` global/por repo y `fix_pr_llm` para el path IA):** hipótesis:
-para hallazgos con fix verificable, generar el parche con IA, verificarlo
-estáticamente y abrir un PR draft con un clic-confirmación sube ≥ 5 pp la
-tasa de fixes verificados en ≤ 7 días frente a `Apply suggestion`/copiar
-fix y reduce el tiempo a fix. Medición: cohortes por repo/PR (flag o
-antes/después) desde el día 1; leer a 14–30 días post-launch. Éxito: ≥ 40%
+`fix_pr` global/por repo, `fix_pr_llm` para el path IA y flags por
+clase/lenguaje/skill/agente):** hipótesis:
+para hallazgos `confirmed` con fix verificable, generar el parche (plantilla
+o IA), verificarlo estáticamente de forma independiente y abrir un PR draft
+con un clic-confirmación sube ≥ 5 pp la tasa de fixes verificados en ≤ 7
+días frente a hallazgos con acción humana sin Fix PR (y, con plantilla
+disponible, el path IA frente a plantilla) y reduce el tiempo a fix.
+Medición: cohortes por repo/PR (flag o antes/después) desde el día 1;
+leer a 14–30 días post-launch; estados `confirmed`/`likely`/`unverified`/
+`false_positive` y solo `confirmed` publicado; re-baseline de cupos/costos
+con medición real del agente antes de producción. Éxito: ≥ 40%
 de hallazgos elegibles con Fix PR abierto, errores de creación ≤ 2%,
 merge rate ≥ 40–50% en ≤ 7 días, adopción ≥ 30% de los fixes elegibles,
 costo por fix con IA y latencia dentro de umbral, 0 falsos "Fix
@@ -1734,8 +2485,9 @@ verificado". Kill/pausa: merge rate < 30% en los primeros 20 PRs de fix,
 fuera de `kobudo/fix/...` o incidente de permisos, falso "Fix
 verificado", incidente de prompt injection/escape de políticas, costo por
 fix fuera de umbral, o feedback negativo +2 pp → pausar `fix_pr_llm` (o
-`fix_pr`) y volver a plantillas/`Apply suggestion`/copiar fix; no
-insistir con escritura.
+`fix_pr`) y volver a plantillas o dejar hallazgo + motivo + acción humana
+requerida; sin `Copiar fix`/`Ver fix`/`Apply suggestion` como fallback;
+no insistir con escritura.
 
 **Growth loops (resumen; detalle en `growth-strategy.md`):** cinco loops
 evaluados (viral, collaboration, usage, UGC y referral). Loop primario:
@@ -1776,7 +2528,12 @@ del autor. El Plan Indie se lanza en V1 con límites estrictos (1 dev/1
 repo; sin equipo/SSO/API/reglas custom; upgrade forzado al segundo repo o
 dev) y se mide como cohorte aparte; no lanzar el Launch Pack antes del día
 90 ni cambiar Pro/Team/Repo; no pagar a creadores por vistas; no prometer
-sub-cuentas multi-cliente/white-label (Plan Agencia, Ola 3). El detalle de
-riesgos,
-anti-patrones, supuestos, herramientas y presupuesto indicativo está en
-`gtm-motions.md` y `growth-research.md` §10.
+sub-cuentas multi-cliente/white-label (Plan Agencia, Ola 3). Sin
+multiagentes, sin agente con escritura directa/tokens, sin ejecución de
+código/tests/build del repo, sin live DB probing/DAST; verificación
+estática obligatoria (`Fix verificado` = verificación estática superada,
+no garantía funcional); sin `Copiar fix`/`Ver fix`/`Apply suggestion`;
+solo se publica `confirmed`; sin prometer cobertura fuera de V1 ni "100%
+OWASP"; flags/kill switches apagadas por defecto en prod. El detalle de
+riesgos, anti-patrones, supuestos, herramientas y presupuesto indicativo
+está en `gtm-motions.md` y `growth-research.md` §10.

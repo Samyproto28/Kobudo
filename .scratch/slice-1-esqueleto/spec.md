@@ -1,14 +1,19 @@
-# Spec — Slice 1: Esqueleto vertical
+# Spec — Slice 1: Esqueleto vertical (original + extensión determinista)
 
-Status: ready-for-agent
+Status: ready-for-agent — original construido/verificado; reabierta 24-dic-2026 para extensión determinista pendiente
 Slug: `slice-1-esqueleto`
-Fuentes: `GLOSSARY.md`, `docs/adr/0001-stack-hosting-y-monorepo.md`, `0002-jobs-worker-persistente.md`, `0003-auth-sesiones-y-acceso-a-datos.md`, `0005-github-app-permisos-y-escritura.md`, `0007-datos-tokens-y-retencion.md`, `0012-analitica-privacidad-y-subencargados.md`, `WORKFLOW-KOBUDO-V1.md` §8.1 y §10, `PRD-Kobudo-Security.md` §7.
+Historial: Slice 1 original construida y verificada con verify staging PASS `20261224021914-a254` (evidencia en `verification/evidence/slice-1-esqueleto/`). La extensión 24-dic-2026 amplía cobertura y reglas deterministas; el contrato original se conserva como línea base histórica y este documento agrega las secciones de extensión. El gate original no es el gate de la extensión.
+Fuentes: `GLOSSARY.md`, `docs/adr/0001-stack-hosting-y-monorepo.md`, `0002-jobs-worker-persistente.md`, `0003-auth-sesiones-y-acceso-a-datos.md`, `0005-github-app-permisos-y-escritura.md`, `0007-datos-tokens-y-retencion.md`, `0012-analitica-privacidad-y-subencargados.md`, `WORKFLOW-KOBUDO-V1.md` §8.1 y §10, `PRD-Kobudo-Security.md` §7, `06-fix-pr-v1.md`.
 
 ## Problem Statement
 
 Hoy el proyecto es solo documentación: no existe una aplicación ejecutable que revise Pull Requests. Un equipo que abre o actualiza un PR en un repositorio con la GitHub App instalada no recibe todavía ningún análisis, comentario ni Check de Kobudo, y no hay una base de código que demuestre el flujo vertical completo sobre GitHub.
 
 Sin esta slice tampoco existe el motor de Reglas deterministas isomorfo ni la infraestructura de webhook, jobs, worker persistente, metadatos y re-chequeo sobre los que se construyen las slices siguientes. La verificación en staging necesita un esqueleto real, no mocks, que reciba un webhook de PR, lea el diff, produzca Hallazgos y mantenga actualizado un Comentario único y un Check de Kobudo.
+
+### Extensión 24-dic-2026
+
+El contrato original cubre tres Reglas deterministas solo para TypeScript/JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`). La cobertura V1 vigente suma Python (`.py`), PHP (`.php`) y SQL/PostgreSQL/Supabase estático como cuarto vertical (`.sql`/migraciones y exposición de credenciales en cliente). Sin esta extensión, el motor determinista de Slice 1 no cubre esos verticales y no puede alimentar con las mismas reglas al worker, `/scan` y `/scan/local`. La extensión sigue siendo 100% determinista, en `packages/rules` puro e isomorfo, sin LLM, sin agente, sin conexión a base de datos y sin Fix PR.
 
 ## Solution
 
@@ -18,7 +23,13 @@ El resultado se persiste solo como metadatos: nunca se guarda código, diff, pro
 
 La slice suma además un seam de eventos de embudo PostHog tipado y no-op, que por defecto no hace llamadas de red ni envía datos y queda listo para encenderse en Slice 7. No incluye Fix PR, LLM, cobro, escáner ni onboarding.
 
+### Extensión determinista (24-dic-2026)
+
+La extensión mantiene el mismo esqueleto verificado (webhook → job → worker → Comentario único y Check con re-chequeo) y suma reglas deterministas puras para Python y PHP (ejecución dinámica de código e inyección de comandos con argumento no literal) y para SQL/PostgreSQL/Supabase estático como cuarto vertical (tablas expuestas sin RLS, políticas permisivas, privilegios excesivos, `SECURITY DEFINER` sin `search_path` endurecido, migraciones que desactivan RLS o eliminan políticas, y `service_role`/credenciales/connection strings en variables cliente `NEXT_PUBLIC_*`/`VITE_*` o código de navegador). El análisis corre en memoria sobre el diff normalizado, sin conexión a base de datos, sin `anon key probe`, sin dashboard/RLS en vivo, sin LLM y sin agente. XSS Python/PHP y SQL dinámico PL/pgSQL quedan contextuales para Slice 2; solo se agrega una regla determinista de XSS Python/PHP si el corpus la justifica. La planificación incluye fixtures/PRs sembrados y casos negativos, pruebas unitarias/de parser, property/fuzz, límites de privacidad, actualización del verify skill/mapa y nueva evidencia de re-verificación staging antes de Slice 2.
+
 ## User Stories
+
+Las historias 1–32 corresponden al contrato original construido y verificado en staging. Las historias 33+ corresponden a la extensión determinista reabierta el 24-dic-2026.
 
 1. Como desarrollador de un repositorio con la GitHub App instalada, quiero que abrir un Pull Request dispare una Revisión de PR automática, para recibir seguridad al instante sin configurar reglas ni ejecutar comandos manuales.
 2. Como revisor del PR, quiero que Kobudo publique un solo Comentario único agregado, para no sufrir una pared de comentarios separados.
@@ -53,7 +64,21 @@ La slice suma además un seam de eventos de embudo PostHog tipado y no-op, que p
 31. Como equipo de construcción, quiero un Esqueleto vertical desplegado en staging con `web`, `worker` y persistencia real, para que las slices siguientes reutilicen webhook, jobs, comentario, Check y re-chequeo en lugar de inventar otra base.
 32. Como dueño del sprint, quiero evidencia en staging de un PR sembrado con Comentario único y Check, y de un push que corrige el Hallazgo sin repetirlo ni reabrirlo, para dar el Gate de Slice 1 con evidencia real.
 
+### User Stories de la extensión (24-dic-2026)
+
+33. Como desarrollador Python, quiero que las reglas deterministas detecten ejecución dinámica de código (`eval`/`exec`/`compile`) y ejecución de comandos con argumento no literal (`os.system`, `os.popen`, `subprocess` con `shell=True`), para recibir Hallazgos de alta señal en archivos `.py` sin depender de un LLM.
+34. Como desarrollador PHP, quiero que las reglas deterministas detecten `eval` y llamadas a `shell_exec`, `system`, `exec`, `passthru`, `popen` o `proc_open` con argumento no literal, para recibir Hallazgos de alta señal en archivos `.php` sin depender de un LLM.
+35. Como desarrollador de SQL/PostgreSQL/Supabase, quiero reglas estáticas sobre `.sql`/migraciones que detecten tablas expuestas sin `ENABLE ROW LEVEL SECURITY`, políticas `USING (true)`/`WITH CHECK (true)` en roles expuestos, privilegios excesivos a `PUBLIC`/`anon`/`authenticated`, `SECURITY DEFINER` sin `search_path` endurecido y migraciones que desactivan RLS o eliminan políticas, para revisar esos cambios en el PR sin conectarse a ninguna base de datos.
+36. Como responsable de seguridad, quiero detectar `service_role`, credenciales privilegiadas o connection strings expuestos en variables cliente `NEXT_PUBLIC_*`/`VITE_*` o en código de navegador, para frenar la exposición de secretos de base de datos sin copiarlos ni registrarlos.
+37. Como revisor, quiero que las reglas SQL/PostgreSQL/Supabase sean estáticas y no se conecten a base de datos, no ejecuten `anon key probe`, no consulten dashboard/RLS en vivo y no dependan de DAST, para mantener los límites de privacidad y alcance de V1.
+38. Como desarrollador, quiero que las reglas nuevas tengan casos negativos (consultas parametrizadas, ORM/query builders, `service_role` solo server-side, RLS y privilegios correctos, comandos literales, comentarios/strings), para no recibir falsos positivos por regex ingenuas.
+39. Como equipo de construcción, quiero parsers y reglas nuevas en `packages/rules` puro e isomorfo, con tests unitarios, fixtures, property/fuzz y documentación de reglas/severidad/evidencia, para que el mismo motor alimente worker, `/scan` y `/scan/local` sin LLM ni agente en Slice 1.
+40. Como equipo de verificación, quiero fixtures/PRs sembrados para las nuevas verticales y casos negativos, el verify skill/mapa actualizado y una re-verificación staging con nueva evidencia antes de Slice 2, conservando la evidencia y el gate originales como historial.
+41. Como dueño de producto, quiero que XSS Python/PHP y SQL dinámico PL/pgSQL queden contextuales para Slice 2 (y que XSS Python/PHP solo tenga regla determinista si el corpus la justifica), para no prometer paridad determinista fuera de lo acordado.
+
 ## Implementation Decisions
+
+> **Línea base histórica (22-dic-2026, construida y verificada):** las decisiones de esta sección describen el contrato original de Slice 1. Se conservan como contrato vigente en todo lo que no amplía la subsección “Extensión 24-dic-2026” al final de esta sección: stack, permisos, privacidad, reconciliación, Comentario único, Check y re-chequeo siguen igual.
 
 ### Stack, estructura y alcance técnico
 
@@ -78,7 +103,7 @@ La slice suma además un seam de eventos de embudo PostHog tipado y no-op, que p
 - Si hay un job de un head SHA anterior a uno ya procesado para el mismo PR, el resultado viejo no sobreescribe el estado actual ni publica un estado más reciente en el PR.
 - Ante fallos transitorios de GitHub se reintenta con backoff. Si la revisión no puede completarse tras los reintentos, el Check de Kobudo del head SHA correspondiente queda en estado `inconcluso` con motivo visible; nunca se reporta `sin hallazgos` ante un fallo.
 
-### Reglas deterministas en `packages/rules`
+### Reglas deterministas en `packages/rules` (contrato original construido/verificado)
 
 - `packages/rules` expone un contrato puro: recibe un diff normalizado de un PR y devuelve una lista determinista de Hallazgos con ID de regla estable, severidad orientativa, archivo, línea, explicación llana, impacto y un descriptor normalizado del patrón en memoria.
 - El paquete no usa APIs de Node ni de servidor, no accede a red, filesystem, variables de entorno, reloj, aleatoriedad ni secretos, no ejecuta código del repositorio y no usa LLM. El mismo contrato debe poder ejecutarse en browser y en Node.
@@ -125,10 +150,35 @@ La slice suma además un seam de eventos de embudo PostHog tipado y no-op, que p
 - El puerto se invoca solo server-side y cualquier evento que se emita en el futuro debe ser anónimo: sin PII, sin identificadores de GitHub (usuario, instalación, repositorio, PR, commit) y sin código, diff ni tokens. Los tests pueden inyectar un grabador en el seam 2 para verificar la forma del evento sin activar PostHog.
 - No se renombran eventos del embudo ni se inventan eventos nuevos fuera del catálogo acordado.
 
+### Extensión 24-dic-2026: reglas deterministas Python/PHP y SQL/PostgreSQL/Supabase (reabierta, pendiente)
+
+- **Alcance determinista:** la extensión sigue siendo Slice 1 sin LLM, sin agente, sin Harness, sin Repository Context cross-file, sin Fix PR/Fix Engine/applier y sin conexión a base de datos. `packages/rules` sigue puro e isomorfo: mismo contrato `analyzeDiff(DiffInput)`, sin APIs de Node/servidor, red, filesystem, env, reloj, aleatoriedad, secretos ni ejecución de código del repo.
+- **Entrada y detección:** se agregan a los archivos soportados `.py`, `.php`, `.sql`/migraciones (además de `.ts`/`.tsx`/`.js`/`.jsx`/`.mjs`/`.cjs`) y las declaraciones de entorno público versionadas que lleguen en el diff (p. ej. `.env.example`) para la regla de credenciales cliente. La clasificación de lenguaje/archivo es determinista por path/extensión; solo se analizan líneas agregadas del diff actual; líneas eliminadas, contexto, código fuera del diff y extensiones no soportadas no generan Hallazgos. Un statement o bloque truncado por un hueco de líneas agregadas no se interpreta como completo ni genera Hallazgo (se recupera en Slice 2 con contexto).
+- **Python (`.py`):**
+  - `py-dynamic-code-execution`: detecta llamadas agregadas a `eval`, `exec` y `compile` builtin (no métodos homónimos como `re.compile` o `model.eval`), ignorando comentarios, strings y docstrings. Un literal `"eval(x)"` o un comentario no marca.
+  - `py-command-injection`: detecta `os.system`, `os.popen` y llamadas de `subprocess` (`run`, `Popen`, `call`, `check_call`, `check_output`) con `shell=True` cuando el comando no es una cadena literal (variable, f-string, concatenación, `format`); comandos literales, listas de argumentos con `shell=False` y comentarios/strings no marcan.
+- **PHP (`.php`):**
+  - `php-dynamic-code-execution`: detecta `eval(...)` agregado fuera de comentarios y strings.
+  - `php-command-injection`: detecta `shell_exec`, `system`, `exec`, `passthru`, `popen` y `proc_open` con comando/argumento no literal (variable, concatenación, interpolación); literales y comentarios/strings no marcan.
+- **SQL/PostgreSQL/Supabase estático (`.sql`/migraciones, cuarto vertical):** análisis estático con lexer/parser de subset SQL puro (comentarios `--`/`/* */`, strings, identificadores entre comillas, dollar-quoted como bloque opaco, keywords case-insensitive, statements separados por `;`); no es un parser completo del dialecto ni ejecuta SQL.
+  - `sql-table-without-rls`: tablas creadas en esquema expuesto `public` (calificado o sin calificar por defecto) sin `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` en el SQL agregado del diff; el estado real de tablas existentes fuera del diff y de esquemas expuestos no estándar se investiga en Slice 2 con contexto, no se adivina.
+  - `sql-permissive-rls-policy`: `CREATE POLICY`/`ALTER POLICY` con `USING (true)`, `WITH CHECK (true)` o equivalente trivial para roles expuestos (`anon`, `authenticated`, `PUBLIC` o política sin `TO` que aplica a `PUBLIC`); políticas con predicado real no marcan.
+  - `sql-excessive-privilege-grant`: `GRANT ALL`, grants globales (`ON ALL TABLES/SEQUENCES/FUNCTIONS IN SCHEMA`), privilegios de escritura/DDL (`TRUNCATE`, `TRIGGER`, `REFERENCES`, etc.) o `ALTER DEFAULT PRIVILEGES` a `PUBLIC`/`anon`/`authenticated` sobre tablas, vistas, funciones o secuencias; `GRANT SELECT` acotado y grants a `service_role` server-side no marcan.
+  - `sql-security-definer-search-path`: `CREATE FUNCTION`/`PROCEDURE` con `SECURITY DEFINER` sin `SET search_path` fijo y endurecido (sin `pg_temp`/`$user`); la variante con `SET search_path = pg_catalog, public` o equivalente seguro no marca.
+  - `sql-migration-rls-removal`: `ALTER TABLE ... DISABLE ROW LEVEL SECURITY` o `DROP POLICY ...` agregados en `.sql`/migraciones; `ENABLE ROW LEVEL SECURITY` y `CREATE POLICY` no marcan.
+  - `client-exposed-privileged-credential`: `service_role`, credenciales privilegiadas o connection strings (`postgres://`, `postgresql://`, claves de servicio) en variables cliente `NEXT_PUBLIC_*`/`VITE_*` (incluidas declaraciones de entorno público versionadas que lleguen en el diff, p. ej. `.env.example`), o en código de navegador agregado en archivos soportados; `NEXT_PUBLIC_SUPABASE_URL`/anon key o `SUPABASE_SERVICE_ROLE_KEY`/`DATABASE_URL` solo server-side no marcan. Nunca se abre `.env` local del checkout ni se copia el valor del secreto/connection string al descriptor, explicación, log o evidencia.
+  - **Fuera del determinista inicial:** XSS Python/PHP queda contextual en Slice 2 (solo se agrega regla determinista si el corpus la justifica); SQL/NoSQL injection en código de aplicación y SQL dinámico PL/pgSQL (`EXECUTE` con concatenación) quedan contextuales en Slice 2; no se conecta a BD, no se hace `anon key probe`, no se consulta dashboard/RLS en vivo, no hay DAST ni configuración runtime de BD.
+- **Parsers y reglas:** las reglas nuevas usan tokenizers/parser puros propios (Python, PHP, SQL) en `packages/rules`; no regex ingenuas sobre texto crudo para SQL/PostgreSQL/Supabase ni ejecución de código; estados multiline (comentarios/strings/dollar quotes) se resetean en huecos de líneas agregadas para no arrastrar contexto falso. `analyzeDiff` deduplica, ordena y asigna `occurrence` igual que en el contrato original, extendiendo `RuleId` con los IDs nuevos. Cada regla se documenta en el catálogo de reglas versionado del repo con ID, lenguaje/input, severidad orientativa (`high` en las reglas iniciales de la extensión), patrón canónico/descriptor, evidencia estática, explicación, impacto y casos positivos/negativos; los descriptores son tokens canónicos sin código, identificadores crudos, secretos ni connection strings.
+- **Fixtures, casos negativos y PRs sembrados:** se agregan fixtures sintéticos por regla y por lenguaje/SQL, con casos positivos y negativos: consultas parametrizadas, ORM/query builders, `service_role` solo server-side, RLS/grants correctos, `SECURITY DEFINER` con `search_path` endurecido, comandos literales, comentarios/strings, extensiones no soportadas, líneas eliminadas, multiline y huecos. Se siembran PRs/fixtures en el repositorio de staging para Python, PHP y SQL/PostgreSQL/Supabase (positivos y negativos), sin datos reales ni secretos. El Fix PR no corresponde a Slice 1; `Fix Engine`/applier allowlist quedan para Slice 3/4.
+- **Privacidad y límites:** no se agregan tablas ni columnas; no se persiste código, diff, SQL crudo, credenciales, connection strings, parches, prompts ni respuestas; el Hallazgo sigue guardando solo metadatos y huella HMAC del descriptor canónico; logs, analítica y evidencia tampoco contienen código, secretos ni valores de `.env`; el parser SQL no abre conexiones/red ni lee `process.env`; no hay LLM/agente ni llamadas externas nuevas.
+- **Verify y re-verificación (paso pendiente, no se edita acá):** actualizar el verify skill y su mapa de features para cubrir las nuevas rutas deterministas y el re-chequeo de Hallazgos Python/PHP/SQL; extender el harness de staging para sembrar PRs positivos/negativos; correr una re-verificación staging con nueva evidencia conservando la evidencia original (`verification/evidence/slice-1-esqueleto/`). Este gate de extensión debe cerrar antes de Slice 2, junto con la fase de Fundaciones/guardrails del sprint.
+
 ## Testing Decisions
 
+> **Línea base histórica:** los dos seams de esta sección fueron implementados y usados por la verificación original. La extensión 24-dic-2026 mantiene exactamente los mismos dos seams y amplía su cobertura; no agrega seams nuevos.
+
 - Los tests prueban comportamiento observable externo, no detalles de implementación ni funciones privadas. Los fixtures son diffs normalizados y payloads de webhook controlados; no se usan credenciales reales ni red externa en tests automáticos.
-- Se usan exactamente los dos seams confirmados, sin agregar seams nuevos para formatter, HMAC, re-chequeo ni PostHog:
+- Se usan exactamente los dos seams confirmados, sin agregar seams nuevos para formatter, HMAC, re-chequeo ni PostHog (la extensión agrega cobertura dentro de esos dos seams):
 
 ### Seam 1 — Motor determinista en `packages/rules`
 
@@ -136,6 +186,14 @@ La slice suma además un seam de eventos de embudo PostHog tipado y no-op, que p
 - Se cubren casos positivos y negativos de las 3 reglas, líneas agregadas vs. eliminadas, extensiones no soportadas, dedupe de coincidencias y orden determinista.
 - Se verifica que el mismo diff normalizado produce los mismos Hallazgos y que el paquete no importa ni usa APIs de Node ni de servidor, incluyendo una corrida en entorno browser-like/ESM para sostener el isomorfismo que reutilizarán el worker y `/scan/local`.
 - La huella HMAC no se calcula en `packages/rules`: el seam 1 verifica el descriptor normalizado en memoria y el seam 2 verifica que lo persistido sea solo el HMAC.
+
+#### Cobertura de la extensión 24-dic-2026 (mismo Seam 1)
+
+- Se ejecuta el mismo contrato público `analyzeDiff` sobre diffs normalizados de `.py`, `.php` y `.sql`/migraciones, además de JS/TS, y se cubren las reglas nuevas con casos unitarios y fixtures positivos/negativos por regla: `eval`/`exec`/`compile` dinámicos, `os.system`/`os.popen`/`subprocess shell=True` no literal, `eval` PHP, funciones de ejecución PHP no literales, RLS/grants/policies/`SECURITY DEFINER`/migraciones RLS y credenciales cliente.
+- Negativos explícitos: comentarios/strings/docstrings, métodos homónimos (`re.compile`, `model.eval`), comandos literales, `shell=False` con listas, `NEXT_PUBLIC_SUPABASE_URL`/anon key, `service_role` server-side, RLS habilitada y políticas con predicado real, `GRANT SELECT` acotado, `SECURITY DEFINER` con `search_path` endurecido, extensiones no soportadas, líneas eliminadas/contexto y statements truncados por huecos.
+- Parsers puros (Python, PHP, SQL) se ejercitan a través del contrato público: estados multiline (comentarios, strings, dollar quotes) se resetean en huecos de líneas agregadas; SQL con mayúsculas/minúsculas, comillas, esquemas calificados y statements múltiples produce el mismo resultado determinista.
+- Property/fuzz: entrada `DiffInput` arbitraria (Unicode, líneas vacías/truncadas, comentarios/literales sin cerrar, números de línea desordenados o con huecos, extensiones arbitrarias, SQL malformado o con dollar quotes sin cerrar) nunca lanza, siempre es determinista, mantiene orden/dedupe/`occurrence`, no marca comentarios/strings literales, y ningún `pattern.normalized` contiene código crudo, identificadores de valores, secretos ni connection strings. El parser de diff/normalizador de patch y el applier allowlist se cubren en el seam 2 cuando aplica; el applier allowlist no existe en Slice 1 (queda para Slice 3/4).
+- Golden/approval deterministas de Hallazgos por fixture (ID de regla, archivo, línea, severidad, descriptor canónico) y corrida browser-like/ESM sin Node/red/fs/env/reloj/random para todas las reglas y parsers nuevos.
 
 ### Seam 2 — Flujo de revisión de extremo a extremo (webhook firmado → job → una pasada del worker)
 
@@ -148,9 +206,19 @@ La slice suma además un seam de eventos de embudo PostHog tipado y no-op, que p
 - Fallos: un error de GitHub que agota reintentos deja el Check en `inconcluso` con motivo visible y no publica `sin hallazgos`.
 - PostHog: la implementación cableada en producción durante Slice 1 es no-op (sin red/SDK/keys); el grabador del test confirma que cualquier evento emitido es anónimo, del catálogo tipado y sin PII, identificadores de GitHub, código ni diff.
 - Prior art: no existen tests previos ni seams de código en este repositorio (hoy solo hay documentación). Esta slice establece el patrón de tests puros en `packages/rules` y de integración con dobles en el flujo de revisión.
-- La prueba real contra GitHub App, Railway y Supabase en staging se hace después con `/create-verification-skill` y `verify` como Gate de Slice 1; no reemplaza a los seams anteriores y los seams no reemplazan a staging.
+
+#### Cobertura de la extensión 24-dic-2026 (mismo Seam 2)
+
+- Snapshots sintéticos de PR con `.py`, `.php`, `.sql`/migraciones para los casos positivos y negativos de la extensión: un PR por vertical y fixtures combinados; los negativos (consultas parametrizadas, ORM/query builders, `service_role` solo server-side, RLS/grants correctos) no generan Hallazgos.
+- Re-chequeo extendido: un Hallazgo Python/PHP/SQL se resuelve con un push correctivo, el mismo comentario se actualiza sin duplicarse ni reabrirse, y mover el patrón de línea conserva el ID estable; el Check sigue los estados `inconcluso`/`sin hallazgos`/`hallazgos` ya definidos.
+- Parser de diff/normalizador de patch: property/fuzz con patches sintéticos (CRLF, `\ No newline`, hunks sin conteo o malformados, archivos nuevos/renombrados/borrados/binarios/sin patch, líneas `+`/`-`/contexto, huecos) verificando un `DiffInput` determinista, solo líneas agregadas y sin persistir diff/código.
+- Privacidad extendida: base, logs capturados, analítica y evidencia no contienen código, SQL crudo, diff, secretos, credenciales ni connection strings; el Hallazgo de credenciales guarda solo `fingerprint_hex` HMAC y descriptor canónico; no hay conexión a BD, `anon key probe`, red externa ni nuevas tablas/columnas; el recorder de analítica sigue rechazando PII/IDs/código/diff.
+- El applier allowlist no aplica en Slice 1 (no existe Fix Engine ni escritura de parches); se cubrirá con property/fuzz en Slice 3/4 cuando se construya.
+- La prueba real contra GitHub App, Railway y Supabase en staging se hace después con `/create-verification-skill` y `verify` como Gate de Slice 1; no reemplaza a los seams anteriores y los seams no reemplazan a staging. Para la extensión, actualizar verify skill/mapa y harness es un paso pendiente de esta planificación y la re-verificación staging con nueva evidencia se exige antes de Slice 2.
 
 ## Out of Scope
+
+> **Nota 24-dic-2026:** la lista siguiente es el Out of Scope histórico del contrato original construido/verificado. La extensión reabre la inclusión determinista de Python, PHP y SQL/PostgreSQL/Supabase estático; la lista de “Out of Scope de la extensión” al final de esta sección actualiza el alcance vigente.
 
 - Fix PR, plantillas deterministas, `Apply suggestion`, `Copiar fix`, tarjeta de fix, botón “Copiar instrucción para mi agente”, Check JSON para agentes y todo el kit agent-native (Spec 07/E-Fix).
 - LLM, análisis contextual, validación selectiva, proveedor Anthropic, prompts, cupo de validaciones y tope de gasto (Slice 2 y Slice 4).
@@ -165,10 +233,23 @@ La slice suma además un seam de eventos de embudo PostHog tipado y no-op, que p
 - Cualquier Spec 02, 03, 04, 07, 08, 09 o expansión numerada del PRD.
 - Purga por ventana de plan y desinstalación completa de metadatos; corresponden a las slices de onboarding/cobro.
 
+### Out of Scope de la extensión (24-dic-2026)
+
+- LLM, Single Security Agent, Harness, Repository Context read-only, skills, evals, pipeline de estados/falsos positivos, validación selectiva, prompt injection beta y toda la inteligencia híbrida (Slice 2).
+- Fix PR, Fix Engine, applier allowlist, plantillas de fix, GitHub Writer, PR draft, rama `kobudo/fix/...`, botón/confirmación de fix y cualquier remediación automática (Slice 3/4). Slice 1 sigue siendo solo revisión con Comentario único y Check.
+- XSS determinista Python/PHP (contextual en Slice 2; solo se agrega determinista si el corpus lo justifica), SQL/NoSQL injection contextual en código de aplicación y SQL dinámico PL/pgSQL con concatenación (Slice 2 contextual).
+- Conexión a PostgreSQL/Supabase en vivo, `anon key probe`, consulta de dashboard/RLS real, configuración runtime de BD, DAST, parser SQL completo/dialecto completo u otros motores (MySQL, MariaDB, SQL Server, SQLite, Oracle), y lenguajes/frameworks fuera de los cuatro verticales V1.
+- Contexto cross-file/repositorio, lectura de archivos fuera del diff, índice persistente, análisis completo/inicial o escaneos periódicos (Slice 2/expansiones).
+- Implementación de `/scan` y `/scan/local` (Slice 6), aunque las reglas nuevas quedan puras/isomorfas para reutilizarse ahí; reporte enmascarado/TTL/noindex y rate limits quedan en Slice 6.
+- Guardar código, diff, SQL crudo, prompts, respuestas, secretos, credenciales o connection strings en base, logs, analítica o evidencia; leer valores de `.env` locales; enviar código al LLM o a servicios externos.
+- Cualquier Spec 02, 03, 04, 07, 08, 09 o expansión numerada del PRD; y cualquier feature/regla fuera del brief V1 vigente.
+
 ## Further Notes
 
-- **Gate de Slice 1 (staging):** un PR sembrado en staging recibe un Comentario único y un Check de Kobudo; un push que corrige el Hallazgo lo resuelve sin repetirlo ni reabrirlo; `verify` corre E2E contra staging sin intervención manual y deja evidencia; `/code-review` de la rama no tiene hallazgos graves abiertos; no hay secretos commiteados.
+- **Gate de Slice 1 original (historial, cerrado):** un PR sembrado en staging recibe un Comentario único y un Check de Kobudo; un push que corrige el Hallazgo lo resuelve sin repetirlo ni reabrirlo; `verify` corre E2E contra staging sin intervención manual y deja evidencia; `/code-review` de la rama no tiene hallazgos graves abiertos; no hay secretos commiteados. Evidencia: PASS `20261224021914-a254` en `verification/evidence/slice-1-esqueleto/`. Este gate queda como historial y no cubre la extensión.
+- **Gate de la extensión (pendiente, antes de Slice 2):** se cumple cuando pasan tests unitarios/fixtures/property-fuzz y de privacidad de las reglas nuevas; cada regla está documentada con severidad/evidencia/casos positivos y negativos; los fixtures/PRs sembrados (Python/PHP y SQL/PostgreSQL/Supabase, incluidos negativos) existen; el verify skill y su mapa están actualizados; y la re-verificación staging con nueva evidencia (conservando la evidencia original) pasa sin intervención manual. Junto con la fase de Fundaciones/guardrails planificada en `.scratch/SPRINT.md`, es requisito para iniciar Slice 2. El alcance ampliado y la arquitectura V1 requieren re-baseline explícito de fechas usando el colchón; no se recorta alcance en silencio.
+- **Verify pendiente (no se edita acá):** actualizar el verify skill/mapa de features y el harness de staging en un paso posterior a esta planificación para cubrir las rutas deterministas Python/PHP y SQL/PostgreSQL/Supabase y el re-chequeo; generar nueva evidencia sin sobrescribir la evidencia original. En esta planificación no se toca `.claude/skills/verify`.
 - **Instalación de staging:** la GitHub App se instala manualmente en un repositorio de prueba; no hay UI de onboarding en esta slice. Los secretos de la App, webhook y HMAC se cargan por variables de entorno y nunca se commitean ni se pegan en el chat.
-- **Contexto para `/architect`:** debe definir la forma concreta de `Finding` con ID estable, `ReviewRun`, estado del PR/comentario, `Rule` como función pura sobre el diff en `packages/rules` isomorfo, formatter del Comentario único, adaptador de GitHub, persistencia Drizzle, worker/jobs, re-chequeo, puerto de analítica tipado no-op y los dos seams de prueba de esta spec. Debe guardar el sketch en `.scratch/slice-1-esqueleto/architecture.md`.
-- **Contexto para `/to-tickets`:** partir de esta spec y de `.scratch/slice-1-esqueleto/architecture.md` en tickets verticales con `Blocked by`, referenciando la arquitectura como contrato de diseño. No agregar alcance fuera de esta spec.
-- **Decisiones ya cerradas:** no se reabre el grill; el alcance, stack, permisos, datos, re-chequeo y analítica salen de `GLOSSARY.md` y los ADRs 0001, 0002, 0003, 0005, 0007 y 0012. Las reglas deterministas y el re-chequeo de esta slice no consumen cupo.
+- **Contexto para `/architect`:** la forma original aprobada y construida está en `.scratch/slice-1-esqueleto/architecture.md` (`Finding` con ID estable, `ReviewRun`, estado del PR/comentario, `Rule` pura en `packages/rules` isomorfo, formatter del Comentario único, adaptador de GitHub, persistencia Drizzle, worker/jobs, re-chequeo, puerto de analítica no-op y dos seams). La subsección de extensión de ese archivo fija los contratos de parsers/reglas nuevos, límites de privacidad y cobertura de los mismos dos seams; no agrega puertos, tablas, jobs, LLM ni conexión a BD.
+- **Contexto para `/to-tickets`:** partir de esta spec y de `.scratch/slice-1-esqueleto/architecture.md` en tickets verticales con `Blocked by`, referenciando la arquitectura como contrato de diseño. La extensión se planifica en tickets propios (parsers/reglas Python/PHP/SQL, fixtures/negativos, property/fuzz, privacidad, PRs sembrados y actualización verify/re-verificación staging pendiente) sin agregar alcance fuera de esta spec.
+- **Decisiones ya cerradas:** no se reabre el grill; el alcance, stack, permisos, datos, re-chequeo y analítica salen de `GLOSSARY.md` y los ADRs 0001, 0002, 0003, 0005, 0007 y 0012. La extensión 24-dic-2026 es determinista, sin LLM/agente, sin conexión a BD y sin Fix PR; las reglas deterministas y el re-chequeo de esta slice no consumen cupo.

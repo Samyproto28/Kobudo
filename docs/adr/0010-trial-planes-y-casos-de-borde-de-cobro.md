@@ -8,13 +8,13 @@ V1 vende Indie, Pro, Team y Repo self-serve con trial sin tarjeta y Polar como M
 
 - Trial de 14 días corridos sin tarjeta; empieza cuando la instalación queda activa y hay al menos un repositorio seleccionado/habilitado, lo que ocurra último. No se pausa por falta de uso.
 - Un único trial por cuenta de GitHub: organización si la instalación es de organización, usuario si es personal. No se reinicia al desinstalar/reinstalar, al cancelar un plan ni por reinstalar en la misma cuenta. Una cuenta con plan pago activo, que ya usó trial o que tuvo plan pago no tiene trial nuevo.
-- Límites durante el trial: todos los repos seleccionados, hasta 30 validaciones, hasta 10 Fix PR por repo durante los 14 días, retención 90 días y máximo 5 hallazgos por Fix PR. Si contrata durante el trial, el trial termina y empieza el ciclo pago con sus cupos.
+- Límites durante el trial: todos los repos seleccionados, hasta 30 validaciones, hasta 10 Fix PR por repo durante los 14 días, retención 90 días y máximo 5 hallazgos por Fix PR. Fix PR solo para el mismo repositorio (forks fuera de V1, expansión 2) y siempre con confirmación humana por clic en V1 (sin auto-fix sin clic; opt-in automático = expansión 2). Si contrata durante el trial, el trial termina y empieza el ciclo pago con sus cupos.
 - Al vencer sin contratar no hay auto-cobro: se pausan reviews y el dashboard queda read-only con recomendación (Indie si 1 repo/1 dev; si no Pro/Repo/Team) y resumen de valor automático. Puede contratar después y reanudar; los datos siguen la ventana de retención.
 
 ### Planes y cupos
 
 - Precios y cupos: Indie USD 19/mes (anual USD 190/año): 1 dev activo, 1 repo habilitado, 5 validaciones/mes, 30 días de retención. Pro USD 29/dev activo/mes (anual USD 24): todos los repos seleccionados, 30 validaciones/mes por organización, 90 días. Team USD 49/dev activo/mes (anual USD 41): todo Pro + 150 validaciones/mes, 12 meses, soporte prioritario por email y acceso anticipado. Repo USD 59/repo activo/mes (anual USD 49): todos los PRs del repo, hasta 5 devs activos por repo, 30 validaciones/mes por repo, 90 días; devs adicionales a USD 29/dev/mes. Sin mínimo de asientos; anual con 2 meses de descuento; impuestos vía Polar.
-- Los cupos de validaciones y Fix PR y su comportamiento al agotarse se rigen por ADR-0009.
+- Los cupos de validaciones y Fix PR y su comportamiento al agotarse se rigen por ADR-0009; al agotar cupo no hay fallback de `Copiar fix`/`Ver fix`/`Apply suggestion`, sino explicación/estado honesto con acción humana y CTA de upgrade. Precios y cupos actuales se mantienen como baseline aprobado y deben re-baselinearse con medición real del costo del agente antes de producción, sin cambiar cifras en este ADR. Fix PR solo del mismo repo, forks fuera de V1 (expansión 2) y sin auto-fix sin clic en V1 (el opt-in automático es expansión 2).
 
 ### Medición y facturación de devs y repos activos
 
