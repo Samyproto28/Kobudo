@@ -40,6 +40,7 @@ function makeGateway(
     privateKeyBase64,
     clock,
     http: transport,
+    authRetryDelaysMs: [0, 0, 0],
   });
 }
 
@@ -731,5 +732,249 @@ describe("GitHubAppGateway", () => {
     expect(text).not.toContain(bodySecret);
     expect(text).not.toContain(headerSecret);
     expect(text).not.toContain(token);
+  });
+
+  it("retries a transient installation token 401 with fresh auth material and does not leak the failure body", async () => {
+    const bodySecret = "TRANSIENT_TOKEN_401_BODY_SECRET_MUST_NOT_LEAK";
+    const secondToken = "ghs_token_transient_second";
+    let tokenCalls = 0;
+    const requests: GitHubHttpRequest[] = [];
+    const transport: GitHubHttpTransport = async (request) => {
+      requests.push(request);
+      const url = new URL(request.url);
+      if (
+        request.method === "POST" &&
+        url.pathname === `/app/installations/${REF.installationId}/access_tokens`
+      ) {
+        tokenCalls += 1;
+        expect(request.body).toBeUndefined();
+        if (tokenCalls === 1) {
+          return jsonResponse(401, { message: bodySecret });
+        }
+        return jsonResponse(201, { token: secondToken });
+      }
+      if (request.method === "GET" && url.pathname === "/repos/acme/demo/pulls/9") {
+        expect(request.headers.Authorization).toBe(`Bearer ${secondToken}`);
+        return jsonResponse(200, { head: { sha: HEAD_SHA }, html_url: PR_URL });
+      }
+      if (request.method === "GET" && url.pathname === "/repos/acme/demo/pulls/9/files") {
+        expect(request.headers.Authorization).toBe(`Bearer ${secondToken}`);
+        return jsonResponse(200, []);
+      }
+      throw new Error(`unexpected request ${request.method} ${request.url}`);
+    };
+
+    const gateway = makeGateway(transport);
+    const snapshot = await gateway.fetchPullRequest({ ref: REF });
+
+    expect(snapshot).toEqual({
+      ref: REF,
+      headSha: HEAD_SHA,
+      htmlUrl: PR_URL,
+      files: [],
+    });
+    expect(tokenCalls).toBe(2);
+    expect(JSON.stringify(snapshot)).not.toContain(bodySecret);
+    for (const request of requests) {
+      expect(request.url).not.toContain(bodySecret);
+      expect(request.body ?? "").not.toContain(bodySecret);
+    }
+  });
+
+  it("retries an authenticated comment request after a transient 401 without duplicating the comment", async () => {
+    const bodySecret = "COMMENT_API_401_BODY_SECRET_MUST_NOT_LEAK";
+    const firstToken = "ghs_comment_token_first";
+    const secondToken = "ghs_comment_token_second";
+    let tokenCalls = 0;
+    let createAttempts = 0;
+    const storedComments: string[] = [];
+    const requests: GitHubHttpRequest[] = [];
+    const transport: GitHubHttpTransport = async (request) => {
+      requests.push(request);
+      const url = new URL(request.url);
+      if (
+        request.method === "POST" &&
+        url.pathname === `/app/installations/${REF.installationId}/access_tokens`
+      ) {
+        tokenCalls += 1;
+        return jsonResponse(201, {
+          token: tokenCalls === 1 ? firstToken : secondToken,
+        });
+      }
+      if (request.method === "GET" && url.pathname === "/repos/acme/demo/issues/9/comments") {
+        expect(request.headers.Authorization).toBe(
+          `Bearer ${tokenCalls === 1 ? firstToken : secondToken}`,
+        );
+        return jsonResponse(
+          200,
+          storedComments.map((body, index) => ({
+            id: 900 + index,
+            body,
+            html_url: `https://github.com/acme/demo/pull/9#issuecomment-${900 + index}`,
+          })),
+        );
+      }
+      if (request.method === "POST" && url.pathname === "/repos/acme/demo/issues/9/comments") {
+        createAttempts += 1;
+        expect(request.body).toBe(JSON.stringify({ body: "transient comment body" }));
+        if (createAttempts === 1) {
+          expect(request.headers.Authorization).toBe(`Bearer ${firstToken}`);
+          return jsonResponse(401, { message: bodySecret });
+        }
+        expect(request.headers.Authorization).toBe(`Bearer ${secondToken}`);
+        storedComments.push("transient comment body");
+        return jsonResponse(201, {
+          id: 888,
+          html_url: "https://github.com/acme/demo/pull/9#issuecomment-888",
+        });
+      }
+      throw new Error(`unexpected request ${request.method} ${request.url}`);
+    };
+
+    const gateway = makeGateway(transport);
+    const result = await gateway.upsertReviewComment({
+      ref: REF,
+      existingCommentId: null,
+      presentation: { marker: "<!-- marker -->", body: "transient comment body" },
+    });
+
+    expect(result).toEqual({
+      commentId: "888",
+      url: "https://github.com/acme/demo/pull/9#issuecomment-888",
+    });
+    expect(tokenCalls).toBe(2);
+    expect(createAttempts).toBe(2);
+    expect(storedComments).toEqual(["transient comment body"]);
+    expect(JSON.stringify(result)).not.toContain(bodySecret);
+    for (const request of requests) {
+      expect(request.url).not.toContain(bodySecret);
+      expect(request.body ?? "").not.toContain(bodySecret);
+    }
+  });
+
+  it("retries an authenticated check run request after a transient 401 without duplicating the check run", async () => {
+    const bodySecret = "CHECK_API_401_BODY_SECRET_MUST_NOT_LEAK";
+    const firstToken = "ghs_check_token_first";
+    const secondToken = "ghs_check_token_second";
+    const externalId = `kobudo-review:v1:${REF.repositoryId}:${REF.prNumber}:${HEAD_SHA}`;
+    let tokenCalls = 0;
+    let createAttempts = 0;
+    const storedChecks: Record<string, unknown>[] = [];
+    const requests: GitHubHttpRequest[] = [];
+    const transport: GitHubHttpTransport = async (request) => {
+      requests.push(request);
+      const url = new URL(request.url);
+      if (
+        request.method === "POST" &&
+        url.pathname === `/app/installations/${REF.installationId}/access_tokens`
+      ) {
+        tokenCalls += 1;
+        return jsonResponse(201, {
+          token: tokenCalls === 1 ? firstToken : secondToken,
+        });
+      }
+      if (
+        request.method === "GET" &&
+        url.pathname === `/repos/acme/demo/commits/${HEAD_SHA}/check-runs`
+      ) {
+        expect(request.headers.Authorization).toBe(
+          `Bearer ${tokenCalls === 1 ? firstToken : secondToken}`,
+        );
+        return jsonResponse(200, {
+          total_count: storedChecks.length,
+          check_runs: storedChecks.map((check, index) => ({
+            id: 500 + index,
+            ...check,
+          })),
+        });
+      }
+      if (request.method === "POST" && url.pathname === "/repos/acme/demo/check-runs") {
+        createAttempts += 1;
+        const body = JSON.parse(request.body ?? "{}") as Record<string, unknown>;
+        expect(body.name).toBe("Kobudo Security");
+        expect(body.external_id).toBe(externalId);
+        expect(body.head_sha).toBe(HEAD_SHA);
+        if (createAttempts === 1) {
+          expect(request.headers.Authorization).toBe(`Bearer ${firstToken}`);
+          return jsonResponse(401, { message: bodySecret });
+        }
+        expect(request.headers.Authorization).toBe(`Bearer ${secondToken}`);
+        storedChecks.push(body);
+        return jsonResponse(201, { id: 4321, name: "Kobudo Security" });
+      }
+      throw new Error(`unexpected request ${request.method} ${request.url}`);
+    };
+
+    const gateway = makeGateway(transport);
+    const result = await gateway.upsertReviewCheck({
+      ref: REF,
+      headSha: HEAD_SHA,
+      checkExternalId: externalId,
+      existingCheckRunId: null,
+      presentation: {
+        status: "in_progress",
+        title: "Revisión de PR en curso",
+        summary: "Kobudo Security está revisando el diff actual de este PR.",
+        detailsUrl: PR_URL,
+      },
+    });
+
+    expect(result).toEqual({ checkRunId: "4321" });
+    expect(tokenCalls).toBe(2);
+    expect(createAttempts).toBe(2);
+    expect(storedChecks).toHaveLength(1);
+    expect(JSON.stringify(result)).not.toContain(bodySecret);
+    for (const request of requests) {
+      expect(request.url).not.toContain(bodySecret);
+      expect(request.body ?? "").not.toContain(bodySecret);
+    }
+  });
+
+  it("exhausts auth retries on persistent 401 and throws a permanent safe error without leaking secrets", async () => {
+    const bodySecret = "PERSISTENT_401_BODY_SECRET_MUST_NOT_LEAK";
+    const headerSecret = "PERSISTENT_401_HEADER_SECRET_MUST_NOT_LEAK";
+    const token = "ghs_persistent_token";
+    let tokenCalls = 0;
+    let apiAttempts = 0;
+    const transport: GitHubHttpTransport = async (request) => {
+      const url = new URL(request.url);
+      if (
+        request.method === "POST" &&
+        url.pathname === `/app/installations/${REF.installationId}/access_tokens`
+      ) {
+        tokenCalls += 1;
+        return jsonResponse(201, { token });
+      }
+      if (request.method === "GET" && url.pathname === "/repos/acme/demo/pulls/9") {
+        apiAttempts += 1;
+        return jsonResponse(
+          401,
+          { message: bodySecret, token },
+          { "x-secret": headerSecret },
+        );
+      }
+      throw new Error(`unexpected request ${request.method} ${request.url}`);
+    };
+
+    const gateway = makeGateway(transport);
+    let caught: unknown;
+    try {
+      await gateway.fetchPullRequest({ ref: REF });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(SafeAppError);
+    if (!(caught instanceof SafeAppError)) throw new Error("expected SafeAppError");
+    expect(caught.code).toBe("github_auth_failed");
+    expect(caught.classification).toBe("permanent");
+    expect(caught.message).toBe("github_auth_failed");
+    expect(apiAttempts).toBe(4);
+    expect(tokenCalls).toBe(4);
+    const text = `${caught.message} ${String(caught)} ${JSON.stringify(caught)}`;
+    expect(text).not.toContain(bodySecret);
+    expect(text).not.toContain(headerSecret);
+    expect(text).not.toContain(token);
+    expect(text).not.toContain(privateKeyBase64);
   });
 });
