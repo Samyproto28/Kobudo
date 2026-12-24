@@ -32,6 +32,7 @@ export interface GitHubAppGatewayOptions {
   readonly clock: Clock;
   readonly http?: GitHubHttpTransport;
   readonly baseUrl?: string;
+  readonly authRetryDelaysMs?: readonly number[];
 }
 
 const API_VERSION = "2022-11-28";
@@ -41,6 +42,7 @@ const MAX_FILES = 3000;
 const FILES_PER_PAGE = 100;
 const MAX_COMMENT_PAGES = 100;
 const MAX_CHECK_RUN_PAGES = 100;
+const DEFAULT_AUTH_RETRY_DELAYS_MS: readonly number[] = [1000, 2000, 4000];
 
 const defaultHttpTransport: GitHubHttpTransport = async (request) => {
   const response = await fetch(request.url, {
@@ -65,6 +67,7 @@ export class GitHubAppGateway implements GitHubGateway {
   private readonly clock: Clock;
   private readonly http: GitHubHttpTransport;
   private readonly baseUrl: string;
+  private readonly authRetryDelaysMs: readonly number[];
 
   constructor(options: GitHubAppGatewayOptions) {
     this.appId = options.appId;
@@ -72,9 +75,16 @@ export class GitHubAppGateway implements GitHubGateway {
     this.clock = options.clock;
     this.http = options.http ?? defaultHttpTransport;
     this.baseUrl = (options.baseUrl ?? "https://api.github.com").replace(/\/+$/, "");
+    this.authRetryDelaysMs = options.authRetryDelaysMs ?? DEFAULT_AUTH_RETRY_DELAYS_MS;
   }
 
   async fetchPullRequest(input: { readonly ref: RepoPullRequestRef }): Promise<PullRequestSnapshot> {
+    return this.withAuthRetry(() => this.fetchPullRequestOnce(input));
+  }
+
+  private async fetchPullRequestOnce(input: {
+    readonly ref: RepoPullRequestRef;
+  }): Promise<PullRequestSnapshot> {
     const { ref } = input;
     const installationToken = await this.requestInstallationToken(ref.installationId);
     const repoPath = repositoryPath(ref.repoFullName);
@@ -132,6 +142,14 @@ export class GitHubAppGateway implements GitHubGateway {
     readonly existingCommentId: CommentId | null;
     readonly presentation: { readonly marker: string; readonly body: string };
   }): Promise<{ readonly commentId: CommentId; readonly url: string }> {
+    return this.withAuthRetry(() => this.upsertReviewCommentOnce(input));
+  }
+
+  private async upsertReviewCommentOnce(input: {
+    readonly ref: RepoPullRequestRef;
+    readonly existingCommentId: CommentId | null;
+    readonly presentation: { readonly marker: string; readonly body: string };
+  }): Promise<{ readonly commentId: CommentId; readonly url: string }> {
     const { ref, existingCommentId, presentation } = input;
     const installationToken = await this.requestInstallationToken(ref.installationId);
     const repoPath = repositoryPath(ref.repoFullName);
@@ -168,6 +186,16 @@ export class GitHubAppGateway implements GitHubGateway {
   }
 
   async upsertReviewCheck(input: {
+    readonly ref: RepoPullRequestRef;
+    readonly headSha: HeadSha;
+    readonly checkExternalId: string;
+    readonly existingCheckRunId: CheckRunId | null;
+    readonly presentation: CheckPresentation;
+  }): Promise<{ readonly checkRunId: CheckRunId }> {
+    return this.withAuthRetry(() => this.upsertReviewCheckOnce(input));
+  }
+
+  private async upsertReviewCheckOnce(input: {
     readonly ref: RepoPullRequestRef;
     readonly headSha: HeadSha;
     readonly checkExternalId: string;
@@ -335,6 +363,25 @@ export class GitHubAppGateway implements GitHubGateway {
     return { commentId, url };
   }
 
+  private async withAuthRetry<T>(operation: () => Promise<T>): Promise<T> {
+    let attempt = 0;
+    for (;;) {
+      try {
+        return await operation();
+      } catch (error) {
+        if (!(error instanceof SafeAppError) || error.code !== "github_auth_failed") {
+          throw error;
+        }
+        const delayMs = this.authRetryDelaysMs[attempt];
+        if (delayMs === undefined) {
+          throw error;
+        }
+        attempt += 1;
+        await sleep(delayMs);
+      }
+    }
+  }
+
   private async requestInstallationToken(installationId: number): Promise<string> {
     const jwt = this.createAppJwt();
     const response = await this.sendRequest({
@@ -402,6 +449,12 @@ export class GitHubAppGateway implements GitHubGateway {
       throw new SafeAppError("github_unavailable", "transient");
     }
   }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
 function apiHeaders(authorization: string, includeJsonContentType: boolean): Record<string, string> {
