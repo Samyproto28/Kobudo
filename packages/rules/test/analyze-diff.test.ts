@@ -395,11 +395,13 @@ describe("analyzeDiff", () => {
     ]);
   });
 
-  it("exposes the three high-severity rules with canonical in-memory descriptors", () => {
+  it("exposes the high-severity rules with canonical in-memory descriptors", () => {
     expect(RULES.map((rule) => rule.id).sort()).toEqual([
       "js-command-injection",
       "js-dynamic-code-execution",
       "js-unsafe-html-sink",
+      "php-command-injection",
+      "php-dynamic-code-execution",
     ]);
     expect(RULES.every((rule) => rule.severity === "high")).toBe(true);
 

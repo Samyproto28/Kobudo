@@ -1,10 +1,23 @@
 import { RULES } from "./rules/index.js";
-import type { DiffInput, RuleFinding } from "./types.js";
+import type { DiffInput, RuleFinding, RuleId } from "./types.js";
 
-const SUPPORTED_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"] as const;
+const JS_TS_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"] as const;
+const PHP_EXTENSIONS = [".php"] as const;
 
-function isSupportedFile(path: string): boolean {
-  return SUPPORTED_EXTENSIONS.some((extension) => path.endsWith(extension));
+function extensionsForRule(ruleId: RuleId): readonly string[] {
+  switch (ruleId) {
+    case "js-dynamic-code-execution":
+    case "js-command-injection":
+    case "js-unsafe-html-sink":
+      return JS_TS_EXTENSIONS;
+    case "php-dynamic-code-execution":
+    case "php-command-injection":
+      return PHP_EXTENSIONS;
+  }
+}
+
+function supportsPath(path: string, extensions: readonly string[]): boolean {
+  return extensions.some((extension) => path.endsWith(extension));
 }
 
 function compareStrings(a: string, b: string): number {
@@ -14,14 +27,15 @@ function compareStrings(a: string, b: string): number {
 }
 
 export function analyzeDiff(input: DiffInput): readonly RuleFinding[] {
-  const supportedInput: DiffInput = {
-    files: input.files.filter((file) => isSupportedFile(file.path)),
-  };
-
   const seen = new Set<string>();
   const findings: RuleFinding[] = [];
 
   for (const rule of RULES) {
+    const extensions = extensionsForRule(rule.id);
+    const supportedInput: DiffInput = {
+      files: input.files.filter((file) => supportsPath(file.path, extensions)),
+    };
+
     for (const match of rule.evaluate(supportedInput)) {
       const dedupeKey = [
         match.ruleId,
