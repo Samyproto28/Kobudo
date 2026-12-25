@@ -419,8 +419,10 @@ describe("Python rule dispatch and integration with analyzeDiff", () => {
         "php-dynamic-code-execution",
         "py-command-injection",
         "py-dynamic-code-execution",
+        "sql-excessive-privilege-grant",
         "sql-migration-rls-removal",
         "sql-permissive-rls-policy",
+        "sql-security-definer-search-path",
         "sql-table-without-rls",
       ].sort(),
     );
