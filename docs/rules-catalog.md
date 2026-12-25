@@ -118,3 +118,21 @@ Las reglas de SQL/PostgreSQL/Supabase se aplican a archivos `.sql` y migraciones
 - **Impacto:** la tabla puede quedar expuesta sin Row Level Security o sin la política que restringía el acceso a sus filas.
 - **Casos positivos:** desactivación de Row Level Security sobre tablas calificadas o sin calificar, con o sin modificadores opcionales; eliminación de política con o sin `IF EXISTS`, nombre entre comillas o cláusula de cascada; mayúsculas o minúsculas arbitrarias; varias sentencias en un mismo archivo.
 - **Casos negativos:** habilitación de Row Level Security; creación de políticas; desactivación de otros objetos; comentarios, strings y bloques dollar-quoted; sentencias sin terminador o truncadas por un hueco.
+
+## Cliente (`client-exposed-privileged-credential`)
+
+### `client-exposed-privileged-credential`
+
+| Campo | Detalle |
+|---|---|
+| ID | `client-exposed-privileged-credential` |
+| Lenguaje / input | Código cliente en `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.py` y `.php`, y declaraciones de entorno público versionadas que lleguen en el diff (`.env.example`, `.env.sample`, `.env.template`, `.env.dist`, `.env.defaults` y variantes equivalentes); solo líneas agregadas del diff normalizado |
+| Severidad orientativa | `high` |
+| Patrón / descriptor canónico | `client:env:service-role`, `client:env:connection-string`, `client:code:service-role`, `client:code:connection-string` |
+| Evidencia estática | En archivos de entorno público versionados: declaración `NEXT_PUBLIC_*` o `VITE_*` cuyo nombre corresponde a una credencial privilegiada de servicio o a una URL de conexión, o cuyo valor contiene `service_role` o un esquema de connection string `postgres://`/`postgresql://`. En código: acceso a una variable de entorno pública `NEXT_PUBLIC_*`/`VITE_*` cuyo nombre corresponde a credencial privilegiada o URL de conexión, o literal en el código con `service_role` o un esquema `postgres://`/`postgresql://`; los analysadores usan los tokenizers puros de JS/TS, Python y PHP y descartan comentarios y strings no relacionados. Nunca se abre ni lee `.env`, `.env.local`, variables de entorno del proceso ni filesystem/red. |
+| Explicación llana | El diff agrega una declaración de entorno público o código cliente que expone una credencial privilegiada de servicio o una connection string de base de datos. |
+| Impacto | La credencial privilegiada o la connection string queda disponible para quien pueda leer la configuración o el bundle del cliente y puede usarse para acceder al servicio o a la base de datos con privilegios. |
+| Casos positivos | Variables públicas `NEXT_PUBLIC_*` o `VITE_*` con nombres de credencial privilegiada de servicio (`service_role`, claves de servicio, secretos, claves privadas, administrativas o de acceso), valores con `service_role` o connection strings `postgres://`/`postgresql://`, tanto en declaraciones de entorno versionadas (incluidas comillas, `export`, espacios y comentarios en línea) como en accesos de código (`process.env`, `import.meta.env`, `os.getenv`/`os.environ`, `getenv`/`env`/`$_ENV`/`$_SERVER`); literales de código con `service_role` o connection strings; formas multilínea de cadenas y heredocs soportadas por los tokenizers. |
+| Casos negativos | `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` (URL pública y anon key), `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`; `SUPABASE_SERVICE_ROLE_KEY` y `DATABASE_URL` solo server-side o sin prefijo público; comentarios de línea/bloque; strings que no exponen credenciales; líneas eliminadas, contexto o archivos fuera del diff; extensiones no soportadas; archivos de entorno local como `.env`, `.env.local` o `.env.production`; huecos de líneas agregadas. |
+
+Los descriptores canónicos (`client:env:*` y `client:code:*`) identifican superficie y patrón sin incluir valores, nombres de variables, connection strings, credenciales ni código crudo; explicación, impacto, comentario público y evidencia tampoco copian esos datos. El servidor solo persiste la huella HMAC-SHA256 del descriptor junto con metadatos del Hallazgo.

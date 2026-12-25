@@ -1,4 +1,5 @@
 import type { Rule } from "../types.js";
+import { clientExposedPrivilegedCredentialRule } from "./client-exposed-privileged-credential.js";
 import { commandInjectionRule } from "./command-injection.js";
 import { dynamicCodeExecutionRule } from "./dynamic-code-execution.js";
 import { phpCommandInjectionRule } from "./php-command-injection.js";
@@ -25,4 +26,5 @@ export const RULES: readonly Rule[] = [
   sqlExcessivePrivilegeGrantRule,
   sqlSecurityDefinerSearchPathRule,
   sqlMigrationRlsRemovalRule,
+  clientExposedPrivilegedCredentialRule,
 ];

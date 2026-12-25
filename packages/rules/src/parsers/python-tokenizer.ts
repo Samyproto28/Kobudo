@@ -174,22 +174,29 @@ function scanLine(
       if ((quote === "'" || quote === '"') && isStringPrefix(word)) {
         const dynamic = prefixHasF(word);
         if (isTripleAt(text, end, quote)) {
-          tokens.push({ kind: "string", text: text.slice(index, end + 3), line, dynamic });
           const close = findTripleClose(text, end + 3, quote);
           if (close === -1) {
+            tokens.push({ kind: "string", text: text.slice(index), line, dynamic });
             mode = { kind: "triple", quote, dynamic };
             index = text.length;
             break;
           }
+          tokens.push({ kind: "string", text: text.slice(index, close + 3), line, dynamic });
           index = close + 3;
           continue;
         }
-        tokens.push({ kind: "string", text: text.slice(index, end + 1), line, dynamic });
         const scanned = scanQuotedLine(text, end + 1, quote);
         if (scanned.closed) {
+          tokens.push({
+            kind: "string",
+            text: text.slice(index, scanned.nextIndex),
+            line,
+            dynamic,
+          });
           index = scanned.nextIndex;
           continue;
         }
+        tokens.push({ kind: "string", text: text.slice(index), line, dynamic });
         if (scanned.trailingBackslash) {
           mode = { kind: "single", quote, dynamic };
           index = text.length;
@@ -205,22 +212,29 @@ function scanLine(
 
     if (ch === "'" || ch === '"') {
       if (isTripleAt(text, index, ch)) {
-        tokens.push({ kind: "string", text: ch + ch + ch, line, dynamic: false });
         const close = findTripleClose(text, index + 3, ch);
         if (close === -1) {
+          tokens.push({ kind: "string", text: text.slice(index), line, dynamic: false });
           mode = { kind: "triple", quote: ch, dynamic: false };
           index = text.length;
           break;
         }
+        tokens.push({ kind: "string", text: text.slice(index, close + 3), line, dynamic: false });
         index = close + 3;
         continue;
       }
-      tokens.push({ kind: "string", text: ch, line, dynamic: false });
       const scanned = scanQuotedLine(text, index + 1, ch);
       if (scanned.closed) {
+        tokens.push({
+          kind: "string",
+          text: text.slice(index, scanned.nextIndex),
+          line,
+          dynamic: false,
+        });
         index = scanned.nextIndex;
         continue;
       }
+      tokens.push({ kind: "string", text: text.slice(index), line, dynamic: false });
       if (scanned.trailingBackslash) {
         mode = { kind: "single", quote: ch, dynamic: false };
         index = text.length;

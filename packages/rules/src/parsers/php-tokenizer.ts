@@ -31,6 +31,7 @@ interface QuotedStringState {
   readonly quote: "'" | '"';
   readonly startLine: number;
   readonly dynamic: boolean;
+  readonly raw: string;
 }
 
 interface HeredocState {
@@ -39,6 +40,7 @@ interface HeredocState {
   readonly nowdoc: boolean;
   readonly startLine: number;
   readonly dynamic: boolean;
+  readonly raw: string;
 }
 
 type LexState = CodeState | BlockCommentState | QuotedStringState | HeredocState;
@@ -250,11 +252,12 @@ function scanLine(
           quote: state.quote,
           startLine: state.startLine,
           dynamic: scanned.dynamic,
+          raw: `${state.raw}${text.slice(index)}\n`,
         };
       }
       tokens.push({
         kind: "string",
-        text: "",
+        text: `${state.raw}${text.slice(index, scanned.nextIndex)}`,
         dynamic: scanned.dynamic,
         line: state.startLine,
       });
@@ -275,11 +278,13 @@ function scanLine(
           nowdoc: state.nowdoc,
           startLine: state.startLine,
           dynamic,
+          raw: `${state.raw}${text}\n`,
         };
       }
+      const contentEnd = closeIndex - state.label.length;
       tokens.push({
         kind: "heredoc",
-        text: "",
+        text: `${state.raw}${text.slice(0, contentEnd)}`,
         dynamic: state.dynamic,
         line: state.startLine,
       });
@@ -343,6 +348,7 @@ function scanLine(
           nowdoc: opener.nowdoc,
           startLine: lineNumber,
           dynamic: false,
+          raw: "",
         };
         index = text.length;
         break;
@@ -354,7 +360,7 @@ function scanLine(
       if (scanned.closed) {
         tokens.push({
           kind: "string",
-          text: "",
+          text: text.slice(index, scanned.nextIndex),
           dynamic: scanned.dynamic,
           line: lineNumber,
         });
@@ -365,6 +371,7 @@ function scanLine(
           quote: ch,
           startLine: lineNumber,
           dynamic: scanned.dynamic,
+          raw: `${text.slice(index)}\n`,
         };
         index = text.length;
       }

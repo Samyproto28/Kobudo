@@ -12,7 +12,8 @@ export type RuleId =
   | "sql-permissive-rls-policy"
   | "sql-excessive-privilege-grant"
   | "sql-security-definer-search-path"
-  | "sql-migration-rls-removal";
+  | "sql-migration-rls-removal"
+  | "client-exposed-privileged-credential";
 
 export interface AddedLine {
   readonly line: number;
