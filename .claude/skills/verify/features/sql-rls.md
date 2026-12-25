@@ -4,7 +4,7 @@ Static SQL rules review added `.sql` and migration lines for exposed tables with
 
 ## Sub-features
 
-- `sql-table-without-rls` flags a complete `CREATE TABLE` in exposed schema `public` without `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` for that table in the added SQL diff, with canonical descriptor `sql:table-public:no-rls`.
+- `sql-table-without-rls` flags a complete `CREATE TABLE` or `CREATE UNLOGGED TABLE` (including `IF NOT EXISTS`) in exposed schema `public` without `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` for that table in the added SQL diff, with canonical descriptor `sql:table-public:no-rls`.
 - `sql-permissive-rls-policy` flags `CREATE POLICY` or `ALTER POLICY` with trivial `USING (true)`, `WITH CHECK (true)` or equivalent for exposed roles (`anon`, `authenticated`, `PUBLIC` or no `TO`), with canonical descriptors such as `sql:policy:using-true:anon`.
 - `sql-migration-rls-removal` flags `ALTER TABLE ... DISABLE ROW LEVEL SECURITY` and `DROP POLICY` in added migrations, with canonical descriptors `sql:migration:disable-rls` and `sql:migration:drop-policy`.
 - The rules ignore comments, strings, dollar-quoted blocks, statements truncated by a line gap, unrelated schemas, RLS-enabled tables and policies with real predicates. Comments and evidence show rule IDs, location, explanation and impact only; they never copy raw SQL, table or policy identifiers, secrets or connection strings.
@@ -30,6 +30,6 @@ Preconditions:
 ## Gotchas
 
 - These rules are static. They never connect to PostgreSQL or Supabase, never run `anon key probe`, never read the dashboard or live RLS and never execute SQL.
-- A `CREATE TABLE` with `ENABLE ROW LEVEL SECURITY` for the same table in the same added SQL diff, or a policy with a real predicate, is a negative. Tables outside the diff and RLS state of existing tables are not guessed.
+- A `CREATE TABLE` or `CREATE UNLOGGED TABLE` with `ENABLE ROW LEVEL SECURITY` for the same table in the same added SQL diff, or a policy with a real predicate, is a negative. Unlogged tables in non-public schemas and tables outside the diff are not flagged; RLS state of existing tables is not guessed.
 - Only complete statements terminated by `;` in added lines are evaluated. Comments, strings, dollar-quoted bodies and statements truncated by a line gap do not flag.
 - Follow the shared baseline rules in [README.md](./README.md): a resolved finding is terminal for that PR so use a fresh disposable PR, never write to persistent `fixture/*` branches or historical evidence files, cleanup guards protect PRs #1–#3 and fixture PRs, and comments/evidence reject raw code, SQL, secrets, credentials, connection strings and full comment bodies.

@@ -133,6 +133,29 @@ export function ghApiOrNull(resourcePath, options = {}) {
   }
 }
 
+export function repoPath(repo, suffix) {
+  return `repos/${repo}${suffix}`;
+}
+
+export async function waitForPrHead(repo, pullNumber, expectedHeadSha, options = {}) {
+  const attempts = options.attempts ?? 20;
+  const intervalMs = options.intervalMs ?? 1000;
+  const sleepAfterLast = options.sleepAfterLast ?? false;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const pull = ghApi(repoPath(repo, `/pulls/${pullNumber}`));
+    if (pull?.head?.sha === expectedHeadSha) return pull;
+    if (attempt + 1 < attempts || sleepAfterLast) {
+      await sleep(intervalMs);
+    }
+  }
+  const message =
+    typeof options.errorMessage === 'function'
+      ? options.errorMessage({ attempts, pullNumber, expectedHeadSha })
+      : (options.errorMessage ??
+        `Timed out waiting for PR #${pullNumber} head to become ${expectedHeadSha}`);
+  throw new Error(message);
+}
+
 export function createAppJwt(env = loadEnvLocal()) {
   if (!env.GITHUB_APP_ID || !env.GITHUB_APP_PRIVATE_KEY_BASE64) {
     throw new Error('Missing GITHUB_APP_ID or GITHUB_APP_PRIVATE_KEY_BASE64 in .env.local');

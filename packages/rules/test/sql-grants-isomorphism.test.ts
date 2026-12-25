@@ -1,39 +1,10 @@
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import vm from "node:vm";
-import { build } from "esbuild";
 import { describe, expect, it } from "vitest";
-import type { DiffInput, RuleFinding } from "../src/index.js";
-
-const packageRoot = fileURLToPath(new URL("..", import.meta.url));
-const sourceRoot = path.join(packageRoot, "src");
+import type { DiffInput } from "../src/index.js";
+import { loadBrowserRules } from "./browser-sandbox.js";
 
 describe("SQL grants and security definer rules browser-like ESM isomorphism", () => {
   it("bundles and runs the new SQL rules in a bare VM context without Node globals", async () => {
-    const result = await build({
-      entryPoints: [path.join(sourceRoot, "index.ts")],
-      bundle: true,
-      format: "iife",
-      globalName: "KobudoRules",
-      platform: "browser",
-      write: false,
-      logLevel: "silent",
-    });
-    const bundle = result.outputFiles?.[0]?.text;
-    expect(bundle).toBeDefined();
-
-    const sandbox: Record<string, unknown> = {};
-    vm.createContext(sandbox);
-    expect(vm.runInContext("typeof process", sandbox)).toBe("undefined");
-    expect(vm.runInContext("typeof require", sandbox)).toBe("undefined");
-    expect(vm.runInContext("typeof Buffer", sandbox)).toBe("undefined");
-    expect(vm.runInContext("typeof fetch", sandbox)).toBe("undefined");
-    vm.runInContext(bundle ?? "", sandbox);
-
-    const rules = sandbox.KobudoRules as {
-      analyzeDiff(input: DiffInput): readonly RuleFinding[];
-    };
-    expect(typeof rules.analyzeDiff).toBe("function");
+    const rules = await loadBrowserRules();
 
     const file = "supabase/migrations/300_grants.sql";
     const positive: DiffInput = {

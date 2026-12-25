@@ -6,7 +6,7 @@ Deterministic PHP rules review added `.php` lines for dynamic code execution and
 
 - `php-dynamic-code-execution` flags added `eval(...)` calls outside comments and strings, with canonical descriptor `php:eval:call`.
 - `php-command-injection` flags added `shell_exec`, `system`, `exec`, `passthru`, `popen` and `proc_open` calls whose command argument is not a literal, with canonical descriptors such as `php:shell_exec:dynamic-command` or `php:system:dynamic-command`.
-- The rules ignore `//`, `#` and `/* */` comments, single-quoted and double-quoted strings, heredoc and nowdoc blocks without dynamic arguments, literal commands, method calls and truncated calls.
+- The rules treat content outside PHP tags as HTML/text and emit no findings there: PHP starts at `<?php` (case-insensitive), `<?=` or `<?` and ends at `?>`. Closing tags inside comments, strings and heredocs remain content, and tag state resets to HTML at added-line gaps. They ignore `//`, `#` and `/* */` comments, single-quoted and double-quoted strings, heredoc and nowdoc blocks without dynamic arguments, literal commands, method calls and truncated calls.
 - Comments and evidence show rule IDs, location, explanation and impact only; they never copy PHP source, arguments, secrets or raw descriptor text.
 
 ## How to get to it (user POV)
@@ -31,5 +31,6 @@ Preconditions:
 
 - `eval` inside comments, single/double-quoted strings, heredoc or nowdoc blocks is a negative, and arbitrary literals such as `shell_exec('ls -la')` do not flag.
 - Only added lines in the diff are analyzed. Deleted or unchanged lines do not produce findings, and a call truncated by a line gap is not treated as complete.
+- Content outside PHP tags is HTML/text and produces no findings: `<?php` (case-insensitive), `<?=` or `<?` opens PHP and `?>` returns to HTML. Closing tags inside comments, strings and heredocs stay content, and after a line gap a PHP line needs an opening tag again.
 - Follow the shared baseline rules in [README.md](./README.md): a resolved finding is terminal for that PR so use a fresh disposable PR, never write to persistent `fixture/*` branches or historical evidence files, cleanup guards protect PRs #1–#3 and fixture PRs, and comments/evidence reject raw code, SQL, secrets, credentials, connection strings and full comment bodies.
 - `result.json` stores only safe metadata, IDs, SHAs, flags or hashes, assertions and URLs.

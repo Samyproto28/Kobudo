@@ -88,6 +88,8 @@ Extension evidence goes in `verification/evidence/slice-1-esqueleto/extension-<r
 
 Proof standards: exercise the real GitHub user path and capture both the action and resulting state. Assert the Kobudo comment by marker `<!-- kobudo-security:review -->`, not by author alone, because other bots also comment. Wait for the Check `status` to be `completed` and assert its `conclusion`, `details_url`, `external_id` and output. Confirm the single-comment invariant by marker count and stable comment ID. Confirm old head Checks remain intact. A `202` webhook response or a pending Check is not proof. Keep evidence files after cleanup; never write secrets, raw code, SQL or full comment bodies into evidence.
 
+The harness runs a pure privacy guard over Check titles and summaries before storing them and over the serialized `result.json` and `summary.md` before writing them. It detects raw code, raw SQL, diff hunks or lines, secrets or tokens, connection strings and known fixture forbidden fragments, and reports only safe metadata (category names and counts), never the matched text. A leaking Check title or summary fails the harness before that value is stored; a leaking final evidence document is replaced by a redacted safe-failure document and summary instead of being written with the leak.
+
 ## Cleanup
 
 `verify-staging.mjs` closes only the disposable PRs it created and deletes only the `verify/slice1-*` branches it created in a `finally` block, including after failed assertions. Hard guards reject closing PRs #1, #2, #3 or any persisted fixture PR, and reject deleting or writing to any `fixture/*` branch. Never close or delete the seeded fixture PRs #1, #2 or #3 or their `fixture/*` branches. If a run is interrupted, inspect open verification PRs and branches and remove only `verify/slice1-*` artifacts:
@@ -108,7 +110,7 @@ for f in .claude/skills/verify/scripts/*.mjs; do node --check "$f"; done
 node .claude/skills/verify/scripts/check-verify-skill.mjs
 ```
 
-`check-verify-skill.mjs` validates the feature entry contract and README links, the run-ID evidence path resolver and historical-file guards, the cleanup guards, the persistent and re-check fixture manifest coverage, and script syntax.
+`check-verify-skill.mjs` validates the feature entry contract and README links, the run-ID evidence path resolver and historical-file guards, the cleanup guards, the persistent and re-check fixture manifest coverage, the privacy guard with synthetic leaky code, SQL, diff, secret, token and connection-string samples (asserting detection, redacted failure and no echoed matched text), and script syntax.
 
 ## Helpers
 
@@ -116,6 +118,7 @@ node .claude/skills/verify/scripts/check-verify-skill.mjs
 - `node .claude/skills/verify/scripts/seed-fixtures.mjs [--repo OWNER/REPO] [--run-id ID]` idempotently seeds/verifies persistent `fixture/*` fixtures and writes `fixture-prs.json`.
 - `node .claude/skills/verify/scripts/verify-staging.mjs [--base-url URL] [--repo OWNER/REPO] [--run-id ID] [--timeout-ms MS]` runs the Slice 1 extension E2E and writes `result.json` and `summary.md` under the extension evidence folder.
 - `node .claude/skills/verify/scripts/check-verify-skill.mjs` runs the offline local validation checks.
-- `.claude/skills/verify/scripts/lib.mjs` holds shared argument, env, GitHub App JWT, `gh api`, polling, run-ID evidence path and cleanup-guard helpers. Never print values read from `.env.local`.
+- `.claude/skills/verify/scripts/lib.mjs` holds shared argument, env, GitHub App JWT, `gh api`, repo path, PR head polling, run-ID evidence path and cleanup-guard helpers. Never print values read from `.env.local`.
 - `.claude/skills/verify/scripts/fixtures.mjs` holds the pure synthetic fixture and re-check manifest used by the seed helper, the harness and the local check.
+- `.claude/skills/verify/scripts/privacy-guard.mjs` holds the pure offline privacy guard used by the harness and the local check; it reports categories and counts only and never echoes matched text.
 - Feature map: `.claude/skills/verify/features/README.md` with one file per user-facing feature.

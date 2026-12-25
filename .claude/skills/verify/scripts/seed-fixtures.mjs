@@ -7,21 +7,18 @@ import {
   ghApi,
   ghApiOrNull,
   parseCliArgs,
+  repoPath,
   resolveExtensionEvidenceContext,
   resolveRepo,
-  sleep,
+  waitForPrHead,
   writeJsonFile,
 } from './lib.mjs';
 import { LEGACY_FIXTURES, PERSISTENT_FIXTURES } from './fixtures.mjs';
 
-function repoPath(suffix) {
-  return `repos/${repo}${suffix}`;
-}
-
 function ensureBranch(branch, mainSha) {
-  const existing = ghApiOrNull(repoPath(`/git/ref/heads/${branch}`));
+  const existing = ghApiOrNull(repoPath(repo, `/git/ref/heads/${branch}`));
   if (existing?.object?.sha) return existing.object.sha;
-  ghApi(repoPath('/git/refs'), {
+  ghApi(repoPath(repo, '/git/refs'), {
     method: 'POST',
     body: { ref: `refs/heads/${branch}`, sha: mainSha },
   });
@@ -30,7 +27,7 @@ function ensureBranch(branch, mainSha) {
 
 function readFileOnBranch(branch, filePath) {
   const response = ghApiOrNull(
-    repoPath(`/contents/${filePath}?ref=${encodeURIComponent(branch)}`),
+    repoPath(repo, `/contents/${filePath}?ref=${encodeURIComponent(branch)}`),
   );
   if (!response || Array.isArray(response) || typeof response.content !== 'string') {
     return null;
@@ -52,7 +49,7 @@ function ensureFileOnBranch(branch, branchHeadSha, filePath, content, commitMess
     branch,
   };
   if (existing?.sha) body.sha = existing.sha;
-  const response = ghApi(repoPath(`/contents/${filePath}`), { method: 'PUT', body });
+  const response = ghApi(repoPath(repo, `/contents/${filePath}`), { method: 'PUT', body });
   const commitSha = response?.commit?.sha;
   if (typeof commitSha !== 'string' || commitSha.length === 0) {
     throw new Error(`Fixture file update on ${branch} did not return a commit SHA`);
@@ -63,7 +60,7 @@ function ensureFileOnBranch(branch, branchHeadSha, filePath, content, commitMess
 function findOpenPrForBranch(branch) {
   const owner = repo.split('/')[0];
   const head = encodeURIComponent(`${owner}:${branch}`);
-  const pulls = ghApi(repoPath(`/pulls?state=open&head=${head}&per_page=100`));
+  const pulls = ghApi(repoPath(repo, `/pulls?state=open&head=${head}&per_page=100`));
   if (!Array.isArray(pulls)) return null;
   return (
     pulls.find(
@@ -75,7 +72,7 @@ function findOpenPrForBranch(branch) {
 function ensurePullRequest(fixture, branch) {
   const existing = findOpenPrForBranch(branch);
   if (existing) return existing;
-  return ghApi(repoPath('/pulls'), {
+  return ghApi(repoPath(repo, '/pulls'), {
     method: 'POST',
     body: {
       title: fixture.title,
@@ -86,27 +83,18 @@ function ensurePullRequest(fixture, branch) {
   });
 }
 
-const PR_HEAD_POLL_ATTEMPTS = 20;
-const PR_HEAD_POLL_INTERVAL_MS = 1000;
-
-async function waitForPrHead(pullNumber, expectedHeadSha) {
-  for (let attempt = 0; attempt < PR_HEAD_POLL_ATTEMPTS; attempt += 1) {
-    const pull = ghApi(repoPath(`/pulls/${pullNumber}`));
-    if (pull?.head?.sha === expectedHeadSha) return pull;
-    if (attempt + 1 < PR_HEAD_POLL_ATTEMPTS) {
-      await sleep(PR_HEAD_POLL_INTERVAL_MS);
-    }
-  }
-  throw new Error(
-    `Fixture PR #${pullNumber} head did not reach the seeded commit SHA after ${PR_HEAD_POLL_ATTEMPTS} attempts`,
-  );
-}
+const PR_HEAD_WAIT_OPTIONS = {
+  attempts: 20,
+  intervalMs: 1000,
+  errorMessage: ({ pullNumber, attempts }) =>
+    `Fixture PR #${pullNumber} head did not reach the seeded commit SHA after ${attempts} attempts`,
+};
 
 async function recordPersistentFixture(fixture, pull, expectedHeadSha) {
   if (!Number.isInteger(pull?.number)) {
     throw new Error(`Fixture ${fixture.key} is missing its PR number`);
   }
-  const fullPr = await waitForPrHead(pull.number, expectedHeadSha);
+  const fullPr = await waitForPrHead(repo, pull.number, expectedHeadSha, PR_HEAD_WAIT_OPTIONS);
   const headSha = fullPr?.head?.sha;
   if (typeof headSha !== 'string' || headSha.length === 0) {
     throw new Error(`Fixture PR #${pull.number} is missing its head SHA`);
@@ -128,7 +116,7 @@ async function recordPersistentFixture(fixture, pull, expectedHeadSha) {
 }
 
 function verifyAndRecordLegacyFixture(fixture) {
-  const pull = ghApi(repoPath(`/pulls/${fixture.number}`));
+  const pull = ghApi(repoPath(repo, `/pulls/${fixture.number}`));
   if (!pull || pull.number !== fixture.number) {
     throw new Error(`Fixture PR #${fixture.number} was not found`);
   }
@@ -143,13 +131,13 @@ function verifyAndRecordLegacyFixture(fixture) {
     throw new Error(`Fixture PR #${fixture.number} is missing its head SHA`);
   }
 
-  const rawComments = ghApi(repoPath(`/issues/${fixture.number}/comments?per_page=100`));
+  const rawComments = ghApi(repoPath(repo, `/issues/${fixture.number}/comments?per_page=100`));
   const comments = Array.isArray(rawComments) ? rawComments : [];
   const kobudoComments = comments.filter(
     (comment) =>
       typeof comment.body === 'string' && comment.body.includes(REVIEW_COMMENT_MARKER),
   );
-  const rawChecks = ghApi(repoPath(`/commits/${headSha}/check-runs`));
+  const rawChecks = ghApi(repoPath(repo, `/commits/${headSha}/check-runs`));
   const checks = Array.isArray(rawChecks?.check_runs)
     ? rawChecks.check_runs.filter((check) => check.name === CHECK_NAME)
     : [];
@@ -210,7 +198,7 @@ try {
   runId = evidenceContext.runId;
   evidenceDir = evidenceContext.evidenceDir;
 
-  const mainRef = ghApi(repoPath('/git/ref/heads/main'));
+  const mainRef = ghApi(repoPath(repo, '/git/ref/heads/main'));
   mainSha = mainRef?.object?.sha;
   if (typeof mainSha !== 'string' || mainSha.length === 0) {
     throw new Error('main branch ref is missing');

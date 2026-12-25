@@ -1,3 +1,4 @@
+import { splitTokenArguments } from "../parsers/argument-splitter.js";
 import {
   isPhpIdent,
   isPhpPunct,
@@ -130,29 +131,7 @@ export function splitPhpArguments(
   openIndex: number,
   closeIndex: number,
 ): readonly (readonly PhpToken[])[] {
-  const args: PhpToken[][] = [];
-  let current: PhpToken[] = [];
-  let depth = 0;
-
-  for (let index = openIndex + 1; index < closeIndex; index++) {
-    const token = tokens[index];
-    if (token === undefined) continue;
-    if (token.kind === "punct") {
-      if (token.text === "(" || token.text === "[" || token.text === "{") {
-        depth++;
-      } else if (token.text === ")" || token.text === "]" || token.text === "}") {
-        depth--;
-      } else if (depth === 0 && token.text === ",") {
-        args.push(current);
-        current = [];
-        continue;
-      }
-    }
-    current.push(token);
-  }
-
-  if (current.length > 0) args.push(current);
-  return args;
+  return splitTokenArguments(tokens, openIndex, closeIndex);
 }
 
 export function isPhpLiteralArgument(tokens: readonly PhpToken[]): boolean {

@@ -117,13 +117,20 @@ describe("client-exposed-privileged-credential env declarations", () => {
       ".env.dist",
       ".env.defaults",
       ".env.production.example",
+      ".env.production",
+      ".env.development",
+      ".env.staging",
+      ".env.test",
       "config/.env.example",
+      "config/.env.production",
       "env.example",
     ];
     const unsupportedPaths = [
       ".env",
       ".env.local",
-      ".env.production",
+      ".env.production.local",
+      ".env.development.local",
+      ".env.staging.local",
       ".env.example.local",
       "README.md",
       "config/.env.local",
@@ -143,12 +150,17 @@ describe("client-exposed-privileged-credential env declarations", () => {
       findings.map((finding) => [finding.file, finding.pattern.normalized]),
     ).toEqual([
       [".env.defaults", "client:env:service-role"],
+      [".env.development", "client:env:service-role"],
       [".env.dist", "client:env:service-role"],
       [".env.example", "client:env:service-role"],
+      [".env.production", "client:env:service-role"],
       [".env.production.example", "client:env:service-role"],
       [".env.sample", "client:env:service-role"],
+      [".env.staging", "client:env:service-role"],
       [".env.template", "client:env:service-role"],
+      [".env.test", "client:env:service-role"],
       ["config/.env.example", "client:env:service-role"],
+      ["config/.env.production", "client:env:service-role"],
       ["env.example", "client:env:service-role"],
     ]);
   });
@@ -726,11 +738,49 @@ describe("client-exposed-privileged-credential PHP code", () => {
           '$obj->getenv("NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY");',
           'SomeClass::getenv("NEXT_PUBLIC_DATABASE_URL");',
           'function getenv($name) { return $name; }',
+          'Foo\\getenv("NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY");',
+          'Foo\\env("VITE_SUPABASE_SERVICE_ROLE_KEY");',
+          'Vendor\\Package\\env("NEXT_PUBLIC_DATABASE_URL");',
+          '$namespaced = Foo\\getenv("NEXT_PUBLIC_DATABASE_URL");',
         ]),
       ]),
     );
 
     expect(findings).toEqual([]);
+  });
+
+  it("flags global namespace env calls and ignores namespaced calls", () => {
+    const findings = analyzeDiff(
+      diff([
+        codeFile("app/client.php", [
+          "<?php",
+          '$globalGetenv = \\getenv("NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY");',
+          '$globalEnv = \\env("VITE_SUPABASE_SERVICE_KEY");',
+          '$namespacedGetenv = Foo\\getenv("NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY");',
+          '$namespacedEnv = Foo\\env("VITE_SUPABASE_SERVICE_KEY");',
+          '$deepNamespaced = Foo\\Bar\\getenv("NEXT_PUBLIC_DATABASE_URL");',
+        ]),
+      ]),
+    );
+
+    expect(project(findings)).toEqual([
+      {
+        ruleId: RULE_ID,
+        file: "app/client.php",
+        line: 2,
+        severity: "high",
+        normalized: "client:code:service-role",
+        occurrence: 1,
+      },
+      {
+        ruleId: RULE_ID,
+        file: "app/client.php",
+        line: 3,
+        severity: "high",
+        normalized: "client:code:service-role",
+        occurrence: 2,
+      },
+    ]);
   });
 
   it("captures heredoc and multiline string content and resets state at gaps", () => {
@@ -744,7 +794,7 @@ describe("client-exposed-privileged-credential PHP code", () => {
       { line: 7, text: '// $ignored = "service_role";' },
       { line: 10, text: "/* comment opens" },
       { line: 11, text: '$hidden = "service_role";' },
-      { line: 15, text: `$afterGap = "${DATABASE_URL_TLS}";` },
+      { line: 15, text: `<?php $afterGap = "${DATABASE_URL_TLS}";` },
     ];
     const findings = analyzeDiff(diff([{ path: "app/client/state.php", addedLines: lines }]));
 
@@ -933,9 +983,9 @@ describe("client-exposed-privileged-credential multiline string content", () => 
         finding.occurrence,
       ]),
     ).toEqual([
-      [2, "client:code:service-role", 1],
-      [4, "client:code:connection-string", 1],
-      [6, "client:code:connection-string", 2],
+      [1, "client:code:service-role", 1],
+      [3, "client:code:connection-string", 1],
+      [5, "client:code:connection-string", 2],
     ]);
     const dump = JSON.stringify(findings);
     for (const forbidden of [
@@ -956,14 +1006,18 @@ describe("client-exposed-privileged-credential scope, dedupe and privacy", () =>
   it("only scans supported files and added lines, ignoring removed/context data and unsupported extensions", () => {
     const supported = [
       codeFile(".env.example", [`NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=${SERVICE_SECRET}`]),
+      codeFile(".env.production", [`NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=${SERVICE_SECRET}`]),
       codeFile("src/app.ts", ["const key = process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY;"]),
       codeFile("scripts/app.py", ['key = os.getenv("NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY")']),
-      codeFile("app/app.php", ['$key = getenv("NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY");']),
+      codeFile("app/app.php", [
+        "<?php",
+        '$key = getenv("NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY");',
+      ]),
     ];
     const unsupportedPaths = [
       ".env",
       ".env.local",
-      ".env.production",
+      ".env.production.local",
       ".env.example.local",
       "README.md",
       "data.json",
@@ -993,8 +1047,16 @@ describe("client-exposed-privileged-credential scope, dedupe and privacy", () =>
       },
       {
         ruleId: RULE_ID,
-        file: "app/app.php",
+        file: ".env.production",
         line: 1,
+        severity: "high",
+        normalized: "client:env:service-role",
+        occurrence: 1,
+      },
+      {
+        ruleId: RULE_ID,
+        file: "app/app.php",
+        line: 2,
         severity: "high",
         normalized: "client:code:service-role",
         occurrence: 1,

@@ -25,11 +25,16 @@ const PATH_POOL = [
   ".env.dist",
   ".env.defaults",
   ".env.production.example",
+  ".env.production",
+  ".env.development",
+  ".env.staging",
+  ".env.test",
   "config/.env.example",
   "env.example",
   ".env",
   ".env.local",
-  ".env.production",
+  ".env.production.local",
+  ".env.development.local",
   ".env.example.local",
   "src/client.ts",
   "src/component.tsx",
@@ -129,18 +134,47 @@ function randomDiffInput(rng: () => number): DiffInput {
   return { files };
 }
 
-const ENV_TEMPLATE_SUFFIXES = [".example", ".sample", ".template", ".dist", ".defaults"];
+const ENV_SUFFIXES = [
+  "example",
+  "sample",
+  "template",
+  "dist",
+  "defaults",
+  "production",
+  "development",
+  "staging",
+  "test",
+  "testing",
+  "preview",
+  "qa",
+  "prod",
+  "dev",
+  "ci",
+  "uat",
+  "demo",
+  "sandbox",
+  "sbx",
+  "beta",
+  "alpha",
+  "canary",
+  "release",
+  "stage",
+];
 
 function isSupportedPath(path: string): boolean {
   if ([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py", ".php"].some((extension) => path.endsWith(extension))) {
     return true;
   }
   const basename = path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1).toLowerCase();
-  const startsLikeEnv = basename.startsWith(".env") || basename.startsWith("env.");
-  return (
-    startsLikeEnv &&
-    ENV_TEMPLATE_SUFFIXES.some((suffix) => basename.endsWith(suffix))
-  );
+  const parts = basename.split(".");
+  const startsWithDot = parts[0] === "";
+  const envIndex = startsWithDot ? 1 : 0;
+  if (parts[envIndex] !== "env") return false;
+  const suffixes = parts.slice(envIndex + 1);
+  if (suffixes.length === 0) return false;
+  if (suffixes.includes("local")) return false;
+  const last = suffixes[suffixes.length - 1];
+  return last !== undefined && ENV_SUFFIXES.includes(last);
 }
 
 function assertContract(input: DiffInput): void {

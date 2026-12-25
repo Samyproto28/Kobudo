@@ -1,21 +1,14 @@
 import type { SqlToken } from "../parsers/sql-lexer.js";
 import {
   isSqlWord,
-  parseSqlAlterTableHeader,
+  parseSqlAlterTableRls,
   parseSqlStatements,
 } from "../parsers/sql-parser.js";
 import type { Rule, RuleMatch } from "../types.js";
 
 function isDisableRlsStatement(tokens: readonly SqlToken[]): boolean {
-  const header = parseSqlAlterTableHeader(tokens);
-  if (header === undefined) return false;
-  const action = header.actionIndex;
-  return (
-    isSqlWord(tokens[action], "DISABLE") &&
-    isSqlWord(tokens[action + 1], "ROW") &&
-    isSqlWord(tokens[action + 2], "LEVEL") &&
-    isSqlWord(tokens[action + 3], "SECURITY")
-  );
+  const rls = parseSqlAlterTableRls(tokens);
+  return rls !== undefined && rls.action === "disable";
 }
 
 function isDropPolicyStatement(tokens: readonly SqlToken[]): boolean {

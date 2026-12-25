@@ -60,6 +60,22 @@ const expectedGolden = [
   },
   {
     ruleId: "client-exposed-privileged-credential",
+    file: ".env.production",
+    line: 1,
+    severity: "high",
+    normalized: "client:env:service-role",
+    occurrence: 1,
+  },
+  {
+    ruleId: "client-exposed-privileged-credential",
+    file: ".env.production",
+    line: 2,
+    severity: "high",
+    normalized: "client:env:connection-string",
+    occurrence: 1,
+  },
+  {
+    ruleId: "client-exposed-privileged-credential",
     file: "app/client.php",
     line: 2,
     severity: "high",

@@ -5,7 +5,7 @@ Static SQL rules review added `.sql` and migration lines for excessive privilege
 ## Sub-features
 
 - `sql-excessive-privilege-grant` flags complete `GRANT ALL`, global object grants, write/DDL privileges or `ALTER DEFAULT PRIVILEGES` granted to `PUBLIC`, `anon` or `authenticated`, with canonical descriptors such as `sql:grant:all:authenticated` or `sql:grant:default:anon`.
-- `sql-security-definer-search-path` flags `CREATE FUNCTION` or `PROCEDURE` with `SECURITY DEFINER` that lacks a fixed hardened `SET search_path` without `pg_temp`, `pg_temp_*` or `$user`, with canonical descriptor `sql:security-definer:search-path-missing`.
+- `sql-security-definer-search-path` flags `CREATE FUNCTION` or `PROCEDURE` with `SECURITY DEFINER` that lacks a fixed hardened `SET search_path` without `pg_temp`, `pg_temp_*` or `$user`, with canonical descriptor `sql:security-definer:search-path-missing`. Search path values inside a SQL string respect double-quoted identifiers, doubled/escaped quotes, whitespace and commas; lists such as `'"$user", public'` or `'public, "$user"'` flag, malformed or unclosed quotes flag, and hardened lists such as `'pg_catalog, public'` or `pg_catalog, public` do not.
 - The rules ignore `GRANT SELECT` scoped to a table, grants to `service_role`, hardened paths such as `SET search_path = pg_catalog, public`, comments, strings, dollar-quoted bodies and truncated statements. Comments and evidence show rule IDs, location, explanation and impact only; they never copy raw SQL, function names, bodies, secrets or connection strings.
 
 ## How to get to it (user POV)
@@ -29,6 +29,6 @@ Preconditions:
 ## Gotchas
 
 - These rules are static. They never connect to PostgreSQL or Supabase, never run `anon key probe`, never read the dashboard or live RLS and never execute SQL or functions.
-- A scoped `GRANT SELECT`, grants to non-exposed roles such as `service_role`, and a `SECURITY DEFINER` routine with a fixed hardened path such as `SET search_path = pg_catalog, public` are negatives.
+- A scoped `GRANT SELECT`, grants to non-exposed roles such as `service_role`, and a `SECURITY DEFINER` routine with a fixed hardened path such as `SET search_path = pg_catalog, public` or `SET search_path = 'pg_catalog, public'` are negatives. Quoted embedded values containing `"$user"` or `"pg_temp"` are positives.
 - Only complete statements terminated by `;` in added lines are evaluated. Comments, strings, dollar-quoted function bodies and statements truncated by a line gap do not flag.
 - Follow the shared baseline rules in [README.md](./README.md): a resolved finding is terminal for that PR so use a fresh disposable PR, never write to persistent `fixture/*` branches or historical evidence files, cleanup guards protect PRs #1–#3 and fixture PRs, and comments/evidence reject raw code, SQL, secrets, credentials, connection strings and full comment bodies.

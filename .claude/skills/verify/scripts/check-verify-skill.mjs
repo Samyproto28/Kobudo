@@ -27,6 +27,11 @@ import {
   RECHECK_VERTICALS,
   REQUIRED_EXTENSION_RULE_IDS,
 } from './fixtures.mjs';
+import {
+  detectForbiddenContent,
+  guardCheckPresentation,
+  prepareEvidenceDocuments,
+} from './privacy-guard.mjs';
 
 function must(condition, message) {
   if (!condition) throw new Error(message);
@@ -463,6 +468,251 @@ function validateFixtureManifest() {
   };
 }
 
+function validatePrivacyGuard() {
+  const safeCheck = {
+    title: 'Revisión de PR con hallazgos',
+    summary:
+      'Se revisó el diff actual (3 archivos revisados) y se encontraron 2 hallazgos activos. Por severidad: Alta 2, Media 0, Baja 0.',
+    detailsUrl: 'https://github.com/acme/demo/pull/9#issuecomment-1000',
+  };
+  const safeEvidence = {
+    ok: true,
+    runId: '20261225-120000-ab12',
+    startedAt: '2026-12-25T12:00:00.000Z',
+    finishedAt: '2026-12-25T12:01:00.000Z',
+    target: { baseUrl: 'https://staging.example.test', repo: 'acme/demo' },
+    assertions: [
+      {
+        name: 'fixture_sql_rls_positive_comment_rule_ids',
+        ok: true,
+        actual: { expected: ['sql-table-without-rls'], present: ['sql-table-without-rls'] },
+      },
+    ],
+    evidence: {
+      persistentFixtures: [
+        {
+          key: 'sql-rls-positive',
+          check: safeCheck,
+          comment: safeEvidenceComment(),
+        },
+      ],
+    },
+    cleanup: { closedPrs: [], deletedBranches: [], errors: [] },
+    error: null,
+  };
+  const safeReport = detectForbiddenContent(safeEvidence, {
+    forbiddenFragments: ['CREATE TABLE', 'eval($payload)'],
+  });
+  must(
+    safeReport.ok,
+    `safe evidence must pass privacy guard: ${safeReport.categories.join(',')}`,
+  );
+  const safeCheckGuard = guardCheckPresentation({
+    ...safeCheck,
+    forbiddenFragments: ['CREATE TABLE', 'eval($payload)'],
+  });
+  must(safeCheckGuard.ok, 'safe Check presentation must pass privacy guard');
+
+  const leaks = [
+    {
+      category: 'raw-code',
+      title: 'el.innerHTML = message',
+      summary: 'safe summary',
+      needle: 'el.innerHTML = message',
+    },
+    {
+      category: 'raw-code',
+      title: 'safe title',
+      summary: 'eval($payload)',
+      needle: 'eval($payload)',
+    },
+    {
+      category: 'raw-sql',
+      title: 'safe title',
+      summary: 'GRANT ALL ON TABLE public.orders TO authenticated;',
+      needle: 'GRANT ALL',
+    },
+    {
+      category: 'diff',
+      title: 'safe title',
+      summary: '@@ -0,0 +1 @@\n+const added = "value";',
+      needle: '+const added',
+    },
+    {
+      category: 'secret-token',
+      title: 'safe title',
+      summary: 'token ghp_1234567890abcdefghij1234567890',
+      needle: 'ghp_1234567890',
+    },
+    {
+      category: 'connection-string',
+      title: 'postgres://synthetic_user:synthetic_pass@db.example.invalid:5432/demo',
+      summary: 'safe summary',
+      needle: 'postgres://synthetic_user',
+    },
+    {
+      category: 'fixture-fragment',
+      title: 'safe title',
+      summary: 'commentary leak_marker_fixture_ticket99 here',
+      needle: 'leak_marker_fixture_ticket99',
+      fragments: ['leak_marker_fixture_ticket99'],
+    },
+  ];
+
+  for (const leak of leaks) {
+    const fragments = leak.fragments ?? [];
+    const report = detectForbiddenContent(
+      { check: { title: leak.title, summary: leak.summary } },
+      { forbiddenFragments: fragments },
+    );
+    must(!report.ok, `${leak.category} leak must be detected`);
+    must(
+      report.categories.includes(leak.category),
+      `${leak.category} leak must report category ${leak.category}, got ${report.categories.join(',')}`,
+    );
+    must(
+      !JSON.stringify(report).includes(leak.needle),
+      `${leak.category} report must not echo matched text`,
+    );
+
+    const checkGuard = guardCheckPresentation({
+      title: leak.title,
+      summary: leak.summary,
+      detailsUrl: safeCheck.detailsUrl,
+      forbiddenFragments: fragments,
+    });
+    must(!checkGuard.ok, `${leak.category} Check title/summary leak must fail`);
+    must(
+      typeof checkGuard.error === 'string' &&
+        checkGuard.error.length > 0 &&
+        !checkGuard.error.includes(leak.needle),
+      `${leak.category} Check guard error must be safe`,
+    );
+    must(
+      !JSON.stringify(checkGuard).includes(leak.needle),
+      `${leak.category} Check guard result must not echo matched text`,
+    );
+
+    const leakyEvidence = prepareEvidenceDocuments({
+      result: {
+        ok: false,
+        runId: '20261225-120000-ab12',
+        startedAt: '2026-12-25T12:00:00.000Z',
+        finishedAt: '2026-12-25T12:01:00.000Z',
+        evidenceDir: 'verification/evidence/slice-1-esqueleto/extension-20261225-120000-ab12',
+        assertions: [],
+        evidence: { check: { title: leak.title, summary: leak.summary } },
+        cleanup: { closedPrs: [], deletedBranches: [], errors: [] },
+        error: null,
+      },
+      summary: '# Verification evidence — Slice 1 esqueleto\n\n- Result: FAIL\n',
+      forbiddenFragments: fragments,
+    });
+    must(!leakyEvidence.ok, `${leak.category} evidence leak must fail`);
+    must(
+      !JSON.stringify(leakyEvidence).includes(leak.needle),
+      `${leak.category} prepared evidence must not echo matched text`,
+    );
+    must(
+      !JSON.stringify(leakyEvidence.result).includes(leak.needle) &&
+        !leakyEvidence.summary.includes(leak.needle),
+      `${leak.category} redacted evidence must not contain raw text`,
+    );
+    const redactedReport = detectForbiddenContent(
+      { result: leakyEvidence.result, summary: leakyEvidence.summary },
+      { forbiddenFragments: fragments },
+    );
+    must(
+      redactedReport.ok,
+      `${leak.category} redacted evidence must itself pass the privacy guard`,
+    );
+  }
+
+  const leakyResult = {
+    ...safeEvidence,
+    ok: false,
+    error: null,
+    evidence: {
+      persistentFixtures: [
+        {
+          key: 'leaky-fixture',
+          comment: safeEvidenceComment(),
+          check: {
+            ...safeCheck,
+            output: {
+              title: 'safe title',
+              summary: 'el.innerHTML = message and postgres://synthetic_user:synthetic_pass@db.example.invalid:5432/demo',
+            },
+          },
+        },
+      ],
+    },
+  };
+  const leakySummary = [
+    '# Verification evidence — Slice 1 esqueleto',
+    '',
+    '- Result: PASS',
+    '- Error: CREATE TABLE public.orders (id int);',
+    '',
+  ].join('\n');
+  const prepared = prepareEvidenceDocuments({
+    result: leakyResult,
+    summary: leakySummary,
+    forbiddenFragments: ['CREATE TABLE'],
+  });
+  must(!prepared.ok, 'leaky evidence documents must fail privacy guard');
+  must(
+    typeof prepared.error === 'string' &&
+      prepared.error.includes('Privacy guard') &&
+      !prepared.error.includes('el.innerHTML') &&
+      !prepared.error.includes('CREATE TABLE') &&
+      !prepared.error.includes('postgres://'),
+    'redacted evidence error must carry categories only',
+  );
+  const combined = `${JSON.stringify(prepared.result)}\n${prepared.summary}`;
+  for (const needle of [
+    'el.innerHTML = message',
+    'postgres://synthetic_user',
+    'CREATE TABLE public.orders',
+    'service_role_synthetic',
+  ]) {
+    must(!combined.includes(needle), `redacted evidence must not leak ${needle}`);
+  }
+  must(prepared.result.ok === false, 'redacted evidence result must be a failure');
+
+  const safePrepared = prepareEvidenceDocuments({
+    result: safeEvidence,
+    summary: '# Verification evidence — Slice 1 esqueleto\n\n- Result: PASS\n- Run ID: 20261225-120000-ab12\n',
+    forbiddenFragments: ['CREATE TABLE', 'eval($payload)'],
+  });
+  must(safePrepared.ok, 'safe evidence documents must pass privacy guard');
+  must(safePrepared.error === null, 'safe evidence documents must have no guard error');
+  must(safePrepared.result.ok === true, 'safe evidence documents must preserve the result');
+
+  const scriptPath = path.join(REPO_ROOT, '.claude/skills/verify/scripts/verify-staging.mjs');
+  const script = fs.readFileSync(scriptPath, 'utf8');
+  must(
+    script.includes("from './privacy-guard.mjs'") &&
+      script.includes('guardCheckPresentation') &&
+      script.includes('prepareEvidenceDocuments'),
+    'verify-staging must wire the privacy guard for Check output and evidence',
+  );
+  return 'ok';
+}
+
+function safeEvidenceComment() {
+  return {
+    id: '1000',
+    url: 'https://github.com/acme/demo/pull/9#issuecomment-1000',
+    body_sha256: 'a'.repeat(64),
+    body_bytes: 200,
+    marker_present: true,
+    active_findings_announced: true,
+    no_findings_notice: false,
+    has_code_fence: false,
+  };
+}
+
 function validateScriptSyntax() {
   const scriptsDir = path.join(REPO_ROOT, '.claude/skills/verify/scripts');
   const expected = [
@@ -472,6 +722,7 @@ function validateScriptSyntax() {
     'fixtures.mjs',
     'seed-fixtures.mjs',
     'check-verify-skill.mjs',
+    'privacy-guard.mjs',
   ];
   const files = fs
     .readdirSync(scriptsDir)
@@ -503,6 +754,7 @@ runCheck('feature-docs', validateFeatureDocs);
 runCheck('evidence-path-guards', validateEvidencePaths);
 runCheck('cleanup-guards', validateCleanupGuards);
 runCheck('fixture-manifest', validateFixtureManifest);
+runCheck('privacy-guard', validatePrivacyGuard);
 runCheck('script-syntax', validateScriptSyntax);
 
 for (const check of checks) {

@@ -407,6 +407,175 @@ describe("py-command-injection", () => {
   });
 });
 
+describe("py-command-injection imported command functions", () => {
+  it("flags imported subprocess and os command functions and aliases with canonical descriptors", () => {
+    const findings = analyzeDiff(
+      pyDiff([
+        "from subprocess import run",
+        "from os import system as run_system",
+        "from subprocess import Popen as P, call as invoke, check_call, check_output",
+        "from os import popen",
+        "run(command, shell=True)",
+        "run_system(command)",
+        "P(command, shell=True)",
+        "invoke(command, shell=True)",
+        "check_call(command, shell=True)",
+        "check_output(command, shell=True)",
+        "popen(command)",
+        "run(",
+        "    build_command(),",
+        "    shell=True,",
+        ")",
+      ]),
+    );
+
+    expect(projection(findings)).toEqual([
+      {
+        ruleId: "py-command-injection",
+        file: "scripts/app.py",
+        line: 5,
+        severity: "high",
+        normalized: "py:subprocess.run:dynamic-command",
+        occurrence: 1,
+      },
+      {
+        ruleId: "py-command-injection",
+        file: "scripts/app.py",
+        line: 6,
+        severity: "high",
+        normalized: "py:os.system:dynamic-command",
+        occurrence: 1,
+      },
+      {
+        ruleId: "py-command-injection",
+        file: "scripts/app.py",
+        line: 7,
+        severity: "high",
+        normalized: "py:subprocess.Popen:dynamic-command",
+        occurrence: 1,
+      },
+      {
+        ruleId: "py-command-injection",
+        file: "scripts/app.py",
+        line: 8,
+        severity: "high",
+        normalized: "py:subprocess.call:dynamic-command",
+        occurrence: 1,
+      },
+      {
+        ruleId: "py-command-injection",
+        file: "scripts/app.py",
+        line: 9,
+        severity: "high",
+        normalized: "py:subprocess.check_call:dynamic-command",
+        occurrence: 1,
+      },
+      {
+        ruleId: "py-command-injection",
+        file: "scripts/app.py",
+        line: 10,
+        severity: "high",
+        normalized: "py:subprocess.check_output:dynamic-command",
+        occurrence: 1,
+      },
+      {
+        ruleId: "py-command-injection",
+        file: "scripts/app.py",
+        line: 11,
+        severity: "high",
+        normalized: "py:os.popen:dynamic-command",
+        occurrence: 1,
+      },
+      {
+        ruleId: "py-command-injection",
+        file: "scripts/app.py",
+        line: 12,
+        severity: "high",
+        normalized: "py:subprocess.run:dynamic-command",
+        occurrence: 2,
+      },
+    ]);
+  });
+
+  it("handles parenthesized multiline imports", () => {
+    const findings = analyzeDiff(
+      pyDiff([
+        "from subprocess import (",
+        "    run as run_command,",
+        "    Popen,",
+        ")",
+        "run_command(cmd, shell=True)",
+        "Popen(cmd, shell=True)",
+      ]),
+    );
+
+    expect(
+      projection(findings).map((finding) => [finding.line, finding.normalized]),
+    ).toEqual([
+      [5, "py:subprocess.run:dynamic-command"],
+      [6, "py:subprocess.Popen:dynamic-command"],
+    ]);
+  });
+
+  it("ignores unimported, other-module, member, shadowed, literal or out-of-order calls", () => {
+    const findings = analyzeDiff(
+      pyDiff([
+        "run(command, shell=True)",
+        "system(command)",
+        "from other import run",
+        "run(command, shell=True)",
+        "from mypkg.subprocess import run",
+        "run(command, shell=True)",
+        "from subprocess import run",
+        "def run(cmd, shell=True):",
+        "    return cmd",
+        "run(command, shell=True)",
+        "from os import system",
+        "def system(cmd):",
+        "    return cmd",
+        "system(command)",
+        "from subprocess import call",
+        'call("ls -la", shell=True)',
+        "from subprocess import Popen",
+        "Popen(command)",
+        "from os import popen",
+        'popen("echo ok")',
+        "from subprocess import check_call",
+        "obj.check_call(command, shell=True)",
+        "from os import popen as popen_alias",
+        "x = popen_alias",
+        "from subprocess import run as run_assigned",
+        "run_assigned = helper",
+        "run_assigned(command, shell=True)",
+        "run_before_import(command, shell=True)",
+        "from subprocess import run as run_before_import",
+      ]),
+    );
+
+    expect(findings).toEqual([]);
+  });
+
+  it("resets import tracking at added-line gaps", () => {
+    const findings = analyzeDiff({
+      files: [
+        {
+          path: "scripts/gapped_imports.py",
+          addedLines: [
+            { line: 1, text: "from subprocess import run" },
+            { line: 5, text: "run(command, shell=True)" },
+            { line: 9, text: "from os import system" },
+            { line: 10, text: "system(command)" },
+          ],
+        },
+      ],
+    });
+
+    expect(
+      projection(findings).map((finding) => [finding.line, finding.normalized]),
+    ).toEqual([[10, "py:os.system:dynamic-command"]]);
+  });
+});
+
 describe("Python rule dispatch and integration with analyzeDiff", () => {
   it("exposes the registered JS, PHP, Python and SQL rules as high severity", () => {
     expect(RULES.map((rule) => rule.id).sort()).toEqual(

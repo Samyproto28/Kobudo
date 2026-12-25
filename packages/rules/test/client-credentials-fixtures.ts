@@ -28,6 +28,20 @@ export const clientCredentialsPositiveDiff: DiffInput = {
       ],
     },
     {
+      path: ".env.production",
+      addedLines: [
+        {
+          line: 1,
+          text: "NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=service_role_synthetic_key_ticket10",
+        },
+        {
+          line: 2,
+          text: "NEXT_PUBLIC_DATABASE_URL=postgres://synthetic_user:synthetic_pass@db.example.test:5432/demo",
+        },
+        { line: 3, text: "NEXT_PUBLIC_SUPABASE_URL=https://demo.supabase.example.test" },
+      ],
+    },
+    {
       path: "src/client.ts",
       addedLines: [
         {
@@ -171,9 +185,15 @@ export const clientCredentialsNegativeDiff: DiffInput = {
       ],
     },
     {
-      path: ".env.production",
+      path: ".env.production.local",
       addedLines: [
         { line: 1, text: "NEXT_PUBLIC_DATABASE_URL=postgres://synthetic_user:synthetic_pass@db.example.test:5432/demo" },
+      ],
+    },
+    {
+      path: ".env.development.local",
+      addedLines: [
+        { line: 1, text: "NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=service_role_local_ignored_ticket10" },
       ],
     },
     {

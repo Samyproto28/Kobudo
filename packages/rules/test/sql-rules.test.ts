@@ -157,6 +157,32 @@ describe("sql-table-without-rls", () => {
     }
   });
 
+  it("flags CREATE UNLOGGED TABLE in the public schema unless RLS is enabled", () => {
+    const findings = analyzeDiff(
+      diff([
+        {
+          path: "supabase/migrations/001_unlogged.sql",
+          addedLines: [
+            { line: 1, text: "CREATE UNLOGGED TABLE public.events (" },
+            { line: 2, text: "  id int" },
+            { line: 3, text: ");" },
+            { line: 4, text: "create unlogged table if not exists audit (id int);" },
+            { line: 5, text: 'CREATE UNLOGGED TABLE "public"."logs" (id int);' },
+            { line: 6, text: "CREATE UNLOGGED TABLE private.hidden (id int);" },
+            { line: 7, text: "CREATE UNLOGGED TABLE public.secured (id int);" },
+            { line: 8, text: "ALTER TABLE public.secured ENABLE ROW LEVEL SECURITY;" },
+          ],
+        },
+      ]),
+    );
+
+    expect(summarize(findings)).toEqual([
+      "sql-table-without-rls|supabase/migrations/001_unlogged.sql|1|high|sql:table-public:no-rls|1",
+      "sql-table-without-rls|supabase/migrations/001_unlogged.sql|4|high|sql:table-public:no-rls|2",
+      "sql-table-without-rls|supabase/migrations/001_unlogged.sql|5|high|sql:table-public:no-rls|3",
+    ]);
+  });
+
   it("does not flag tables created in non-public schemas", () => {
     const findings = analyzeDiff(
       diff([

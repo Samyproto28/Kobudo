@@ -197,10 +197,67 @@ export interface SqlDefaultPrivilegesGrantInfo {
 
 export type SqlRoutineKind = "function" | "procedure";
 
-export interface SqlSearchPathClause {
-  readonly dynamic: boolean;
-  readonly values: readonly string[];
-  readonly malformed: boolean;
+export type SqlSearchPathClause =
+  | { readonly kind: "fixed"; readonly values: readonly string[] }
+  | { readonly kind: "dynamic" }
+  | { readonly kind: "malformed" };
+
+export interface SqlCreateTableInfo {
+  readonly schema: string;
+  readonly table: string;
+  readonly unlogged: boolean;
+}
+
+export function parseSqlCreateTable(
+  tokens: readonly SqlToken[],
+): SqlCreateTableInfo | undefined {
+  if (!isSqlWord(tokens[0], "CREATE")) return undefined;
+  let index = 1;
+  let unlogged = false;
+  if (isSqlWord(tokens[index], "UNLOGGED")) {
+    unlogged = true;
+    index++;
+  }
+  if (!isSqlWord(tokens[index], "TABLE")) return undefined;
+  index++;
+  if (
+    isSqlWord(tokens[index], "IF") &&
+    isSqlWord(tokens[index + 1], "NOT") &&
+    isSqlWord(tokens[index + 2], "EXISTS")
+  ) {
+    index += 3;
+  }
+  const name = parseSqlTableName(tokens, index);
+  if (name === undefined) return undefined;
+  return { schema: name.schema, table: name.table, unlogged };
+}
+
+export type SqlAlterTableRlsAction = "enable" | "disable";
+
+export interface SqlAlterTableRlsInfo {
+  readonly schema: string;
+  readonly table: string;
+  readonly action: SqlAlterTableRlsAction;
+}
+
+export function parseSqlAlterTableRls(
+  tokens: readonly SqlToken[],
+): SqlAlterTableRlsInfo | undefined {
+  const header = parseSqlAlterTableHeader(tokens);
+  if (header === undefined) return undefined;
+  const actionIndex = header.actionIndex;
+  let action: SqlAlterTableRlsAction;
+  if (isSqlWord(tokens[actionIndex], "ENABLE")) action = "enable";
+  else if (isSqlWord(tokens[actionIndex], "DISABLE")) action = "disable";
+  else return undefined;
+  if (
+    !isSqlWord(tokens[actionIndex + 1], "ROW") ||
+    !isSqlWord(tokens[actionIndex + 2], "LEVEL") ||
+    !isSqlWord(tokens[actionIndex + 3], "SECURITY")
+  ) {
+    return undefined;
+  }
+  return { schema: header.schema, table: header.table, action };
 }
 
 export interface SqlCreateRoutineInfo {
@@ -742,30 +799,121 @@ interface ParsedSearchPathValues {
   readonly malformed: boolean;
 }
 
+interface ParsedSearchPathStringSegment {
+  readonly value: string;
+  readonly malformed: boolean;
+}
+
+function parseSearchPathStringSegment(segment: string): ParsedSearchPathStringSegment {
+  const trimmed = segment.trim();
+  if (trimmed.length === 0) return { value: "", malformed: false };
+  if (!trimmed.includes('"')) return { value: trimmed, malformed: false };
+  if (!trimmed.startsWith('"')) return { value: trimmed, malformed: true };
+
+  let value = "";
+  let index = 1;
+  let closed = false;
+  while (index < trimmed.length) {
+    const ch = trimmed.charAt(index);
+    if (ch === "\\" && index + 1 < trimmed.length) {
+      value += trimmed.charAt(index + 1);
+      index += 2;
+      continue;
+    }
+    if (ch === '"') {
+      if (trimmed.charAt(index + 1) === '"') {
+        value += '"';
+        index += 2;
+        continue;
+      }
+      closed = true;
+      index++;
+      break;
+    }
+    value += ch;
+    index++;
+  }
+  if (!closed) return { value, malformed: true };
+  const trailing = trimmed.slice(index).trim();
+  return { value, malformed: trailing.length > 0 };
+}
+
+function parseSearchPathStringList(raw: string): {
+  readonly values: readonly string[];
+  readonly malformed: boolean;
+} {
+  if (raw.trim().length === 0) return { values: [], malformed: false };
+  const segments: string[] = [];
+  let current = "";
+  let inQuote = false;
+  let malformed = false;
+  for (let index = 0; index < raw.length; index++) {
+    const ch = raw.charAt(index);
+    if (inQuote) {
+      if (ch === "\\" && index + 1 < raw.length) {
+        current += ch + raw.charAt(index + 1);
+        index++;
+        continue;
+      }
+      if (ch === '"') {
+        if (raw.charAt(index + 1) === '"') {
+          current += '""';
+          index++;
+          continue;
+        }
+        inQuote = false;
+      }
+      current += ch;
+      continue;
+    }
+    if (ch === '"') {
+      inQuote = true;
+      current += ch;
+      continue;
+    }
+    if (ch === ",") {
+      segments.push(current);
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+  if (inQuote) malformed = true;
+  segments.push(current);
+
+  const values: string[] = [];
+  for (const segment of segments) {
+    const parsed = parseSearchPathStringSegment(segment);
+    if (parsed.malformed) malformed = true;
+    values.push(parsed.value);
+  }
+  return { values, malformed };
+}
+
 function parseSearchPathValueItem(
   tokens: readonly SqlToken[],
   startIndex: number,
-): { readonly values: readonly string[]; readonly nextIndex: number } | undefined {
+): { readonly values: readonly string[]; readonly nextIndex: number; readonly malformed: boolean } | undefined {
   const token = tokens[startIndex];
   if (token === undefined) return undefined;
   if (token.kind === "word") {
-    return { values: [token.text.toLowerCase()], nextIndex: startIndex + 1 };
+    return { values: [token.text.toLowerCase()], nextIndex: startIndex + 1, malformed: false };
   }
   if (token.kind === "quoted") {
-    return { values: [token.text], nextIndex: startIndex + 1 };
+    return { values: [token.text], nextIndex: startIndex + 1, malformed: false };
   }
   if (token.kind === "string") {
-    const parts = token.text.split(",").map((part) => part.trim());
-    return { values: parts, nextIndex: startIndex + 1 };
+    const parsed = parseSearchPathStringList(token.text);
+    return { values: parsed.values, nextIndex: startIndex + 1, malformed: parsed.malformed };
   }
   if (token.kind === "number") {
-    return { values: [token.text], nextIndex: startIndex + 1 };
+    return { values: [token.text], nextIndex: startIndex + 1, malformed: false };
   }
   if (isSqlPunct(token, "$")) {
     const next = tokens[startIndex + 1];
     if (next !== undefined && (next.kind === "word" || next.kind === "quoted")) {
       const suffix = next.kind === "word" ? next.text.toLowerCase() : next.text;
-      return { values: [`$${suffix}`], nextIndex: startIndex + 2 };
+      return { values: [`$${suffix}`], nextIndex: startIndex + 2, malformed: false };
     }
   }
   return undefined;
@@ -820,6 +968,7 @@ function parseSearchPathValueList(
         index++;
         continue;
       }
+      if (item.malformed) malformed = true;
       values.push(...item.values);
       index = item.nextIndex;
       needValue = false;
@@ -866,7 +1015,7 @@ function parseSetOption(
     }
     return {
       parameter,
-      clause: { dynamic: true, values: [], malformed },
+      clause: malformed ? { kind: "malformed" } : { kind: "dynamic" },
       nextIndex: index,
     };
   }
@@ -882,7 +1031,7 @@ function parseSetOption(
   if (!hasOperator) {
     return {
       parameter,
-      clause: { dynamic: false, values: [], malformed: true },
+      clause: { kind: "malformed" },
       nextIndex: skipRoutineOptionPayload(tokens, index),
     };
   }
@@ -890,11 +1039,9 @@ function parseSetOption(
   const parsedValues = parseSearchPathValueList(tokens, index);
   return {
     parameter,
-    clause: {
-      dynamic: false,
-      values: parsedValues.values,
-      malformed: parsedValues.malformed,
-    },
+    clause: parsedValues.malformed
+      ? { kind: "malformed" }
+      : { kind: "fixed", values: parsedValues.values },
     nextIndex: parsedValues.nextIndex,
   };
 }
@@ -912,8 +1059,7 @@ export function isSqlSearchPathHardened(clauses: readonly SqlSearchPathClause[])
   if (clauses.length === 0) return false;
   return clauses.every(
     (clause) =>
-      !clause.dynamic &&
-      !clause.malformed &&
+      clause.kind === "fixed" &&
       clause.values.length > 0 &&
       clause.values.every(isSafeSearchPathValue),
   );

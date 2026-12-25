@@ -18,6 +18,10 @@ export interface PhpTokenBlock {
   readonly tokens: readonly PhpToken[];
 }
 
+interface HtmlState {
+  readonly kind: "html";
+}
+
 interface CodeState {
   readonly kind: "code";
 }
@@ -43,8 +47,14 @@ interface HeredocState {
   readonly raw: string;
 }
 
-type LexState = CodeState | BlockCommentState | QuotedStringState | HeredocState;
+type LexState =
+  | HtmlState
+  | CodeState
+  | BlockCommentState
+  | QuotedStringState
+  | HeredocState;
 
+const HTML_STATE: HtmlState = { kind: "html" };
 const CODE_STATE: CodeState = { kind: "code" };
 const BLOCK_COMMENT_STATE: BlockCommentState = { kind: "block-comment" };
 
@@ -126,6 +136,18 @@ function isSpace(ch: string): boolean {
     ch === "\f" ||
     ch === "\v"
   );
+}
+
+function matchPhpOpenTag(text: string, index: number): number {
+  if (
+    text.length >= index + 5 &&
+    text.slice(index, index + 5).toLowerCase() === "<?php"
+  ) {
+    const after = text.charAt(index + 5);
+    if (after.length === 0 || !isIdentPart(after)) return 5;
+  }
+  if (text.startsWith("<?=", index)) return 3;
+  return 2;
 }
 
 function matchOperator(text: string, index: number): string | undefined {
@@ -236,6 +258,22 @@ function scanLine(
   let index = 0;
 
   while (index < text.length) {
+    if (state.kind === "html") {
+      const openIndex = text.indexOf("<?", index);
+      if (openIndex === -1) return state;
+      index = openIndex;
+      const length = matchPhpOpenTag(text, index);
+      tokens.push({
+        kind: "tag",
+        text: text.slice(index, index + length),
+        dynamic: false,
+        line: lineNumber,
+      });
+      index += length;
+      state = CODE_STATE;
+      continue;
+    }
+
     if (state.kind === "block-comment") {
       const end = text.indexOf("*/", index);
       if (end === -1) return state;
@@ -320,9 +358,7 @@ function scanLine(
     }
 
     if (text.startsWith("<?", index)) {
-      let length = 2;
-      if (text.startsWith("<?php", index)) length = 5;
-      else if (text.startsWith("<?=", index)) length = 3;
+      const length = matchPhpOpenTag(text, index);
       tokens.push({
         kind: "tag",
         text: text.slice(index, index + length),
@@ -336,6 +372,7 @@ function scanLine(
     if (text.startsWith("?>", index)) {
       tokens.push({ kind: "tag", text: "?>", dynamic: false, line: lineNumber });
       index += 2;
+      state = HTML_STATE;
       continue;
     }
 
@@ -463,14 +500,14 @@ export function tokenizePhpAddedLines(
   const ordered = [...addedLines].sort((a, b) => a.line - b.line);
   const blocks: PhpTokenBlock[] = [];
   let currentTokens: PhpToken[] = [];
-  let state: LexState = CODE_STATE;
+  let state: LexState = HTML_STATE;
   let previousLine: number | null = null;
 
   for (const addedLine of ordered) {
     if (previousLine !== null && addedLine.line !== previousLine + 1) {
       if (currentTokens.length > 0) blocks.push({ tokens: currentTokens });
       currentTokens = [];
-      state = CODE_STATE;
+      state = HTML_STATE;
     }
     state = scanLine(addedLine.line, addedLine.text, state, currentTokens);
     previousLine = addedLine.line;

@@ -60,7 +60,7 @@ function hasWord(words: readonly string[], word: string): boolean {
   return words.includes(word);
 }
 
-function isServiceRoleName(words: readonly string[]): boolean {
+function isPrivilegedCredentialName(words: readonly string[]): boolean {
   if (
     hasWord(words, "SERVICE") &&
     (hasWord(words, "ROLE") ||
@@ -126,7 +126,7 @@ function classifyEnvName(name: string): SensitiveKind | undefined {
     .toUpperCase()
     .split(/[^A-Z0-9]+/)
     .filter((word) => word.length > 0);
-  if (isServiceRoleName(words)) return "service-role";
+  if (isPrivilegedCredentialName(words)) return "service-role";
   if (isConnectionName(words)) return "connection-string";
   return undefined;
 }

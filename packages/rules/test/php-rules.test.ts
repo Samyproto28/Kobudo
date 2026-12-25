@@ -44,6 +44,7 @@ describe("php-dynamic-code-execution", () => {
     const findings = analyzeDiff(
       diff([
         phpFile("app/eval.php", [
+          "<?php",
           "eval($payload);",
           "\\eval(userFunction());",
           "EVAL ($otherPayload);",
@@ -58,7 +59,7 @@ describe("php-dynamic-code-execution", () => {
       {
         ruleId: "php-dynamic-code-execution",
         file: "app/eval.php",
-        line: 1,
+        line: 2,
         severity: "high",
         normalized: "php:eval:call",
         occurrence: 1,
@@ -66,7 +67,7 @@ describe("php-dynamic-code-execution", () => {
       {
         ruleId: "php-dynamic-code-execution",
         file: "app/eval.php",
-        line: 2,
+        line: 3,
         severity: "high",
         normalized: "php:eval:call",
         occurrence: 2,
@@ -74,7 +75,7 @@ describe("php-dynamic-code-execution", () => {
       {
         ruleId: "php-dynamic-code-execution",
         file: "app/eval.php",
-        line: 3,
+        line: 4,
         severity: "high",
         normalized: "php:eval:call",
         occurrence: 3,
@@ -82,7 +83,7 @@ describe("php-dynamic-code-execution", () => {
       {
         ruleId: "php-dynamic-code-execution",
         file: "app/eval.php",
-        line: 4,
+        line: 5,
         severity: "high",
         normalized: "php:eval:call",
         occurrence: 4,
@@ -106,6 +107,7 @@ describe("php-dynamic-code-execution", () => {
     const findings = analyzeDiff(
       diff([
         phpFile("app/eval-safe.php", [
+          "<?php",
           "// eval($commentLine);",
           "# eval($hashComment);",
           "/* eval($blockComment); */",
@@ -139,12 +141,13 @@ describe("php-dynamic-code-execution", () => {
         {
           path: "app/eval-gaps.php",
           addedLines: [
-            { line: 1, text: "/* comment starts" },
-            { line: 2, text: "eval($insideComment);" },
-            { line: 3, text: "*/ eval($afterComment);" },
-            { line: 4, text: '$text = "unclosed string' },
-            { line: 5, text: "eval($insideString);" },
-            { line: 8, text: "eval($afterGap);" },
+            { line: 1, text: "<?php" },
+            { line: 2, text: "/* comment starts" },
+            { line: 3, text: "eval($insideComment);" },
+            { line: 4, text: "*/ eval($afterComment);" },
+            { line: 5, text: '$text = "unclosed string' },
+            { line: 6, text: "eval($insideString);" },
+            { line: 9, text: "<?php eval($afterGap); ?>" },
           ],
         },
       ]),
@@ -154,7 +157,7 @@ describe("php-dynamic-code-execution", () => {
       {
         ruleId: "php-dynamic-code-execution",
         file: "app/eval-gaps.php",
-        line: 3,
+        line: 4,
         severity: "high",
         normalized: "php:eval:call",
         occurrence: 1,
@@ -162,7 +165,7 @@ describe("php-dynamic-code-execution", () => {
       {
         ruleId: "php-dynamic-code-execution",
         file: "app/eval-gaps.php",
-        line: 8,
+        line: 9,
         severity: "high",
         normalized: "php:eval:call",
         occurrence: 2,
@@ -176,7 +179,7 @@ describe("php-dynamic-code-execution", () => {
         {
           path: "app/eval-truncated.php",
           addedLines: [
-            { line: 1, text: "eval(" },
+            { line: 1, text: "<?php eval(" },
             { line: 5, text: "$payload);" },
           ],
         },
@@ -189,7 +192,7 @@ describe("php-dynamic-code-execution", () => {
   it("treats PHP 8 attributes as code before a same-line eval call", () => {
     const findings = analyzeDiff(
       diff([
-        phpFile("app/attributes.php", ["#[Attr] function run($x) { eval($x); }"]),
+        phpFile("app/attributes.php", ["<?php #[Attr] function run($x) { eval($x); }"]),
       ]),
     );
 
@@ -239,6 +242,145 @@ describe("php-dynamic-code-execution", () => {
   });
 });
 
+describe("PHP tags", () => {
+  it("treats content outside PHP tags as HTML text with no findings", () => {
+    const findings = analyzeDiff(
+      diff([
+        phpFile("app/template.php", [
+          "<p>Do not call eval($user)</p>",
+          "<script>system($cmd); shell_exec($other);</script>",
+          "<?php echo 1; ?><p>system($cmd)</p>",
+        ]),
+      ]),
+    );
+
+    expect(findings).toEqual([]);
+  });
+
+  it("detects calls inside mixed and repeated PHP tags", () => {
+    const findings = analyzeDiff(
+      diff([
+        phpFile("app/mixed.php", [
+          "<p>text before</p><?php eval($payload); ?>",
+          '<?php $x = "?> eval($insideString);"; ?>',
+          "<?PHP \\eval($upperTag); ?>",
+          "<?= system($cmd) ?>",
+          "<?php // comment with ?> is not a close tag",
+          "eval($afterCommentCloseTag); ?>",
+          "<p>html between</p>",
+          "<?php shell_exec($cmd); ?>",
+        ]),
+      ]),
+    );
+
+    expect(project(findings)).toEqual([
+      {
+        ruleId: "php-dynamic-code-execution",
+        file: "app/mixed.php",
+        line: 1,
+        severity: "high",
+        normalized: "php:eval:call",
+        occurrence: 1,
+      },
+      {
+        ruleId: "php-dynamic-code-execution",
+        file: "app/mixed.php",
+        line: 3,
+        severity: "high",
+        normalized: "php:eval:call",
+        occurrence: 2,
+      },
+      {
+        ruleId: "php-command-injection",
+        file: "app/mixed.php",
+        line: 4,
+        severity: "high",
+        normalized: "php:system:dynamic-command",
+        occurrence: 1,
+      },
+      {
+        ruleId: "php-dynamic-code-execution",
+        file: "app/mixed.php",
+        line: 6,
+        severity: "high",
+        normalized: "php:eval:call",
+        occurrence: 3,
+      },
+      {
+        ruleId: "php-command-injection",
+        file: "app/mixed.php",
+        line: 8,
+        severity: "high",
+        normalized: "php:shell_exec:dynamic-command",
+        occurrence: 1,
+      },
+    ]);
+  });
+
+  it("keeps closing tags inside comments, strings and heredocs as content", () => {
+    const findings = analyzeDiff(
+      diff([
+        phpFile("app/tag-content.php", [
+          "<?php",
+          '$s = "line ?> eval($inString);";',
+          "$h = <<<TXT",
+          "?> eval($inHeredoc);",
+          "TXT;",
+          "/* ?> eval($inBlockComment); */",
+          "// ?> eval($inLineComment);",
+          "eval($realCall);",
+        ]),
+      ]),
+    );
+
+    expect(project(findings)).toEqual([
+      {
+        ruleId: "php-dynamic-code-execution",
+        file: "app/tag-content.php",
+        line: 8,
+        severity: "high",
+        normalized: "php:eval:call",
+        occurrence: 1,
+      },
+    ]);
+  });
+
+  it("resets tag state to HTML at added-line gaps", () => {
+    const findings = analyzeDiff(
+      diff([
+        {
+          path: "app/tag-gaps.php",
+          addedLines: [
+            { line: 1, text: "<?php" },
+            { line: 2, text: "eval($first);" },
+            { line: 5, text: "eval($outsideAfterGap);" },
+            { line: 6, text: "<?php eval($taggedAfterGap); ?>" },
+          ],
+        },
+      ]),
+    );
+
+    expect(project(findings)).toEqual([
+      {
+        ruleId: "php-dynamic-code-execution",
+        file: "app/tag-gaps.php",
+        line: 2,
+        severity: "high",
+        normalized: "php:eval:call",
+        occurrence: 1,
+      },
+      {
+        ruleId: "php-dynamic-code-execution",
+        file: "app/tag-gaps.php",
+        line: 6,
+        severity: "high",
+        normalized: "php:eval:call",
+        occurrence: 2,
+      },
+    ]);
+  });
+});
+
 describe("php-command-injection", () => {
   const commandFinding = (
     line: number,
@@ -257,6 +399,7 @@ describe("php-command-injection", () => {
     const findings = analyzeDiff(
       diff([
         phpFile("app/commands.php", [
+          "<?php",
           "shell_exec($cmd);",
           'system($_GET["cmd"]);',
           "exec($cmd, $output);",
@@ -277,19 +420,19 @@ describe("php-command-injection", () => {
     );
 
     expect(project(findings)).toEqual([
-      commandFinding(1, "php:shell_exec:dynamic-command", 1),
-      commandFinding(2, "php:system:dynamic-command", 1),
-      commandFinding(3, "php:exec:dynamic-command", 1),
-      commandFinding(4, "php:passthru:dynamic-command", 1),
-      commandFinding(5, "php:popen:dynamic-command", 1),
-      commandFinding(6, "php:proc_open:dynamic-command", 1),
-      commandFinding(7, "php:exec:dynamic-command", 2),
-      commandFinding(8, "php:system:dynamic-command", 2),
-      commandFinding(9, "php:shell_exec:dynamic-command", 2),
-      commandFinding(10, "php:system:dynamic-command", 3),
-      commandFinding(11, "php:system:dynamic-command", 4),
-      commandFinding(12, "php:proc_open:dynamic-command", 2),
-      commandFinding(13, "php:shell_exec:dynamic-command", 3),
+      commandFinding(2, "php:shell_exec:dynamic-command", 1),
+      commandFinding(3, "php:system:dynamic-command", 1),
+      commandFinding(4, "php:exec:dynamic-command", 1),
+      commandFinding(5, "php:passthru:dynamic-command", 1),
+      commandFinding(6, "php:popen:dynamic-command", 1),
+      commandFinding(7, "php:proc_open:dynamic-command", 1),
+      commandFinding(8, "php:exec:dynamic-command", 2),
+      commandFinding(9, "php:system:dynamic-command", 2),
+      commandFinding(10, "php:shell_exec:dynamic-command", 2),
+      commandFinding(11, "php:system:dynamic-command", 3),
+      commandFinding(12, "php:system:dynamic-command", 4),
+      commandFinding(13, "php:proc_open:dynamic-command", 2),
+      commandFinding(14, "php:shell_exec:dynamic-command", 3),
     ]);
 
     const first = findings[0];
@@ -310,18 +453,19 @@ describe("php-command-injection", () => {
         {
           path: "app/heredoc.php",
           addedLines: [
-            { line: 1, text: "shell_exec(<<<CMD" },
-            { line: 2, text: "ls $dir" },
-            { line: 3, text: "CMD" },
-            { line: 4, text: ");" },
-            { line: 5, text: "shell_exec(<<<'RAW'" },
-            { line: 6, text: "ls $dir" },
-            { line: 7, text: "RAW" },
-            { line: 8, text: ");" },
-            { line: 9, text: "shell_exec(<<<PLAIN" },
-            { line: 10, text: "ls -la" },
-            { line: 11, text: "PLAIN" },
-            { line: 12, text: ");" },
+            { line: 1, text: "<?php" },
+            { line: 2, text: "shell_exec(<<<CMD" },
+            { line: 3, text: "ls $dir" },
+            { line: 4, text: "CMD" },
+            { line: 5, text: ");" },
+            { line: 6, text: "shell_exec(<<<'RAW'" },
+            { line: 7, text: "ls $dir" },
+            { line: 8, text: "RAW" },
+            { line: 9, text: ");" },
+            { line: 10, text: "shell_exec(<<<PLAIN" },
+            { line: 11, text: "ls -la" },
+            { line: 12, text: "PLAIN" },
+            { line: 13, text: ");" },
           ],
         },
       ]),
@@ -331,7 +475,7 @@ describe("php-command-injection", () => {
       {
         ruleId: "php-command-injection",
         file: "app/heredoc.php",
-        line: 1,
+        line: 2,
         severity: "high",
         normalized: "php:shell_exec:dynamic-command",
         occurrence: 1,
@@ -343,6 +487,7 @@ describe("php-command-injection", () => {
     const findings = analyzeDiff(
       diff([
         phpFile("app/safe-commands.php", [
+          "<?php",
           "// system($comment);",
           "# exec($hashComment);",
           "/* shell_exec($blockComment); */",
@@ -394,6 +539,7 @@ describe("php-command-injection", () => {
     const findings = analyzeDiff(
       diff([
         phpFile("app/named-args.php", [
+          "<?php",
           'system(command: "ls");',
           "shell_exec(command: $cmd);",
         ]),
@@ -404,7 +550,7 @@ describe("php-command-injection", () => {
       {
         ruleId: "php-command-injection",
         file: "app/named-args.php",
-        line: 2,
+        line: 3,
         severity: "high",
         normalized: "php:shell_exec:dynamic-command",
         occurrence: 1,
@@ -418,17 +564,18 @@ describe("php-command-injection", () => {
         {
           path: "app/command-gaps.php",
           addedLines: [
-            { line: 1, text: '$text = "unterminated' },
-            { line: 4, text: "system($afterStringGap);" },
-            { line: 5, text: "/* comment" },
-            { line: 6, text: "exec($insideComment);" },
-            { line: 7, text: "*/ shell_exec($afterComment);" },
+            { line: 1, text: "<?php" },
+            { line: 2, text: '$text = "unterminated' },
+            { line: 6, text: "<?php system($afterStringGap); ?>" },
+            { line: 7, text: "<?php /* comment" },
+            { line: 8, text: "exec($insideComment);" },
+            { line: 9, text: "*/ shell_exec($afterComment);" },
           ],
         },
         {
           path: "app/command-truncated.php",
           addedLines: [
-            { line: 1, text: "system(" },
+            { line: 1, text: "<?php system(" },
             { line: 5, text: "$cmd);" },
           ],
         },
@@ -439,7 +586,7 @@ describe("php-command-injection", () => {
       {
         ruleId: "php-command-injection",
         file: "app/command-gaps.php",
-        line: 4,
+        line: 6,
         severity: "high",
         normalized: "php:system:dynamic-command",
         occurrence: 1,
@@ -447,7 +594,7 @@ describe("php-command-injection", () => {
       {
         ruleId: "php-command-injection",
         file: "app/command-gaps.php",
-        line: 7,
+        line: 9,
         severity: "high",
         normalized: "php:shell_exec:dynamic-command",
         occurrence: 1,
@@ -465,7 +612,7 @@ describe("PHP rules integration in analyzeDiff", () => {
           addedLines: [
             {
               line: 1,
-              text: 'eval($_GET["x"]); el.innerHTML = html; execSync(cmd); system($cmd);',
+              text: '<?php eval($_GET["x"]); el.innerHTML = html; execSync(cmd); system($cmd);',
             },
           ],
         },
@@ -536,11 +683,11 @@ describe("PHP rules integration in analyzeDiff", () => {
 
   it("dedupes PHP findings per rule, file, pattern and line and assigns stable occurrences", () => {
     const lines = [
-      { line: 5, text: "system($b);" },
-      { line: 2, text: "eval($a); eval($b);" },
-      { line: 4, text: "shell_exec($a); shell_exec($b);" },
-      { line: 2, text: "eval($dup);" },
-      { line: 3, text: "system($c); shell_exec($d);" },
+      { line: 5, text: "<?php system($b);" },
+      { line: 2, text: "<?php eval($a); eval($b);" },
+      { line: 4, text: "<?php shell_exec($a); shell_exec($b);" },
+      { line: 2, text: "<?php eval($dup);" },
+      { line: 3, text: "<?php system($c); shell_exec($d);" },
     ];
 
     const first = analyzeDiff(diff([{ path: "app/dedupe.php", addedLines: lines }]));
@@ -615,6 +762,7 @@ describe("PHP rules integration in analyzeDiff", () => {
         {
           path: "api/report.php",
           addedLines: [
+            { line: 9, text: "<?php" },
             { line: 10, text: "passthru($command);" },
             { line: 11, text: 'echo "done";' },
           ],
@@ -654,6 +802,7 @@ describe("PHP rules integration in analyzeDiff", () => {
     const findings = analyzeDiff(
       diff([
         phpFile("app/secret.php", [
+          "<?php",
           "eval($secretPhpPayload);",
           'system("rm -rf " . $secretPhpDir);',
           'shell_exec("cat $secretPhpPath");',
@@ -679,13 +828,13 @@ describe("PHP rules integration in analyzeDiff", () => {
 
   it("never throws or flags on unclosed comments, strings, heredocs and truncated calls", () => {
     const inputs: readonly DiffInput[] = [
-      diff([phpFile("app/unclosed.php", ["/* eval($x);"])]),
-      diff([phpFile("app/unclosed.php", ['$s = "eval($x);'])]),
-      diff([phpFile("app/unclosed.php", ["$s = 'eval($x);"])]),
-      diff([phpFile("app/unclosed.php", ["$h = <<<EOT", "eval($x);"])]),
-      diff([phpFile("app/unclosed.php", ["$h = <<<'EOT'", "eval($x);"])]),
-      diff([phpFile("app/unclosed.php", ["system($cmd"])]),
-      diff([phpFile("app/unclosed.php", ["eval($x"])]),
+      diff([phpFile("app/unclosed.php", ["<?php /* eval($x);"])]),
+      diff([phpFile("app/unclosed.php", ['<?php $s = "eval($x);'])]),
+      diff([phpFile("app/unclosed.php", ["<?php $s = 'eval($x);"])]),
+      diff([phpFile("app/unclosed.php", ["<?php $h = <<<EOT", "eval($x);"])]),
+      diff([phpFile("app/unclosed.php", ["<?php $h = <<<'EOT'", "eval($x);"])]),
+      diff([phpFile("app/unclosed.php", ["<?php system($cmd"])]),
+      diff([phpFile("app/unclosed.php", ["<?php eval($x"])]),
     ];
 
     for (const input of inputs) {
@@ -694,7 +843,7 @@ describe("PHP rules integration in analyzeDiff", () => {
     }
 
     const withCompleteCall = analyzeDiff(
-      diff([phpFile("app/unclosed.php", ["eval($ok);", "/* trailing comment"])]),
+      diff([phpFile("app/unclosed.php", ["<?php eval($ok);", "/* trailing comment"])]),
     );
     expect(project(withCompleteCall)).toEqual([
       {

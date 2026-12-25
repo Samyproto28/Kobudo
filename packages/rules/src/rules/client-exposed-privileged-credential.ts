@@ -12,6 +12,7 @@ import {
   type PythonToken,
 } from "../parsers/python-tokenizer.js";
 import type { AddedLine, Rule, RuleMatch } from "../types.js";
+import { findPhpCall } from "./php-calls.js";
 import {
   classifyPublicEnvName,
   containsConnectionString,
@@ -226,7 +227,7 @@ function evaluateJsTsFile(
         readJsEnvAccess(tokens, index, defaultLine),
       literalText: (token) =>
         token.kind === "string" || token.kind === "template" ? token.text : undefined,
-      tokenLine: (_token, defaultLine) => defaultLine,
+      tokenLine: (token, defaultLine) => token.line ?? defaultLine,
     },
     includeLiteralMatches,
     matches,
@@ -320,15 +321,7 @@ function evaluatePythonFile(
   );
 }
 
-function isPhpCallSuffix(tokens: readonly PhpToken[], index: number): boolean {
-  const previous = tokens[index - 1];
-  if (previous === undefined) return false;
-  if (previous.kind === "punct") {
-    return previous.text === "->" || previous.text === "?->" || previous.text === "::";
-  }
-  if (!isPhpIdent(previous)) return false;
-  return isPhpIdent(previous, "function") || isPhpIdent(previous, "new");
-}
+const PHP_ENV_FUNCTIONS: ReadonlySet<string> = new Set(["getenv", "env"]);
 
 function phpStringAccess(
   tokens: readonly PhpToken[],
@@ -351,11 +344,9 @@ function readPhpEnvAccess(
   if (token === undefined) return undefined;
 
   if (isPhpIdent(token)) {
-    if (!isPhpIdent(token, "getenv") && !isPhpIdent(token, "env")) return undefined;
-    if (!isPhpPunct(tokens[index + 1], "(") || isPhpCallSuffix(tokens, index)) {
-      return undefined;
-    }
-    return phpStringAccess(tokens, index + 2);
+    const call = findPhpCall(tokens, index, PHP_ENV_FUNCTIONS);
+    if (call === undefined) return undefined;
+    return phpStringAccess(tokens, call.openIndex + 1);
   }
 
   if (token.kind === "variable") {

@@ -1,10 +1,8 @@
 import {
-  isSqlWord,
-  parseSqlAlterTableHeader,
+  parseSqlAlterTableRls,
+  parseSqlCreateTable,
   parseSqlStatements,
-  parseSqlTableName,
 } from "../parsers/sql-parser.js";
-import type { SqlToken } from "../parsers/sql-lexer.js";
 import type { Rule, RuleMatch } from "../types.js";
 
 interface CreatedTable {
@@ -17,36 +15,6 @@ function tableKey(schema: string, table: string): string {
   return `${schema}\u0000${table}`;
 }
 
-function findCreatedPublicTable(tokens: readonly SqlToken[]): string | undefined {
-  if (!isSqlWord(tokens[0], "CREATE") || !isSqlWord(tokens[1], "TABLE")) return undefined;
-  let index = 2;
-  if (
-    isSqlWord(tokens[index], "IF") &&
-    isSqlWord(tokens[index + 1], "NOT") &&
-    isSqlWord(tokens[index + 2], "EXISTS")
-  ) {
-    index += 3;
-  }
-  const name = parseSqlTableName(tokens, index);
-  if (name === undefined || name.schema !== "public") return undefined;
-  return tableKey(name.schema, name.table);
-}
-
-function findEnabledRlsTable(tokens: readonly SqlToken[]): string | undefined {
-  const header = parseSqlAlterTableHeader(tokens);
-  if (header === undefined) return undefined;
-  const action = header.actionIndex;
-  if (
-    isSqlWord(tokens[action], "ENABLE") &&
-    isSqlWord(tokens[action + 1], "ROW") &&
-    isSqlWord(tokens[action + 2], "LEVEL") &&
-    isSqlWord(tokens[action + 3], "SECURITY")
-  ) {
-    return tableKey(header.schema, header.table);
-  }
-  return undefined;
-}
-
 export const sqlTableWithoutRlsRule: Rule = {
   id: "sql-table-without-rls",
   severity: "high",
@@ -57,12 +25,18 @@ export const sqlTableWithoutRlsRule: Rule = {
     for (const file of input.files) {
       const statements = parseSqlStatements(file.addedLines);
       for (const statement of statements) {
-        const created = findCreatedPublicTable(statement.tokens);
-        if (created !== undefined) {
-          createdTables.push({ file: file.path, line: statement.line, key: created });
+        const created = parseSqlCreateTable(statement.tokens);
+        if (created !== undefined && created.schema === "public") {
+          createdTables.push({
+            file: file.path,
+            line: statement.line,
+            key: tableKey(created.schema, created.table),
+          });
         }
-        const enableKey = findEnabledRlsTable(statement.tokens);
-        if (enableKey !== undefined) enabledTables.add(enableKey);
+        const rls = parseSqlAlterTableRls(statement.tokens);
+        if (rls !== undefined && rls.action === "enable") {
+          enabledTables.add(tableKey(rls.schema, rls.table));
+        }
       }
     }
 

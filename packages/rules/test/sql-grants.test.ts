@@ -351,6 +351,43 @@ describe("sql-security-definer-search-path", () => {
     expect(findings).toEqual([]);
   });
 
+  it("parses quoted search_path values embedded in string lists", () => {
+    const path = "supabase/migrations/110_quoted_search_path.sql";
+    const findings = analyzeDiff(
+      diff([
+        {
+          path,
+          addedLines: sqlLines(
+            [
+              `CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = '"$user", public' AS $$ BEGIN PERFORM 1; END $$;`,
+              `CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = 'public, "$user"' AS $$ BEGIN PERFORM 1; END $$;`,
+              `CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = 'pg_catalog, "pg_temp"' AS $$ BEGIN PERFORM 1; END $$;`,
+              `CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = '"pg_temp_3", public' AS $$ BEGIN PERFORM 1; END $$;`,
+              `CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = '"unclosed, public' AS $$ BEGIN PERFORM 1; END $$;`,
+              `CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = 'public, "unclosed' AS $$ BEGIN PERFORM 1; END $$;`,
+              `CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = 'pg_catalog, public' AS $$ BEGIN PERFORM 1; END $$;`,
+              `CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$ BEGIN PERFORM 1; END $$;`,
+              `CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = '"public", pg_catalog' AS $$ BEGIN PERFORM 1; END $$;`,
+              `CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = ' pg_catalog , public ' AS $$ BEGIN PERFORM 1; END $$;`,
+              `CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = '"a""b", "pg_catalog"' AS $$ BEGIN PERFORM 1; END $$;`,
+              `CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = '"my,schema", pg_catalog' AS $$ BEGIN PERFORM 1; END $$;`,
+            ],
+            path,
+          ),
+        },
+      ]),
+    );
+
+    expect(summarize(findings)).toEqual([
+      `sql-security-definer-search-path|${path}|1|high|sql:security-definer:search-path-missing|1`,
+      `sql-security-definer-search-path|${path}|2|high|sql:security-definer:search-path-missing|2`,
+      `sql-security-definer-search-path|${path}|3|high|sql:security-definer:search-path-missing|3`,
+      `sql-security-definer-search-path|${path}|4|high|sql:security-definer:search-path-missing|4`,
+      `sql-security-definer-search-path|${path}|5|high|sql:security-definer:search-path-missing|5`,
+      `sql-security-definer-search-path|${path}|6|high|sql:security-definer:search-path-missing|6`,
+    ]);
+  });
+
   it("drops truncated SECURITY DEFINER statements and unclosed dollar quotes across gaps", () => {
     const path = "supabase/migrations/109_truncated_definer.sql";
     const addedLines: AddedLine[] = [

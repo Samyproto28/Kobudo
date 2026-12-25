@@ -26,7 +26,7 @@ node .claude/skills/verify/scripts/doctor.mjs --run-id "$RUN_ID"
 - Use disposable `verify/slice1-*` branches and PRs for repeatable runs. A resolved finding is terminal for the same PR, so never reuse fixture PR #1 to test an initial finding. Never push to persistent `fixture/*` branches.
 - Close verification PRs and delete `verify/slice1-*` branches during cleanup. Hard guards reject closing PRs #1, #2, #3 or persisted fixture PRs, and reject deleting or writing any `fixture/*` branch.
 - Keep evidence files in `verification/evidence/slice-1-esqueleto/extension-<run-id>/`: `result.json`, `summary.md`, `doctor.json` and `fixture-prs.json`. Historical root files in `verification/evidence/slice-1-esqueleto/` are never overwritten.
-- Never print secrets from `.env.local`, headers, tokens or full App API responses. New evidence contains only metadata, IDs, SHAs, safe assertions and URLs, never raw code, SQL, diff, fixture source, secrets, credentials, connection strings or full comment bodies.
+- Never print secrets from `.env.local`, headers, tokens or full App API responses. New evidence contains only metadata, IDs, SHAs, safe assertions and URLs, never raw code, SQL, diff, fixture source, secrets, credentials, connection strings or full comment bodies. The harness privacy guard checks Check titles/summaries and final serialized evidence, fails closed and redacts leaking documents without echoing matched text.
 
 ## Proof and skip reporting
 

@@ -5,8 +5,8 @@ Deterministic Python rules review added `.py` lines for dynamic code execution a
 ## Sub-features
 
 - `py-dynamic-code-execution` flags added calls to builtin `eval`, `exec` or `compile`, including global-qualified forms, and reports the canonical descriptor `py:eval:call`, `py:exec:call` or `py:compile:call`.
-- `py-command-injection` flags added `os.system` or `os.popen` with a non-literal command and `subprocess.run`, `Popen`, `call`, `check_call` or `check_output` with a non-literal command and `shell=True`, using canonical descriptors such as `py:os.system:dynamic-command` or `py:subprocess.run:dynamic-command`.
-- The rules ignore comments, strings and docstrings, method homonyms such as `re.compile` or `model.eval`, literal commands, argument lists with `shell=False`, deleted or context lines, and truncated calls.
+- `py-command-injection` flags added `os.system` or `os.popen` with a non-literal command and `subprocess.run`, `Popen`, `call`, `check_call` or `check_output` with a non-literal command and `shell=True`, using canonical descriptors such as `py:os.system:dynamic-command` or `py:subprocess.run:dynamic-command`. It also detects `from os import system`/`popen` and `from subprocess import run`/`Popen`/`call`/`check_call`/`check_output`, including aliases (`as`), multiple names and parenthesized multiline imports, mapping local names to the same canonical descriptors at the call line.
+- The rules ignore comments, strings and docstrings, method homonyms such as `re.compile` or `model.eval`, literal commands, argument lists with `shell=False`, deleted or context lines, truncated calls, homonymous calls without a matching import, imports from other modules, local definitions/assignments that shadow an import, calls before their import and import tracking reset at line gaps.
 - Comments and evidence show rule IDs, location, explanation and impact only; they never copy the Python source, arguments, secrets or raw descriptor text.
 
 ## How to get to it (user POV)

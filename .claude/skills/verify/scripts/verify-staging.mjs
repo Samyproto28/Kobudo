@@ -13,10 +13,12 @@ import {
   fetchWithTimeout,
   ghApi,
   parseCliArgs,
+  repoPath,
   resolveBaseUrl,
   resolveExtensionEvidenceContext,
   resolveRepo,
   sleep,
+  waitForPrHead,
   writeJsonFile,
   writeTextFile,
 } from './lib.mjs';
@@ -25,6 +27,11 @@ import {
   PERSISTENT_FIXTURES,
   RECHECK_VERTICALS,
 } from './fixtures.mjs';
+import {
+  detectForbiddenContent,
+  guardCheckPresentation,
+  prepareEvidenceDocuments,
+} from './privacy-guard.mjs';
 
 const args = parseCliArgs(process.argv.slice(2));
 let evidenceContext;
@@ -44,6 +51,13 @@ if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
   process.exit(1);
 }
 const fixtureManifestPath = path.join(evidenceDir, 'fixture-prs.json');
+const FIXTURE_FORBIDDEN_FRAGMENTS = Object.freeze([
+  ...new Set(
+    [...PERSISTENT_FIXTURES, ...RECHECK_VERTICALS]
+      .flatMap((definition) => definition.forbiddenFragments ?? [])
+      .filter((fragment) => typeof fragment === 'string' && fragment.length > 0),
+  ),
+]);
 
 const UNSAFE_SOURCE = `export function renderVerifyMessage(el: HTMLElement, message: string): void {
   el.innerHTML = message;
@@ -66,7 +80,7 @@ const CLEAN_SOURCE = `export function renderVerifyClean(name: string): string {
 const findingsBranch = `verify/slice1-${runId}-findings`;
 const cleanBranch = `verify/slice1-${runId}-clean`;
 
-const result = {
+let result = {
   ok: false,
   runId,
   startedAt: new Date().toISOString(),
@@ -109,10 +123,6 @@ function assert(name, condition, actual) {
   }
 }
 
-function repoPath(suffix) {
-  return `repos/${repo}${suffix}`;
-}
-
 function sha256Hex(text) {
   return crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 }
@@ -135,6 +145,14 @@ function safeComment(comment) {
 }
 
 function safeCheckRun(check) {
+  const guard = guardCheckPresentation({
+    title: check.output?.title ?? '',
+    summary: check.output?.summary ?? '',
+    forbiddenFragments: FIXTURE_FORBIDDEN_FRAGMENTS,
+  });
+  if (!guard.ok) {
+    throw new Error(guard.error);
+  }
   return {
     id: check.id,
     name: check.name,
@@ -167,7 +185,7 @@ function checkOutputSummary(check) {
 }
 
 function getRawKobudoComments(prNumber) {
-  const comments = ghApi(repoPath(`/issues/${prNumber}/comments?per_page=100`));
+  const comments = ghApi(repoPath(repo, `/issues/${prNumber}/comments?per_page=100`));
   if (!Array.isArray(comments)) return [];
   return comments.filter(
     (comment) =>
@@ -176,19 +194,18 @@ function getRawKobudoComments(prNumber) {
 }
 
 function getKobudoChecks(headSha) {
-  const response = ghApi(repoPath(`/commits/${headSha}/check-runs`));
+  const response = ghApi(repoPath(repo, `/commits/${headSha}/check-runs`));
   const runs = Array.isArray(response?.check_runs) ? response.check_runs : [];
   return runs.filter((check) => check.name === CHECK_NAME).map(safeCheckRun);
 }
 
-async function waitForPrHead(prNumber, expectedSha) {
-  for (let attempt = 0; attempt < Math.ceil(timeoutMs / 1500); attempt += 1) {
-    const pr = ghApi(repoPath(`/pulls/${prNumber}`));
-    if (pr?.head?.sha === expectedSha) return pr;
-    await sleep(1500);
-  }
-  throw new Error(`Timed out waiting for PR #${prNumber} head to become ${expectedSha}`);
-}
+const PR_HEAD_WAIT_OPTIONS = {
+  attempts: Math.ceil(timeoutMs / 1500),
+  intervalMs: 1500,
+  sleepAfterLast: true,
+  errorMessage: ({ pullNumber, expectedHeadSha }) =>
+    `Timed out waiting for PR #${pullNumber} head to become ${expectedHeadSha}`,
+};
 
 async function waitForReview(prNumber, headSha, predicate, label) {
   const deadline = Date.now() + timeoutMs;
@@ -235,6 +252,14 @@ function assertCommentHasNoForbidden(prefix, rawComment, comment, definition) {
     forbiddenChecked: fragments.length,
     leakedCount: leaked.length,
     hasCodeFence,
+  });
+  const privacy = detectForbiddenContent(rawComment.body, {
+    forbiddenFragments: fragments,
+  });
+  assert(`${prefix}_comment_no_forbidden_categories`, privacy.ok, {
+    commentId: comment?.id ?? null,
+    categories: privacy.categories,
+    counts: privacy.counts,
   });
 }
 
@@ -372,7 +397,7 @@ function assertNewHeadCheckSuccess(name, check, previousCheck) {
 
 async function createBranch(branch, sha) {
   assertDisposableVerifyBranch(branch);
-  ghApi(repoPath('/git/refs'), {
+  ghApi(repoPath(repo, '/git/refs'), {
     method: 'POST',
     body: { ref: `refs/heads/${branch}`, sha },
   });
@@ -387,7 +412,7 @@ async function putFile({ branch, filePath, content, message, sha }) {
     branch,
   };
   if (sha) body.sha = sha;
-  const response = ghApi(repoPath(`/contents/${filePath}`), {
+  const response = ghApi(repoPath(repo, `/contents/${filePath}`), {
     method: 'PUT',
     body,
   });
@@ -400,7 +425,7 @@ async function putFile({ branch, filePath, content, message, sha }) {
 
 async function openPr({ title, head, body }) {
   assertDisposableVerifyBranch(head);
-  const response = ghApi(repoPath('/pulls'), {
+  const response = ghApi(repoPath(repo, '/pulls'), {
     method: 'POST',
     body: { title, head, base: 'main', body },
   });
@@ -421,7 +446,7 @@ function cleanupPr(prNumber) {
       protectedPrNumbers: [...protectedPrNumbers],
       allowedPrNumbers: state.prs,
     });
-    ghApi(repoPath(`/pulls/${prNumber}`), { method: 'PATCH', body: { state: 'closed' } });
+    ghApi(repoPath(repo, `/pulls/${prNumber}`), { method: 'PATCH', body: { state: 'closed' } });
     result.cleanup.closedPrs.push(prNumber);
   } catch (error) {
     result.cleanup.errors.push(`close PR #${prNumber}: ${error.message}`);
@@ -431,7 +456,7 @@ function cleanupPr(prNumber) {
 function cleanupBranch(branch) {
   try {
     assertCleanupBranchAllowed(branch, { allowedBranches: state.branches });
-    ghApi(repoPath(`/git/refs/heads/${branch}`), { method: 'DELETE' });
+    ghApi(repoPath(repo, `/git/refs/heads/${branch}`), { method: 'DELETE' });
     result.cleanup.deletedBranches.push(branch);
   } catch (error) {
     result.cleanup.errors.push(`delete branch ${branch}: ${error.message}`);
@@ -498,7 +523,7 @@ function loadFixtureManifest() {
 
 async function assertPersistentFixture(definition, entry) {
   const prefix = `fixture_${snake(definition.key)}`;
-  const pr = ghApi(repoPath(`/pulls/${entry.number}`));
+  const pr = ghApi(repoPath(repo, `/pulls/${entry.number}`));
   assert(`${prefix}_pr_open`, pr?.state === 'open', {
     number: entry.number,
     state: pr?.state ?? null,
@@ -580,7 +605,7 @@ async function assertPersistentFixture(definition, entry) {
 
 async function assertLegacyFixture(definition, entry) {
   const prefix = `legacy_fixture_${definition.number}`;
-  const pr = ghApi(repoPath(`/pulls/${definition.number}`));
+  const pr = ghApi(repoPath(repo, `/pulls/${definition.number}`));
   assert(`${prefix}_open`, pr?.state === 'open', {
     number: definition.number,
     state: pr?.state ?? null,
@@ -746,7 +771,7 @@ async function runFindingsFlow(mainSha) {
     message: `fix(verify): use textContent ${runId}`,
     sha: seeded.contentSha,
   });
-  await waitForPrHead(findingsPr.number, correctedFile.commitSha);
+  await waitForPrHead(repo, findingsPr.number, correctedFile.commitSha, PR_HEAD_WAIT_OPTIONS);
   const corrected = await waitForReview(
     findingsPr.number,
     correctedFile.commitSha,
@@ -800,7 +825,7 @@ async function runFindingsFlow(mainSha) {
     message: `chore(verify): confirm resolved finding stays terminal ${runId}`,
     sha: correctedFile.contentSha,
   });
-  await waitForPrHead(findingsPr.number, followupFile.commitSha);
+  await waitForPrHead(repo, findingsPr.number, followupFile.commitSha, PR_HEAD_WAIT_OPTIONS);
   const followup = await waitForReview(
     findingsPr.number,
     followupFile.commitSha,
@@ -969,7 +994,7 @@ async function runExtensionRecheck(vertical, mainSha) {
     message: `fix(verify): resolve ${vertical.key} finding ${runId}`,
     sha: seeded.contentSha,
   });
-  await waitForPrHead(pr.number, corrected.commitSha);
+  await waitForPrHead(repo, pr.number, corrected.commitSha, PR_HEAD_WAIT_OPTIONS);
   const correction = await waitForReview(
     pr.number,
     corrected.commitSha,
@@ -1025,7 +1050,7 @@ async function runExtensionRecheck(vertical, mainSha) {
     message: `chore(verify): confirm ${vertical.key} resolved finding stays terminal ${runId}`,
     sha: corrected.contentSha,
   });
-  await waitForPrHead(pr.number, followup.commitSha);
+  await waitForPrHead(repo, pr.number, followup.commitSha, PR_HEAD_WAIT_OPTIONS);
   const followupReview = await waitForReview(
     pr.number,
     followup.commitSha,
@@ -1322,7 +1347,7 @@ try {
     invalidSignatureBody,
   );
 
-  const mainRef = ghApi(repoPath('/git/ref/heads/main'));
+  const mainRef = ghApi(repoPath(repo, '/git/ref/heads/main'));
   const mainSha = mainRef?.object?.sha;
   assert('main_branch_present', typeof mainSha === 'string' && mainSha.length > 0, {
     mainSha,
@@ -1361,8 +1386,16 @@ try {
     result.assertions.every((assertion) => assertion.ok) &&
     result.cleanup.errors.length === 0;
 
-  writeJsonFile(path.join(evidenceDir, 'result.json'), result);
-  writeTextFile(path.join(evidenceDir, 'summary.md'), buildSummary());
+  const prepared = prepareEvidenceDocuments({
+    result,
+    summary: buildSummary(),
+    forbiddenFragments: FIXTURE_FORBIDDEN_FRAGMENTS,
+  });
+  if (!prepared.ok) {
+    result = prepared.result;
+  }
+  writeJsonFile(path.join(evidenceDir, 'result.json'), prepared.result);
+  writeTextFile(path.join(evidenceDir, 'summary.md'), prepared.summary);
 }
 
 process.stdout.write(

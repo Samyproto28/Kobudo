@@ -1,4 +1,5 @@
 import type { AddedLine } from "../types.js";
+import { splitTokenArguments } from "./argument-splitter.js";
 import { joinContinuedLines } from "./string-continuation.js";
 
 export type PythonTokenKind = "ident" | "number" | "string" | "punct" | "newline";
@@ -422,29 +423,11 @@ export function splitPythonArguments(
   openIndex: number,
   closeIndex: number,
 ): readonly (readonly PythonToken[])[] {
-  const args: PythonToken[][] = [];
-  let current: PythonToken[] = [];
-  let depth = 0;
-
-  for (let index = openIndex + 1; index < closeIndex; index++) {
-    const token = tokens[index];
-    if (token === undefined || token.kind === "newline") continue;
-    if (token.kind === "punct") {
-      if (token.text === "(" || token.text === "[" || token.text === "{") {
-        depth++;
-      } else if (token.text === ")" || token.text === "]" || token.text === "}") {
-        depth = depth > 0 ? depth - 1 : 0;
-      } else if (depth === 0 && token.text === ",") {
-        if (current.length > 0) args.push(current);
-        current = [];
-        continue;
-      }
-    }
-    current.push(token);
-  }
-
-  if (current.length > 0) args.push(current);
-  return args;
+  return splitTokenArguments(tokens, openIndex, closeIndex, {
+    skipToken: (token) => token.kind === "newline",
+    keepEmptyArgs: false,
+    clampDepth: true,
+  });
 }
 
 function stripNewlines(tokens: readonly PythonToken[]): readonly PythonToken[] {

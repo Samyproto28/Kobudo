@@ -1,3 +1,4 @@
+import { splitTokenArguments } from "../parsers/argument-splitter.js";
 import { joinContinuedLines } from "../parsers/string-continuation.js";
 
 export type TokenKind = "ident" | "number" | "string" | "template" | "punct";
@@ -6,6 +7,7 @@ export interface Token {
   readonly kind: TokenKind;
   readonly text: string;
   readonly dynamic: boolean;
+  readonly line?: number;
 }
 
 export interface TokenizedAddedLine {
@@ -16,11 +18,25 @@ export interface TokenizedAddedLine {
 type LexicalState =
   | { readonly kind: "code" }
   | { readonly kind: "block-comment" }
-  | { readonly kind: "template"; readonly raw: string; readonly dynamic: boolean }
-  | { readonly kind: "quoted-string"; readonly quote: "'" | '"'; readonly raw: string };
+  | {
+      readonly kind: "template";
+      readonly raw: string;
+      readonly dynamic: boolean;
+      readonly startLine: number | undefined;
+    }
+  | {
+      readonly kind: "quoted-string";
+      readonly quote: "'" | '"';
+      readonly raw: string;
+      readonly startLine: number | undefined;
+    };
 
 const CODE_STATE: LexicalState = { kind: "code" };
 const BLOCK_COMMENT_STATE: LexicalState = { kind: "block-comment" };
+
+function lineField(line: number | undefined): { readonly line?: number } {
+  return line === undefined ? {} : { line };
+}
 
 interface ScannedLine {
   readonly tokens: readonly Token[];
@@ -66,7 +82,7 @@ export function tokenizeAddedLines(
     if (previousLine === null || addedLine.line !== previousLine + 1) {
       state = CODE_STATE;
     }
-    const scanned = scanLine(addedLine.text, state);
+    const scanned = scanLine(addedLine.text, state, addedLine.line);
     state = scanned.nextState;
     previousLine = addedLine.line;
     result.push({ line: addedLine.line, tokens: scanned.tokens });
@@ -76,10 +92,14 @@ export function tokenizeAddedLines(
 }
 
 export function tokenizeLine(line: string): readonly Token[] {
-  return scanLine(line, CODE_STATE).tokens;
+  return scanLine(line, CODE_STATE, undefined).tokens;
 }
 
-function scanLine(line: string, initialState: LexicalState): ScannedLine {
+function scanLine(
+  line: string,
+  initialState: LexicalState,
+  lineNumber: number | undefined,
+): ScannedLine {
   const tokens: Token[] = [];
   let state = initialState;
   let i = 0;
@@ -95,7 +115,12 @@ function scanLine(line: string, initialState: LexicalState): ScannedLine {
     if (!continuation.closed) {
       return {
         tokens,
-        nextState: { kind: "template", raw: `${state.raw}\n${line}`, dynamic },
+        nextState: {
+          kind: "template",
+          raw: `${state.raw}\n${line}`,
+          dynamic,
+          startLine: state.startLine,
+        },
       };
     }
     tokens.push({
@@ -104,6 +129,7 @@ function scanLine(line: string, initialState: LexicalState): ScannedLine {
         `${state.raw}\n${line.slice(0, continuation.nextIndex)}`,
       ),
       dynamic,
+      ...lineField(state.startLine),
     });
     i = continuation.nextIndex;
     state = CODE_STATE;
@@ -117,6 +143,7 @@ function scanLine(line: string, initialState: LexicalState): ScannedLine {
             kind: "quoted-string",
             quote: state.quote,
             raw: `${state.raw}\n${line}`,
+            startLine: state.startLine,
           },
         };
       }
@@ -124,6 +151,7 @@ function scanLine(line: string, initialState: LexicalState): ScannedLine {
         kind: "string",
         text: joinContinuedLines(`${state.raw}\n${line}`),
         dynamic: false,
+        ...lineField(state.startLine),
       });
       return { tokens, nextState: CODE_STATE };
     }
@@ -133,6 +161,7 @@ function scanLine(line: string, initialState: LexicalState): ScannedLine {
         `${state.raw}\n${line.slice(0, continuation.nextIndex)}`,
       ),
       dynamic: false,
+      ...lineField(state.startLine),
     });
     i = continuation.nextIndex;
     state = CODE_STATE;
@@ -161,14 +190,29 @@ function scanLine(line: string, initialState: LexicalState): ScannedLine {
     if (ch === "'" || ch === '"') {
       const scanned = scanQuotedContinuation(line, i + 1, ch);
       if (scanned.closed) {
-        tokens.push({ kind: "string", text: line.slice(i, scanned.nextIndex), dynamic: false });
+        tokens.push({
+          kind: "string",
+          text: line.slice(i, scanned.nextIndex),
+          dynamic: false,
+          ...lineField(lineNumber),
+        });
         i = scanned.nextIndex;
         state = CODE_STATE;
       } else if (scanned.continued) {
-        state = { kind: "quoted-string", quote: ch, raw: line.slice(i) };
+        state = {
+          kind: "quoted-string",
+          quote: ch,
+          raw: line.slice(i),
+          startLine: lineNumber,
+        };
         i = line.length;
       } else {
-        tokens.push({ kind: "string", text: line.slice(i), dynamic: false });
+        tokens.push({
+          kind: "string",
+          text: line.slice(i),
+          dynamic: false,
+          ...lineField(lineNumber),
+        });
         i = line.length;
         state = CODE_STATE;
       }
@@ -182,11 +226,17 @@ function scanLine(line: string, initialState: LexicalState): ScannedLine {
           kind: "template",
           text: line.slice(i, scanned.end),
           dynamic: scanned.dynamic,
+          ...lineField(lineNumber),
         });
         i = scanned.end;
         state = CODE_STATE;
       } else {
-        state = { kind: "template", raw: line.slice(i), dynamic: scanned.dynamic };
+        state = {
+          kind: "template",
+          raw: line.slice(i),
+          dynamic: scanned.dynamic,
+          startLine: lineNumber,
+        };
         i = line.length;
       }
       continue;
@@ -343,31 +393,7 @@ export function splitArguments(
   openIndex: number,
   closeIndex: number,
 ): readonly (readonly Token[])[] {
-  const args: Token[][] = [];
-  let current: Token[] = [];
-  let depth = 0;
-
-  for (let i = openIndex + 1; i < closeIndex; i++) {
-    const token = tokens[i];
-    if (token === undefined) continue;
-    if (token.kind === "punct" && (token.text === "(" || token.text === "[" || token.text === "{")) {
-      depth++;
-    } else if (
-      token.kind === "punct" &&
-      (token.text === ")" || token.text === "]" || token.text === "}")
-    ) {
-      depth--;
-    }
-    if (depth === 0 && token.kind === "punct" && token.text === ",") {
-      args.push(current);
-      current = [];
-      continue;
-    }
-    current.push(token);
-  }
-
-  if (current.length > 0) args.push(current);
-  return args;
+  return splitTokenArguments(tokens, openIndex, closeIndex);
 }
 
 export function unwrapParens(tokens: readonly Token[]): readonly Token[] {

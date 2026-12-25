@@ -1,39 +1,16 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import vm from "node:vm";
-import { build } from "esbuild";
 import { describe, expect, it } from "vitest";
-import type { DiffInput, RuleFinding } from "../src/index.js";
+import type { DiffInput } from "../src/index.js";
+import { loadBrowserRules } from "./browser-sandbox.js";
 
 const packageRoot = fileURLToPath(new URL("..", import.meta.url));
 const sourceRoot = path.join(packageRoot, "src");
 
 describe("Python rules isomorphism", () => {
   it("runs Python and JS rules in a browser-like bundle without Node globals", async () => {
-    const result = await build({
-      entryPoints: [path.join(sourceRoot, "index.ts")],
-      bundle: true,
-      format: "iife",
-      globalName: "KobudoRules",
-      platform: "browser",
-      write: false,
-      logLevel: "silent",
-    });
-    const bundle = result.outputFiles?.[0]?.text;
-    expect(bundle).toBeDefined();
-
-    const sandbox: Record<string, unknown> = {};
-    vm.createContext(sandbox);
-    expect(vm.runInContext("typeof process", sandbox)).toBe("undefined");
-    expect(vm.runInContext("typeof require", sandbox)).toBe("undefined");
-    expect(vm.runInContext("typeof Buffer", sandbox)).toBe("undefined");
-    vm.runInContext(bundle ?? "", sandbox);
-
-    const rules = sandbox.KobudoRules as {
-      analyzeDiff(input: DiffInput): readonly RuleFinding[];
-    };
-    expect(typeof rules.analyzeDiff).toBe("function");
+    const rules = await loadBrowserRules();
 
     const input: DiffInput = {
       files: [
