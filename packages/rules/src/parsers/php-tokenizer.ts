@@ -150,6 +150,10 @@ function matchPhpOpenTag(text: string, index: number): number {
   return 2;
 }
 
+function beginsWithHtmlMarkup(text: string): boolean {
+  return /^\s*<\/?[A-Za-z!]/.test(text);
+}
+
 function matchOperator(text: string, index: number): string | undefined {
   for (const operator of MULTI_CHAR_PUNCTUATION) {
     if (text.startsWith(operator, index)) return operator;
@@ -256,6 +260,10 @@ function scanLine(
 ): LexState {
   let state: LexState = initialState;
   let index = 0;
+
+  if (state.kind === "code" && beginsWithHtmlMarkup(text)) {
+    state = HTML_STATE;
+  }
 
   while (index < text.length) {
     if (state.kind === "html") {
@@ -494,25 +502,40 @@ export function isPhpIdent(token: PhpToken | undefined, value?: string): boolean
   );
 }
 
+function pushBlock(blocks: PhpTokenBlock[], tokens: PhpToken[]): void {
+  if (tokens.length === 0) return;
+  const firstTagIndex = tokens.findIndex((token) => token.kind === "tag");
+  const firstTag = firstTagIndex >= 0 ? tokens[firstTagIndex] : undefined;
+  if (
+    firstTagIndex > 0 &&
+    firstTag !== undefined &&
+    firstTag.text.startsWith("<?")
+  ) {
+    blocks.push({ tokens: tokens.slice(firstTagIndex) });
+    return;
+  }
+  blocks.push({ tokens });
+}
+
 export function tokenizePhpAddedLines(
   addedLines: readonly { readonly line: number; readonly text: string }[],
 ): readonly PhpTokenBlock[] {
   const ordered = [...addedLines].sort((a, b) => a.line - b.line);
   const blocks: PhpTokenBlock[] = [];
   let currentTokens: PhpToken[] = [];
-  let state: LexState = HTML_STATE;
+  let state: LexState = CODE_STATE;
   let previousLine: number | null = null;
 
   for (const addedLine of ordered) {
     if (previousLine !== null && addedLine.line !== previousLine + 1) {
-      if (currentTokens.length > 0) blocks.push({ tokens: currentTokens });
+      pushBlock(blocks, currentTokens);
       currentTokens = [];
-      state = HTML_STATE;
+      state = CODE_STATE;
     }
     state = scanLine(addedLine.line, addedLine.text, state, currentTokens);
     previousLine = addedLine.line;
   }
 
-  if (currentTokens.length > 0) blocks.push({ tokens: currentTokens });
+  pushBlock(blocks, currentTokens);
   return blocks;
 }
