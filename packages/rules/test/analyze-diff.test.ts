@@ -400,6 +400,8 @@ describe("analyzeDiff", () => {
       "js-command-injection",
       "js-dynamic-code-execution",
       "js-unsafe-html-sink",
+      "php-command-injection",
+      "php-dynamic-code-execution",
       "py-command-injection",
       "py-dynamic-code-execution",
       "sql-migration-rls-removal",

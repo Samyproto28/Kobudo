@@ -408,12 +408,14 @@ describe("py-command-injection", () => {
 });
 
 describe("Python rule dispatch and integration with analyzeDiff", () => {
-  it("exposes the registered JS, Python and SQL rules as high severity", () => {
+  it("exposes the registered JS, PHP, Python and SQL rules as high severity", () => {
     expect(RULES.map((rule) => rule.id).sort()).toEqual(
       [
         "js-command-injection",
         "js-dynamic-code-execution",
         "js-unsafe-html-sink",
+        "php-command-injection",
+        "php-dynamic-code-execution",
         "py-command-injection",
         "py-dynamic-code-execution",
         "sql-migration-rls-removal",
@@ -495,7 +497,11 @@ describe("Python rule dispatch and integration with analyzeDiff", () => {
         occurrence: 1,
       },
     ]);
-    expect(findings.some((finding) => finding.file.endsWith(".php"))).toBe(false);
+    expect(
+      findings
+        .filter((finding) => finding.file.endsWith(".php"))
+        .every((finding) => finding.ruleId.startsWith("php-")),
+    ).toBe(true);
     expect(findings.some((finding) => finding.file.endsWith(".pyc"))).toBe(false);
   });
 

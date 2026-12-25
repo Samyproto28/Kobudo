@@ -1,6 +1,8 @@
 import type { Rule } from "../types.js";
 import { commandInjectionRule } from "./command-injection.js";
 import { dynamicCodeExecutionRule } from "./dynamic-code-execution.js";
+import { phpCommandInjectionRule } from "./php-command-injection.js";
+import { phpDynamicCodeExecutionRule } from "./php-dynamic-code-execution.js";
 import { pythonCommandInjectionRule } from "./python-command-injection.js";
 import { pythonDynamicCodeExecutionRule } from "./python-dynamic-code-execution.js";
 import { sqlMigrationRlsRemovalRule } from "./sql-migration-rls-removal.js";
@@ -12,6 +14,8 @@ export const RULES: readonly Rule[] = [
   dynamicCodeExecutionRule,
   commandInjectionRule,
   unsafeHtmlSinkRule,
+  phpDynamicCodeExecutionRule,
+  phpCommandInjectionRule,
   pythonDynamicCodeExecutionRule,
   pythonCommandInjectionRule,
   sqlTableWithoutRlsRule,
