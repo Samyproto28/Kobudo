@@ -187,7 +187,7 @@ describe("analyzeDiff", () => {
     const unsupported = [
       "README.md",
       "data.json",
-      "scripts/run.py",
+      "scripts/run.pyc",
       "src/App.vue",
       "styles/app.css",
       "src/notes.txt",
@@ -395,11 +395,13 @@ describe("analyzeDiff", () => {
     ]);
   });
 
-  it("exposes the three high-severity rules with canonical in-memory descriptors", () => {
+  it("exposes the five high-severity rules with canonical in-memory descriptors", () => {
     expect(RULES.map((rule) => rule.id).sort()).toEqual([
       "js-command-injection",
       "js-dynamic-code-execution",
       "js-unsafe-html-sink",
+      "py-command-injection",
+      "py-dynamic-code-execution",
     ]);
     expect(RULES.every((rule) => rule.severity === "high")).toBe(true);
 

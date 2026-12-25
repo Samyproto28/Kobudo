@@ -3,7 +3,9 @@ export type Severity = "high" | "medium" | "low";
 export type RuleId =
   | "js-dynamic-code-execution"
   | "js-command-injection"
-  | "js-unsafe-html-sink";
+  | "js-unsafe-html-sink"
+  | "py-dynamic-code-execution"
+  | "py-command-injection";
 
 export interface AddedLine {
   readonly line: number;
