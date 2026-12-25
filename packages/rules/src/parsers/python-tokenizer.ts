@@ -1,4 +1,5 @@
 import type { AddedLine } from "../types.js";
+import { joinContinuedLines } from "./string-continuation.js";
 
 export type PythonTokenKind = "ident" | "number" | "string" | "punct" | "newline";
 
@@ -15,8 +16,20 @@ export interface PythonTokenBlock {
 
 type StringMode =
   | { readonly kind: "none" }
-  | { readonly kind: "triple"; readonly quote: "'" | '"'; readonly dynamic: boolean }
-  | { readonly kind: "single"; readonly quote: "'" | '"'; readonly dynamic: boolean };
+  | {
+      readonly kind: "triple";
+      readonly quote: "'" | '"';
+      readonly dynamic: boolean;
+      readonly startLine: number;
+      readonly raw: string;
+    }
+  | {
+      readonly kind: "single";
+      readonly quote: "'" | '"';
+      readonly dynamic: boolean;
+      readonly startLine: number;
+      readonly raw: string;
+    };
 
 interface ScanState {
   readonly stringMode: StringMode;
@@ -121,7 +134,18 @@ function scanLine(
   while (index < text.length) {
     if (mode.kind === "triple") {
       const close = findTripleClose(text, index, mode.quote);
-      if (close === -1) return { stringMode: mode, depth };
+      if (close === -1) {
+        return {
+          stringMode: { ...mode, raw: `${mode.raw}\n${text.slice(index)}` },
+          depth,
+        };
+      }
+      tokens.push({
+        kind: "string",
+        text: joinContinuedLines(`${mode.raw}\n${text.slice(index, close + 3)}`),
+        line: mode.startLine,
+        dynamic: mode.dynamic,
+      });
       index = close + 3;
       mode = NO_STRING;
       continue;
@@ -130,11 +154,30 @@ function scanLine(
     if (mode.kind === "single") {
       const scanned = scanQuotedLine(text, index, mode.quote);
       if (scanned.closed) {
+        tokens.push({
+          kind: "string",
+          text: joinContinuedLines(
+            `${mode.raw}\n${text.slice(index, scanned.nextIndex)}`,
+          ),
+          line: mode.startLine,
+          dynamic: mode.dynamic,
+        });
         index = scanned.nextIndex;
         mode = NO_STRING;
         continue;
       }
-      if (scanned.trailingBackslash) return { stringMode: mode, depth };
+      if (scanned.trailingBackslash) {
+        return {
+          stringMode: { ...mode, raw: `${mode.raw}\n${text.slice(index)}` },
+          depth,
+        };
+      }
+      tokens.push({
+        kind: "string",
+        text: joinContinuedLines(`${mode.raw}\n${text.slice(index)}`),
+        line: mode.startLine,
+        dynamic: mode.dynamic,
+      });
       index = text.length;
       mode = NO_STRING;
       break;
@@ -176,8 +219,13 @@ function scanLine(
         if (isTripleAt(text, end, quote)) {
           const close = findTripleClose(text, end + 3, quote);
           if (close === -1) {
-            tokens.push({ kind: "string", text: text.slice(index), line, dynamic });
-            mode = { kind: "triple", quote, dynamic };
+            mode = {
+              kind: "triple",
+              quote,
+              dynamic,
+              startLine: line,
+              raw: text.slice(index),
+            };
             index = text.length;
             break;
           }
@@ -196,12 +244,18 @@ function scanLine(
           index = scanned.nextIndex;
           continue;
         }
-        tokens.push({ kind: "string", text: text.slice(index), line, dynamic });
         if (scanned.trailingBackslash) {
-          mode = { kind: "single", quote, dynamic };
+          mode = {
+            kind: "single",
+            quote,
+            dynamic,
+            startLine: line,
+            raw: text.slice(index),
+          };
           index = text.length;
           break;
         }
+        tokens.push({ kind: "string", text: text.slice(index), line, dynamic });
         index = text.length;
         break;
       }
@@ -214,8 +268,13 @@ function scanLine(
       if (isTripleAt(text, index, ch)) {
         const close = findTripleClose(text, index + 3, ch);
         if (close === -1) {
-          tokens.push({ kind: "string", text: text.slice(index), line, dynamic: false });
-          mode = { kind: "triple", quote: ch, dynamic: false };
+          mode = {
+            kind: "triple",
+            quote: ch,
+            dynamic: false,
+            startLine: line,
+            raw: text.slice(index),
+          };
           index = text.length;
           break;
         }
@@ -234,12 +293,18 @@ function scanLine(
         index = scanned.nextIndex;
         continue;
       }
-      tokens.push({ kind: "string", text: text.slice(index), line, dynamic: false });
       if (scanned.trailingBackslash) {
-        mode = { kind: "single", quote: ch, dynamic: false };
+        mode = {
+          kind: "single",
+          quote: ch,
+          dynamic: false,
+          startLine: line,
+          raw: text.slice(index),
+        };
         index = text.length;
         break;
       }
+      tokens.push({ kind: "string", text: text.slice(index), line, dynamic: false });
       index = text.length;
       break;
     }
@@ -281,6 +346,19 @@ export function tokenizePythonAddedLines(
   let state: ScanState = { stringMode: NO_STRING, depth: 0 };
   let previousLine: number | null = null;
 
+  const flushPendingString = (): void => {
+    const mode = state.stringMode;
+    if (mode.kind === "triple" || mode.kind === "single") {
+      tokens.push({
+        kind: "string",
+        text: joinContinuedLines(mode.raw),
+        line: mode.startLine,
+        dynamic: mode.dynamic,
+      });
+      state = { ...state, stringMode: NO_STRING };
+    }
+  };
+
   const flush = (): void => {
     if (tokens.length > 0) {
       blocks.push({ tokens });
@@ -290,12 +368,14 @@ export function tokenizePythonAddedLines(
 
   for (const addedLine of ordered) {
     if (previousLine === null || addedLine.line !== previousLine + 1) {
+      flushPendingString();
       flush();
       state = { stringMode: NO_STRING, depth: 0 };
     }
     state = scanLine(addedLine.text, addedLine.line, state, tokens);
     previousLine = addedLine.line;
   }
+  flushPendingString();
   flush();
 
   return blocks;

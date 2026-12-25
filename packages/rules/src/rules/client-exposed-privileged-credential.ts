@@ -1,6 +1,16 @@
 import { isEnvDeclarationPath, isJsTsPath, isPhpPath, isPythonPath } from "../file-kinds.js";
-import { tokenizePhpAddedLines, type PhpToken } from "../parsers/php-tokenizer.js";
-import { tokenizePythonAddedLines, type PythonToken } from "../parsers/python-tokenizer.js";
+import {
+  isPhpIdent,
+  isPhpPunct,
+  tokenizePhpAddedLines,
+  type PhpToken,
+} from "../parsers/php-tokenizer.js";
+import {
+  isPythonIdent,
+  isPythonPunct,
+  tokenizePythonAddedLines,
+  type PythonToken,
+} from "../parsers/python-tokenizer.js";
 import type { AddedLine, Rule, RuleMatch } from "../types.js";
 import {
   classifyPublicEnvName,
@@ -14,7 +24,13 @@ import {
   stripQuotedLiteral,
   type SensitiveKind,
 } from "./client-credential-patterns.js";
-import { isIdent, isPunct, tokenizeAddedLines, type Token } from "./tokens.js";
+import {
+  isIdent,
+  isPunct,
+  tokenizeAddedLines,
+  type Token,
+  type TokenizedAddedLine,
+} from "./tokens.js";
 
 interface EnvAccess {
   readonly name: string;
@@ -22,7 +38,67 @@ interface EnvAccess {
   readonly line: number;
 }
 
-const JS_IMPORT_KEYWORD = ["im", "port"].join("");
+const CLIENT_PATH_TOKENS: ReadonlySet<string> = new Set([
+  "client",
+  "clients",
+  "browser",
+  "frontend",
+  "components",
+  "public",
+]);
+
+const BROWSER_GLOBAL_IDENTIFIERS: ReadonlySet<string> = new Set([
+  "window",
+  "document",
+  "localStorage",
+  "sessionStorage",
+  "navigator",
+  "indexedDB",
+  "XMLHttpRequest",
+]);
+
+function isClientCodePath(filePath: string): boolean {
+  const segments = filePath.toLowerCase().split(/[\\/]+/);
+  return segments.some((segment) => {
+    if (segment.length === 0) return false;
+    return segment.split(".").some((part) => CLIENT_PATH_TOKENS.has(part));
+  });
+}
+
+function isUseClientDirective(tokens: readonly Token[]): boolean {
+  const first = tokens[0];
+  if (first === undefined || first.kind !== "string") return false;
+  if (stripQuotedLiteral(first.text) !== "use client") return false;
+  for (let index = 1; index < tokens.length; index++) {
+    if (!isPunct(tokens[index], ";")) return false;
+  }
+  return true;
+}
+
+function hasBrowserGlobalReference(tokenized: readonly TokenizedAddedLine[]): boolean {
+  for (const addedLine of tokenized) {
+    const tokens = addedLine.tokens;
+    for (let index = 0; index < tokens.length; index++) {
+      const token = tokens[index];
+      if (token === undefined || token.kind !== "ident") continue;
+      if (!BROWSER_GLOBAL_IDENTIFIERS.has(token.text)) continue;
+      if (isPunct(tokens[index - 1], ".")) continue;
+      return true;
+    }
+  }
+  return false;
+}
+
+function isClientJsTsFile(
+  filePath: string,
+  tokenized: readonly TokenizedAddedLine[],
+): boolean {
+  return (
+    isClientCodePath(filePath) ||
+    tokenized.some((addedLine) => isUseClientDirective(addedLine.tokens)) ||
+    hasBrowserGlobalReference(tokenized)
+  );
+}
 
 function evaluateEnvFile(
   filePath: string,
@@ -47,6 +123,57 @@ function evaluateEnvFile(
   }
 }
 
+interface TokenBlock<TToken> {
+  readonly tokens: readonly TToken[];
+  readonly defaultLine: number;
+}
+
+interface TokenProfile<TToken> {
+  readonly readEnvAccess: (
+    tokens: readonly TToken[],
+    index: number,
+    defaultLine: number,
+  ) => EnvAccess | undefined;
+  readonly literalText: (token: TToken) => string | undefined;
+  readonly tokenLine: (token: TToken, defaultLine: number) => number;
+}
+
+function evaluateTokenBlocks<TToken>(
+  filePath: string,
+  blocks: readonly TokenBlock<TToken>[],
+  profile: TokenProfile<TToken>,
+  includeLiteralMatches: boolean,
+  matches: RuleMatch[],
+): void {
+  for (const block of blocks) {
+    const tokens = block.tokens;
+    const envNameTokenIndexes = new Set<number>();
+    for (let index = 0; index < tokens.length; index++) {
+      const access = profile.readEnvAccess(tokens, index, block.defaultLine);
+      if (access === undefined) continue;
+      if (access.nameTokenIndex !== null) envNameTokenIndexes.add(access.nameTokenIndex);
+      const kind = classifyPublicEnvName(access.name);
+      if (kind !== undefined) {
+        matches.push(matchFor(filePath, access.line, "code", kind));
+      }
+    }
+    if (!includeLiteralMatches) continue;
+    for (let index = 0; index < tokens.length; index++) {
+      if (envNameTokenIndexes.has(index)) continue;
+      const token = tokens[index];
+      if (token === undefined) continue;
+      const literal = profile.literalText(token);
+      if (literal === undefined) continue;
+      pushLiteralMatches(
+        matches,
+        filePath,
+        profile.tokenLine(token, block.defaultLine),
+        literal,
+      );
+    }
+  }
+}
+
 function readJsEnvAccess(
   tokens: readonly Token[],
   index: number,
@@ -58,7 +185,7 @@ function readJsEnvAccess(
   const isImportMetaEnv =
     isIdent(tokens[index - 2], "meta") &&
     isPunct(tokens[index - 3], ".") &&
-    isIdent(tokens[index - 4], JS_IMPORT_KEYWORD) &&
+    isIdent(tokens[index - 4], "import") &&
     !isPunct(tokens[index - 5], ".");
   if (!isProcessEnv && !isImportMetaEnv) return undefined;
 
@@ -85,26 +212,25 @@ function evaluateJsTsFile(
   addedLines: readonly AddedLine[],
   matches: RuleMatch[],
 ): void {
-  for (const addedLine of tokenizeAddedLines(addedLines)) {
-    const tokens = addedLine.tokens;
-    const envNameTokenIndexes = new Set<number>();
-    for (let index = 0; index < tokens.length; index++) {
-      const access = readJsEnvAccess(tokens, index, addedLine.line);
-      if (access === undefined) continue;
-      if (access.nameTokenIndex !== null) envNameTokenIndexes.add(access.nameTokenIndex);
-      const kind = classifyPublicEnvName(access.name);
-      if (kind !== undefined) {
-        matches.push(matchFor(filePath, addedLine.line, "code", kind));
-      }
-    }
-    for (let index = 0; index < tokens.length; index++) {
-      if (envNameTokenIndexes.has(index)) continue;
-      const token = tokens[index];
-      if (token === undefined) continue;
-      if (token.kind !== "string" && token.kind !== "template") continue;
-      pushLiteralMatches(matches, filePath, addedLine.line, token.text);
-    }
-  }
+  const tokenized = tokenizeAddedLines(addedLines);
+  const includeLiteralMatches = isClientJsTsFile(filePath, tokenized);
+  const blocks = tokenized.map((addedLine) => ({
+    tokens: addedLine.tokens,
+    defaultLine: addedLine.line,
+  }));
+  evaluateTokenBlocks(
+    filePath,
+    blocks,
+    {
+      readEnvAccess: (tokens, index, defaultLine) =>
+        readJsEnvAccess(tokens, index, defaultLine),
+      literalText: (token) =>
+        token.kind === "string" || token.kind === "template" ? token.text : undefined,
+      tokenLine: (_token, defaultLine) => defaultLine,
+    },
+    includeLiteralMatches,
+    matches,
+  );
 }
 
 function pythonStringAccess(
@@ -126,8 +252,7 @@ function readPythonEnvAccess(
 ): EnvAccess | undefined {
   const token = tokens[index];
   if (token === undefined || token.kind !== "ident") return undefined;
-  const previousIsMember = isPythonPunct(tokens[index - 1], ".");
-  if (previousIsMember) return undefined;
+  if (isPythonPunct(tokens[index - 1], ".")) return undefined;
 
   if (token.text === "os") {
     if (
@@ -148,10 +273,7 @@ function readPythonEnvAccess(
       ) {
         return pythonStringAccess(tokens, index + 6);
       }
-      if (
-        isPythonPunct(tokens[index + 3], "[") &&
-        isPythonPunct(tokens[index + 5], "]")
-      ) {
+      if (isPythonPunct(tokens[index + 3], "[") && isPythonPunct(tokens[index + 5], "]")) {
         return pythonStringAccess(tokens, index + 4);
       }
     }
@@ -176,42 +298,26 @@ function readPythonEnvAccess(
   return undefined;
 }
 
-function isPythonIdent(token: PythonToken | undefined, value: string): boolean {
-  return token !== undefined && token.kind === "ident" && token.text === value;
-}
-
-function isPythonPunct(token: PythonToken | undefined, value: string): boolean {
-  return token !== undefined && token.kind === "punct" && token.text === value;
-}
-
 function evaluatePythonFile(
   filePath: string,
   addedLines: readonly AddedLine[],
   matches: RuleMatch[],
 ): void {
-  for (const block of tokenizePythonAddedLines(addedLines)) {
-    const tokens = block.tokens;
-    const envNameTokenIndexes = new Set<number>();
-    for (let index = 0; index < tokens.length; index++) {
-      const access = readPythonEnvAccess(tokens, index);
-      if (access === undefined) continue;
-      envNameTokenIndexes.add(access.nameTokenIndex ?? -1);
-      const kind = classifyPublicEnvName(access.name);
-      if (kind !== undefined) {
-        matches.push(matchFor(filePath, access.line, "code", kind));
-      }
-    }
-    for (let index = 0; index < tokens.length; index++) {
-      if (envNameTokenIndexes.has(index)) continue;
-      const token = tokens[index];
-      if (token === undefined || token.kind !== "string") continue;
-      pushLiteralMatches(matches, filePath, token.line, token.text);
-    }
-  }
-}
-
-function isPhpPunct(token: PhpToken | undefined, value: string): boolean {
-  return token !== undefined && token.kind === "punct" && token.text === value;
+  const blocks = tokenizePythonAddedLines(addedLines).map((block) => ({
+    tokens: block.tokens,
+    defaultLine: 0,
+  }));
+  evaluateTokenBlocks(
+    filePath,
+    blocks,
+    {
+      readEnvAccess: (tokens, index) => readPythonEnvAccess(tokens, index),
+      literalText: (token) => (token.kind === "string" ? token.text : undefined),
+      tokenLine: (token) => token.line,
+    },
+    isClientCodePath(filePath),
+    matches,
+  );
 }
 
 function isPhpCallSuffix(tokens: readonly PhpToken[], index: number): boolean {
@@ -220,9 +326,8 @@ function isPhpCallSuffix(tokens: readonly PhpToken[], index: number): boolean {
   if (previous.kind === "punct") {
     return previous.text === "->" || previous.text === "?->" || previous.text === "::";
   }
-  if (previous.kind !== "ident") return false;
-  const lowered = previous.text.toLowerCase();
-  return lowered === "function" || lowered === "new";
+  if (!isPhpIdent(previous)) return false;
+  return isPhpIdent(previous, "function") || isPhpIdent(previous, "new");
 }
 
 function phpStringAccess(
@@ -245,9 +350,8 @@ function readPhpEnvAccess(
   const token = tokens[index];
   if (token === undefined) return undefined;
 
-  if (token.kind === "ident") {
-    const name = token.text.toLowerCase();
-    if (name !== "getenv" && name !== "env") return undefined;
+  if (isPhpIdent(token)) {
+    if (!isPhpIdent(token, "getenv") && !isPhpIdent(token, "env")) return undefined;
     if (!isPhpPunct(tokens[index + 1], "(") || isPhpCallSuffix(tokens, index)) {
       return undefined;
     }
@@ -269,29 +373,25 @@ function evaluatePhpFile(
   addedLines: readonly AddedLine[],
   matches: RuleMatch[],
 ): void {
-  for (const block of tokenizePhpAddedLines(addedLines)) {
-    const tokens = block.tokens;
-    const envNameTokenIndexes = new Set<number>();
-    for (let index = 0; index < tokens.length; index++) {
-      const access = readPhpEnvAccess(tokens, index);
-      if (access === undefined) continue;
-      envNameTokenIndexes.add(access.nameTokenIndex ?? -1);
-      const kind = classifyPublicEnvName(access.name);
-      if (kind !== undefined) {
-        matches.push(matchFor(filePath, access.line, "code", kind));
-      }
-    }
-    for (let index = 0; index < tokens.length; index++) {
-      if (envNameTokenIndexes.has(index)) continue;
-      const token = tokens[index];
-      if (token === undefined) continue;
-      if (token.kind === "string") {
-        pushLiteralMatches(matches, filePath, token.line, stripQuotedLiteral(token.text));
-      } else if (token.kind === "heredoc") {
-        pushLiteralMatches(matches, filePath, token.line, token.text);
-      }
-    }
-  }
+  const blocks = tokenizePhpAddedLines(addedLines).map((block) => ({
+    tokens: block.tokens,
+    defaultLine: 0,
+  }));
+  evaluateTokenBlocks(
+    filePath,
+    blocks,
+    {
+      readEnvAccess: (tokens, index) => readPhpEnvAccess(tokens, index),
+      literalText: (token) => {
+        if (token.kind === "string") return stripQuotedLiteral(token.text);
+        if (token.kind === "heredoc") return token.text;
+        return undefined;
+      },
+      tokenLine: (token) => token.line,
+    },
+    isClientCodePath(filePath),
+    matches,
+  );
 }
 
 export const clientExposedPrivilegedCredentialRule: Rule = {

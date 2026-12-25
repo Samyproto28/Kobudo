@@ -1,4 +1,3 @@
-import { isSqlPath } from "../file-kinds.js";
 import type { SqlToken } from "../parsers/sql-lexer.js";
 import {
   canonicalSqlIdentifier,
@@ -10,9 +9,7 @@ import {
   parseSqlTableName,
 } from "../parsers/sql-parser.js";
 import type { Rule, RuleMatch } from "../types.js";
-
-const EXPOSED_ROLES = ["anon", "authenticated", "public"] as const;
-type ExposedRole = (typeof EXPOSED_ROLES)[number];
+import { exposedSqlRolesFor } from "./sql-exposed-roles.js";
 
 interface PolicyInfo {
   readonly roles: readonly string[];
@@ -351,11 +348,6 @@ function isTrivialTrue(expression: readonly SqlToken[]): boolean {
   return evaluateTrivialTruth(expression) === "true";
 }
 
-function exposedRolesFor(policy: PolicyInfo): readonly ExposedRole[] {
-  const roleSet = new Set(policy.hasRoleList ? policy.roles : ["public"]);
-  return EXPOSED_ROLES.filter((role) => roleSet.has(role));
-}
-
 export const sqlPermissiveRlsPolicyRule: Rule = {
   id: "sql-permissive-rls-policy",
   severity: "high",
@@ -363,11 +355,10 @@ export const sqlPermissiveRlsPolicyRule: Rule = {
     const matches: RuleMatch[] = [];
 
     for (const file of input.files) {
-      if (!isSqlPath(file.path)) continue;
       for (const statement of parseSqlStatements(file.addedLines)) {
         const policy = parsePolicyStatement(statement.tokens);
         if (policy === undefined) continue;
-        const roles = exposedRolesFor(policy);
+        const roles = exposedSqlRolesFor(policy.hasRoleList ? policy.roles : ["public"]);
         if (roles.length === 0) continue;
 
         const clauseKinds: string[] = [];

@@ -1,26 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyzeDiff, type AddedLine, type DiffInput, type DiffFileInput } from "../src/index.js";
-
-function makeRng(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 0x100000000;
-  };
-}
-
-function pick<T>(rng: () => number, values: readonly T[]): T {
-  const index = Math.floor(rng() * values.length);
-  const value = values[index];
-  if (value === undefined) throw new Error("empty pick pool");
-  return value;
-}
-
-function compareStrings(a: string, b: string): number {
-  if (a < b) return -1;
-  if (a > b) return 1;
-  return 0;
-}
+import { compareStrings, createRng, pick } from "./helpers.js";
 
 const SENTINEL = "secretOrdersTableTicket12";
 
@@ -214,14 +194,14 @@ const TRIGGER_PAYLOADS = [
 
 describe("SQL grants and security definer property and fuzz coverage", () => {
   it("never throws and keeps order, dedupe, occurrence and closed descriptors on arbitrary inputs", () => {
-    const rng = makeRng(0x12_5eed);
+    const rng = createRng(0x12_5eed);
     for (let iteration = 0; iteration < 300; iteration++) {
       assertDeterministicContract(randomDiffInput(rng));
     }
   });
 
   it("does not flag trigger grants or SECURITY DEFINER inside comments, strings or dollar quotes", () => {
-    const rng = makeRng(0x12_0dd);
+    const rng = createRng(0x12_0dd);
     for (let iteration = 0; iteration < 80; iteration++) {
       const payload = pick(rng, TRIGGER_PAYLOADS);
       const escaped = payload.replaceAll("'", "''");

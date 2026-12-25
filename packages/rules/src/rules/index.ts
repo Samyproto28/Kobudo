@@ -1,3 +1,4 @@
+import { ruleSupportsPath } from "../file-kinds.js";
 import type { Rule } from "../types.js";
 import { clientExposedPrivilegedCredentialRule } from "./client-exposed-privileged-credential.js";
 import { commandInjectionRule } from "./command-injection.js";
@@ -13,7 +14,7 @@ import { sqlSecurityDefinerSearchPathRule } from "./sql-security-definer-search-
 import { sqlTableWithoutRlsRule } from "./sql-table-without-rls.js";
 import { unsafeHtmlSinkRule } from "./unsafe-html-sink.js";
 
-export const RULES: readonly Rule[] = [
+const UNFILTERED_RULES: readonly Rule[] = [
   dynamicCodeExecutionRule,
   commandInjectionRule,
   unsafeHtmlSinkRule,
@@ -28,3 +29,17 @@ export const RULES: readonly Rule[] = [
   sqlMigrationRlsRemovalRule,
   clientExposedPrivilegedCredentialRule,
 ];
+
+function withSupportedPaths(rule: Rule): Rule {
+  return {
+    id: rule.id,
+    severity: rule.severity,
+    evaluate(input) {
+      const files = input.files.filter((file) => ruleSupportsPath(rule.id, file.path));
+      if (files.length === 0) return [];
+      return rule.evaluate({ files });
+    },
+  };
+}
+
+export const RULES: readonly Rule[] = UNFILTERED_RULES.map(withSupportedPaths);

@@ -9,6 +9,7 @@ import {
   parseCliArgs,
   resolveExtensionEvidenceContext,
   resolveRepo,
+  sleep,
   writeJsonFile,
 } from './lib.mjs';
 import { LEGACY_FIXTURES, PERSISTENT_FIXTURES } from './fixtures.mjs';
@@ -40,17 +41,23 @@ function readFileOnBranch(branch, filePath) {
   };
 }
 
-function ensureFileOnBranch(branch, filePath, content, commitMessage) {
+function ensureFileOnBranch(branch, branchHeadSha, filePath, content, commitMessage) {
   const existing = readFileOnBranch(branch, filePath);
-  if (existing && existing.content === content) return { changed: false };
+  if (existing && existing.content === content) {
+    return { changed: false, headSha: branchHeadSha };
+  }
   const body = {
     message: commitMessage,
     content: Buffer.from(content, 'utf8').toString('base64'),
     branch,
   };
   if (existing?.sha) body.sha = existing.sha;
-  ghApi(repoPath(`/contents/${filePath}`), { method: 'PUT', body });
-  return { changed: true };
+  const response = ghApi(repoPath(`/contents/${filePath}`), { method: 'PUT', body });
+  const commitSha = response?.commit?.sha;
+  if (typeof commitSha !== 'string' || commitSha.length === 0) {
+    throw new Error(`Fixture file update on ${branch} did not return a commit SHA`);
+  }
+  return { changed: true, headSha: commitSha };
 }
 
 function findOpenPrForBranch(branch) {
@@ -79,8 +86,27 @@ function ensurePullRequest(fixture, branch) {
   });
 }
 
-function recordPersistentFixture(fixture, pull) {
-  const fullPr = ghApi(repoPath(`/pulls/${pull.number}`));
+const PR_HEAD_POLL_ATTEMPTS = 20;
+const PR_HEAD_POLL_INTERVAL_MS = 1000;
+
+async function waitForPrHead(pullNumber, expectedHeadSha) {
+  for (let attempt = 0; attempt < PR_HEAD_POLL_ATTEMPTS; attempt += 1) {
+    const pull = ghApi(repoPath(`/pulls/${pullNumber}`));
+    if (pull?.head?.sha === expectedHeadSha) return pull;
+    if (attempt + 1 < PR_HEAD_POLL_ATTEMPTS) {
+      await sleep(PR_HEAD_POLL_INTERVAL_MS);
+    }
+  }
+  throw new Error(
+    `Fixture PR #${pullNumber} head did not reach the seeded commit SHA after ${PR_HEAD_POLL_ATTEMPTS} attempts`,
+  );
+}
+
+async function recordPersistentFixture(fixture, pull, expectedHeadSha) {
+  if (!Number.isInteger(pull?.number)) {
+    throw new Error(`Fixture ${fixture.key} is missing its PR number`);
+  }
+  const fullPr = await waitForPrHead(pull.number, expectedHeadSha);
   const headSha = fullPr?.head?.sha;
   if (typeof headSha !== 'string' || headSha.length === 0) {
     throw new Error(`Fixture PR #${pull.number} is missing its head SHA`);
@@ -192,15 +218,16 @@ try {
 
   const fixtures = [];
   for (const fixture of PERSISTENT_FIXTURES) {
-    ensureBranch(fixture.branch, mainSha);
-    ensureFileOnBranch(
+    const branchHeadSha = ensureBranch(fixture.branch, mainSha);
+    const seeded = ensureFileOnBranch(
       fixture.branch,
+      branchHeadSha,
       fixture.filePath,
       fixture.content,
       `test(fixture): ensure ${fixture.key} synthetic fixture`,
     );
     const pull = ensurePullRequest(fixture, fixture.branch);
-    fixtures.push(recordPersistentFixture(fixture, pull));
+    fixtures.push(await recordPersistentFixture(fixture, pull, seeded.headSha));
   }
 
   const legacy = LEGACY_FIXTURES.map((fixture) => verifyAndRecordLegacyFixture(fixture));

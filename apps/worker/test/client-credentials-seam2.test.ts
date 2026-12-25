@@ -1,14 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { REVIEW_COMMENT_MARKER } from "../src/domain/review-formatters.js";
-import { selectFindings, selectPullRequestStates, selectReviewRuns } from "./helpers.js";
 import {
+  selectFindings,
+  selectPullRequestStates,
+  selectReviewRuns,
+} from "./helpers.js";
+import {
+  analyticsRecorderDump,
+  capturedLogsDump,
   createSeam2Context,
+  expectNoLeaks,
   expectedFindingId,
   expectedFingerprint,
+  githubEvidenceDump,
   HEAD_A,
   HEAD_B,
   HEAD_C,
-  makeSnapshot,
+  HEAD_D,
+  makeFileSnapshot,
+  readDatabaseDump,
   REF,
   type Seam2Context,
 } from "./seam2-support.js";
@@ -33,49 +43,6 @@ const DATABASE_URL_TLS =
   "postgresql://synthetic_user:synthetic_pass@db.example.test:5432/demo";
 const ENV_KEY_NAME = "NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY";
 const ENV_CONNECTION_NAME = "NEXT_PUBLIC_DATABASE_URL";
-
-function patch(lines: readonly string[]): string {
-  return [`@@ -0,0 +1,${lines.length} @@`, ...lines.map((line) => `+${line}`)].join("\n");
-}
-
-function snapshotFor(headSha: string, files: readonly { path: string; lines: readonly string[] }[]) {
-  return makeSnapshot(
-    files.map((file) => ({ path: file.path, patch: patch(file.lines) })),
-    headSha,
-  );
-}
-
-async function readDatabaseDump(): Promise<string> {
-  const tables = await Promise.all([
-    ctx.db.client.query("SELECT * FROM jobs"),
-    ctx.db.client.query("SELECT * FROM review_runs"),
-    ctx.db.client.query("SELECT * FROM pull_request_states"),
-    ctx.db.client.query("SELECT * FROM findings"),
-  ]);
-  return JSON.stringify(tables.map((table) => table.rows));
-}
-
-function analyticsDump(): string {
-  return JSON.stringify({
-    events: ctx.analyticsRecorder.events,
-    violations: ctx.analyticsRecorder.violations,
-  });
-}
-
-function githubEvidenceDump(): string {
-  return JSON.stringify({
-    comments: ctx.github.commentsFor(REF),
-    checks: ctx.github.checksFor(REF),
-    commentCalls: ctx.github.commentCalls,
-    checkCalls: ctx.github.checkCalls,
-  });
-}
-
-function expectNoLeaks(label: string, text: string, forbidden: readonly string[]): void {
-  for (const value of forbidden) {
-    expect(text, `${label} leaked raw value ${value}`).not.toContain(value);
-  }
-}
 
 function forbiddenSecrets(): readonly string[] {
   return [
@@ -109,6 +76,21 @@ function forbiddenSecrets(): readonly string[] {
   ];
 }
 
+function commentCheckDump(input: {
+  readonly comments: Record<string, string>;
+  readonly checks: Record<
+    string,
+    {
+      readonly title: string;
+      readonly summary: string;
+      readonly detailsUrl: string;
+      readonly conclusion: string | null | undefined;
+    }
+  >;
+}): string {
+  return JSON.stringify(input);
+}
+
 describe("Seam 2 client credential review flow", () => {
   it("publishes one comment with client credential findings, a neutral Check and metadata-only findings", async () => {
     const envLines = [
@@ -121,10 +103,13 @@ describe("Seam 2 client credential review flow", () => {
       `const db = "${DATABASE_URL}";`,
     ];
     ctx.github.setSnapshot(
-      snapshotFor(HEAD_A, [
-        { path: ".env.example", lines: envLines },
-        { path: "src/client.ts", lines: codeLines },
-      ]),
+      makeFileSnapshot(
+        [
+          { path: ".env.example", lines: envLines },
+          { path: "src/client.ts", lines: codeLines },
+        ],
+        HEAD_A,
+      ),
     );
 
     const accepted = await ctx.enqueueWebhook({ action: "opened", headSha: HEAD_A });
@@ -288,25 +273,23 @@ describe("Seam 2 client credential review flow", () => {
     expect(ctx.analyticsRecorder.events).toHaveLength(0);
     expect(ctx.analyticsRecorder.violations).toHaveLength(0);
 
-    const forbidden = [
-      ...forbiddenSecrets(),
-      ...envLines,
-      ...codeLines,
-    ];
-    const commentCheckDump = JSON.stringify({
-      commentBody: body,
-      check: {
-        title: check.title,
-        summary: check.summary,
-        detailsUrl: check.detailsUrl,
-        conclusion: check.conclusion,
+    const forbidden = [...forbiddenSecrets(), ...envLines, ...codeLines];
+    const commentCheck = commentCheckDump({
+      comments: { initial: body },
+      checks: {
+        initial: {
+          title: check.title,
+          summary: check.summary,
+          detailsUrl: check.detailsUrl,
+          conclusion: check.conclusion,
+        },
       },
     });
-    expectNoLeaks("review comment and check", commentCheckDump, forbidden);
-    expectNoLeaks("database dump", await readDatabaseDump(), forbidden);
-    expectNoLeaks("captured logs", JSON.stringify(ctx.logEvents), forbidden);
-    expectNoLeaks("analytics recorder", analyticsDump(), forbidden);
-    expectNoLeaks("github evidence dump", githubEvidenceDump(), forbidden);
+    expectNoLeaks("review comment and check", commentCheck, forbidden);
+    expectNoLeaks("database dump", await readDatabaseDump(ctx), forbidden);
+    expectNoLeaks("captured logs", capturedLogsDump(ctx), forbidden);
+    expectNoLeaks("analytics recorder", analyticsRecorderDump(ctx), forbidden);
+    expectNoLeaks("github evidence dump", githubEvidenceDump(ctx), forbidden);
   });
 
   it("publishes a brief no-findings comment and a success Check for server-side and safe public values", async () => {
@@ -329,14 +312,17 @@ describe("Seam 2 client credential review flow", () => {
       'const note = "safe text";',
     ];
     ctx.github.setSnapshot(
-      snapshotFor(HEAD_A, [
-        { path: ".env.example", lines: envLines },
-        { path: "src/config.ts", lines: codeLines },
-        {
-          path: "README.md",
-          lines: [`NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=${SERVICE_SECRET}`, DATABASE_URL],
-        },
-      ]),
+      makeFileSnapshot(
+        [
+          { path: ".env.example", lines: envLines },
+          { path: "src/config.ts", lines: codeLines },
+          {
+            path: "README.md",
+            lines: [`NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=${SERVICE_SECRET}`, DATABASE_URL],
+          },
+        ],
+        HEAD_A,
+      ),
     );
 
     const accepted = await ctx.enqueueWebhook({ action: "opened", headSha: HEAD_A });
@@ -400,30 +386,38 @@ describe("Seam 2 client credential review flow", () => {
       ...codeLines,
       "server_only_synthetic_service_role_ticket10",
     ];
-    const commentCheckDump = JSON.stringify({
-      commentBody: body,
-      check: {
-        title: check.title,
-        summary: check.summary,
-        detailsUrl: check.detailsUrl,
-        conclusion: check.conclusion,
+    const commentCheck = commentCheckDump({
+      comments: { initial: body },
+      checks: {
+        initial: {
+          title: check.title,
+          summary: check.summary,
+          detailsUrl: check.detailsUrl,
+          conclusion: check.conclusion,
+        },
       },
     });
-    expectNoLeaks("review comment and check", commentCheckDump, forbidden);
-    expectNoLeaks("database dump", await readDatabaseDump(), forbidden);
-    expectNoLeaks("captured logs", JSON.stringify(ctx.logEvents), forbidden);
-    expectNoLeaks("analytics recorder", analyticsDump(), forbidden);
-    expectNoLeaks("github evidence dump", githubEvidenceDump(), forbidden);
+    expectNoLeaks("review comment and check", commentCheck, forbidden);
+    expectNoLeaks("database dump", await readDatabaseDump(ctx), forbidden);
+    expectNoLeaks("captured logs", capturedLogsDump(ctx), forbidden);
+    expectNoLeaks("analytics recorder", analyticsRecorderDump(ctx), forbidden);
+    expectNoLeaks("github evidence dump", githubEvidenceDump(ctx), forbidden);
   });
 
-  it("resolves findings on a corrective push with the same comment ID, no duplicate or reopen, and preserves earlier Checks", async () => {
-    const badEnvLines = [`${ENV_KEY_NAME}=${SERVICE_SECRET}`, `${ENV_CONNECTION_NAME}=${DATABASE_URL}`];
+  it("moves client credential findings across lines, resolves them with the same comment ID and preserves earlier Checks", async () => {
+    const badEnvLines = [
+      `${ENV_KEY_NAME}=${SERVICE_SECRET}`,
+      `${ENV_CONNECTION_NAME}=${DATABASE_URL}`,
+    ];
     const badCodeLines = [`const db = "${DATABASE_URL_TLS}";`];
     ctx.github.setSnapshot(
-      snapshotFor(HEAD_A, [
-        { path: ".env.example", lines: badEnvLines },
-        { path: "src/client.ts", lines: badCodeLines },
-      ]),
+      makeFileSnapshot(
+        [
+          { path: ".env.example", lines: badEnvLines },
+          { path: "src/client.ts", lines: badCodeLines },
+        ],
+        HEAD_A,
+      ),
     );
 
     const acceptedA = await ctx.enqueueWebhook({ action: "opened", headSha: HEAD_A });
@@ -472,6 +466,108 @@ describe("Seam 2 client credential review flow", () => {
     expect(findingsA).toHaveLength(3);
     expect(findingsA.every((finding) => finding.status === "open")).toBe(true);
 
+    // Move every flagged pattern down one line: identity stays stable.
+    ctx.clock.advance(10_000);
+    const movedEnvLines = ["# moved finding lines", ...badEnvLines];
+    const movedCodeLines = ["// moved finding line", ...badCodeLines];
+    ctx.github.setSnapshot(
+      makeFileSnapshot(
+        [
+          { path: ".env.example", lines: movedEnvLines },
+          { path: "src/client.ts", lines: movedCodeLines },
+        ],
+        HEAD_B,
+      ),
+    );
+    const acceptedMove = await ctx.enqueueWebhook({ action: "synchronize", headSha: HEAD_B });
+    const moved = await ctx.runWorkerPass();
+    expect(moved).toMatchObject({
+      kind: "completed",
+      jobId: acceptedMove.jobId,
+      outcome: "findings",
+    });
+
+    const commentsAfterMove = ctx.github.commentsFor(REF);
+    expect(commentsAfterMove).toHaveLength(1);
+    const commentAfterMove = commentsAfterMove[0];
+    if (commentAfterMove === undefined) throw new Error("expected comment after move push");
+    const bodyAfterMove = commentAfterMove.body;
+    expect(commentAfterMove.id).toBe(commentA.id);
+    expect(bodyAfterMove).toContain(REVIEW_COMMENT_MARKER);
+    expect(bodyAfterMove).toContain("Hallazgos activos: 3");
+    expect(bodyAfterMove).toContain(".env.example:2");
+    expect(bodyAfterMove).toContain(".env.example:3");
+    expect(bodyAfterMove).toContain("src/client.ts:2");
+    expect(bodyAfterMove).not.toContain(".env.example:1");
+    expect(bodyAfterMove).not.toContain("src/client.ts:1");
+    expect(ctx.github.commentCalls).toHaveLength(2);
+    expect(ctx.github.commentCalls[1]).toMatchObject({
+      existingCommentId: commentA.id,
+      marker: REVIEW_COMMENT_MARKER,
+    });
+
+    const findingsAfterMove = await selectFindings(ctx.db.client);
+    expect(findingsAfterMove).toHaveLength(3);
+    expect(findingsAfterMove.find((finding) => finding.id === envServiceId)).toMatchObject({
+      rule_id: RULE_ID,
+      file: ".env.example",
+      line: 2,
+      severity: "high",
+      fingerprint_hex: envServiceFingerprint,
+      occurrence: 1,
+      status: "open",
+      first_seen_head_sha: HEAD_A,
+      last_seen_head_sha: HEAD_B,
+      resolved_at: null,
+    });
+    expect(findingsAfterMove.find((finding) => finding.id === envConnectionId)).toMatchObject({
+      rule_id: RULE_ID,
+      file: ".env.example",
+      line: 3,
+      severity: "high",
+      fingerprint_hex: envConnectionFingerprint,
+      occurrence: 1,
+      status: "open",
+      first_seen_head_sha: HEAD_A,
+      last_seen_head_sha: HEAD_B,
+      resolved_at: null,
+    });
+    expect(findingsAfterMove.find((finding) => finding.id === codeConnectionId)).toMatchObject({
+      rule_id: RULE_ID,
+      file: "src/client.ts",
+      line: 2,
+      severity: "high",
+      fingerprint_hex: codeConnectionFingerprint,
+      occurrence: 1,
+      status: "open",
+      first_seen_head_sha: HEAD_A,
+      last_seen_head_sha: HEAD_B,
+      resolved_at: null,
+    });
+
+    const checksAfterMove = ctx.github.checksFor(REF);
+    expect(checksAfterMove).toHaveLength(2);
+    const checkMove = checksAfterMove.find((check) => check.headSha === HEAD_B);
+    if (checkMove === undefined) throw new Error("expected check after move push");
+    const checkMoveSnapshot = {
+      id: checkMove.id,
+      headSha: checkMove.headSha,
+      status: checkMove.status,
+      conclusion: checkMove.conclusion,
+      title: checkMove.title,
+      summary: checkMove.summary,
+      detailsUrl: checkMove.detailsUrl,
+    };
+    expect(checkMove).toMatchObject({
+      headSha: HEAD_B,
+      status: "completed",
+      conclusion: "neutral",
+      detailsUrl: commentA.url,
+    });
+    expect(checkMove.summary).toContain("3 hallazgos activos");
+    expect(checkA).toMatchObject(checkASnapshot);
+
+    // Corrective push resolves all findings on the same comment.
     ctx.clock.advance(10_000);
     const safeEnvLines = [
       `NEXT_PUBLIC_SUPABASE_URL=${PUBLIC_URL}`,
@@ -485,48 +581,60 @@ describe("Seam 2 client credential review flow", () => {
       'const note = "safe text";',
     ];
     ctx.github.setSnapshot(
-      snapshotFor(HEAD_B, [
-        { path: ".env.example", lines: safeEnvLines },
-        { path: "src/client.ts", lines: safeCodeLines },
-      ]),
+      makeFileSnapshot(
+        [
+          { path: ".env.example", lines: safeEnvLines },
+          { path: "src/client.ts", lines: safeCodeLines },
+        ],
+        HEAD_C,
+      ),
     );
-    const acceptedB = await ctx.enqueueWebhook({ action: "synchronize", headSha: HEAD_B });
+    const acceptedCorrection = await ctx.enqueueWebhook({
+      action: "synchronize",
+      headSha: HEAD_C,
+    });
     const second = await ctx.runWorkerPass();
     expect(second).toMatchObject({
       kind: "completed",
-      jobId: acceptedB.jobId,
+      jobId: acceptedCorrection.jobId,
       outcome: "no_findings",
     });
 
-    const commentsB = ctx.github.commentsFor(REF);
-    expect(commentsB).toHaveLength(1);
-    const commentB = commentsB[0];
-    if (commentB === undefined) throw new Error("expected comment after push B");
-    const bodyB = commentB.body;
-    expect(commentB.id).toBe(commentA.id);
-    expect(bodyB).toContain(REVIEW_COMMENT_MARKER);
-    expect(bodyB.toLowerCase()).toContain("sin hallazgos");
-    expect(bodyB).not.toContain("Hallazgos activos:");
-    expect(bodyB).not.toContain(RULE_ID);
-    expect(bodyB).not.toContain(".env.example");
-    expect(bodyB).not.toContain("src/client.ts");
-    expect(ctx.github.commentCalls).toHaveLength(2);
-    expect(ctx.github.commentCalls[1]).toMatchObject({
+    const commentsAfterCorrection = ctx.github.commentsFor(REF);
+    expect(commentsAfterCorrection).toHaveLength(1);
+    const commentAfterCorrection = commentsAfterCorrection[0];
+    if (commentAfterCorrection === undefined) throw new Error("expected comment after correction");
+    const bodyAfterCorrection = commentAfterCorrection.body;
+    expect(commentAfterCorrection.id).toBe(commentA.id);
+    expect(bodyAfterCorrection).toContain(REVIEW_COMMENT_MARKER);
+    expect(bodyAfterCorrection.toLowerCase()).toContain("sin hallazgos");
+    expect(bodyAfterCorrection).not.toContain("Hallazgos activos:");
+    expect(bodyAfterCorrection).not.toContain(RULE_ID);
+    expect(bodyAfterCorrection).not.toContain(".env.example");
+    expect(bodyAfterCorrection).not.toContain("src/client.ts");
+    expect(ctx.github.commentCalls).toHaveLength(3);
+    expect(ctx.github.commentCalls[2]).toMatchObject({
       existingCommentId: commentA.id,
       marker: REVIEW_COMMENT_MARKER,
     });
 
-    const findingsB = await selectFindings(ctx.db.client);
-    expect(findingsB).toHaveLength(3);
-    const resolvedEnvService = findingsB.find((finding) => finding.id === envServiceId);
-    const resolvedEnvConnection = findingsB.find((finding) => finding.id === envConnectionId);
-    const resolvedCodeConnection = findingsB.find((finding) => finding.id === codeConnectionId);
+    const findingsAfterCorrection = await selectFindings(ctx.db.client);
+    expect(findingsAfterCorrection).toHaveLength(3);
+    const resolvedEnvService = findingsAfterCorrection.find(
+      (finding) => finding.id === envServiceId,
+    );
+    const resolvedEnvConnection = findingsAfterCorrection.find(
+      (finding) => finding.id === envConnectionId,
+    );
+    const resolvedCodeConnection = findingsAfterCorrection.find(
+      (finding) => finding.id === codeConnectionId,
+    );
     if (
       resolvedEnvService === undefined ||
       resolvedEnvConnection === undefined ||
       resolvedCodeConnection === undefined
     ) {
-      throw new Error("expected resolved findings after push B");
+      throw new Error("expected resolved findings after correction");
     }
     for (const finding of [resolvedEnvService, resolvedEnvConnection, resolvedCodeConnection]) {
       expect(finding).toMatchObject({
@@ -535,146 +643,175 @@ describe("Seam 2 client credential review flow", () => {
         occurrence: 1,
         status: "resolved",
         first_seen_head_sha: HEAD_A,
-        last_seen_head_sha: HEAD_A,
+        last_seen_head_sha: HEAD_B,
       });
       expect(finding.resolved_at).toBeInstanceOf(Date);
     }
     expect(resolvedEnvService).toMatchObject({
       file: ".env.example",
-      line: 1,
+      line: 2,
       fingerprint_hex: envServiceFingerprint,
     });
     expect(resolvedEnvConnection).toMatchObject({
       file: ".env.example",
-      line: 2,
+      line: 3,
       fingerprint_hex: envConnectionFingerprint,
     });
     expect(resolvedCodeConnection).toMatchObject({
       file: "src/client.ts",
-      line: 1,
+      line: 2,
       fingerprint_hex: codeConnectionFingerprint,
     });
     const resolvedAt = resolvedEnvService.resolved_at;
     const envConnectionResolvedAt = resolvedEnvConnection.resolved_at;
     const codeConnectionResolvedAt = resolvedCodeConnection.resolved_at;
 
-    const checksB = ctx.github.checksFor(REF);
-    expect(checksB).toHaveLength(2);
-    const checkB = checksB.find((check) => check.headSha === HEAD_B);
-    if (checkB === undefined) throw new Error("expected check after push B");
-    expect(checkB.id).not.toBe(checkA.id);
-    expect(checkB).toMatchObject({
-      headSha: HEAD_B,
+    const checksAfterCorrection = ctx.github.checksFor(REF);
+    expect(checksAfterCorrection).toHaveLength(3);
+    const checkC = checksAfterCorrection.find((check) => check.headSha === HEAD_C);
+    if (checkC === undefined) throw new Error("expected check after correction");
+    const checkCSnapshot = {
+      id: checkC.id,
+      headSha: checkC.headSha,
+      status: checkC.status,
+      conclusion: checkC.conclusion,
+      title: checkC.title,
+      summary: checkC.summary,
+      detailsUrl: checkC.detailsUrl,
+    };
+    expect(checkC.id).not.toBe(checkA.id);
+    expect(checkC).toMatchObject({
+      headSha: HEAD_C,
       status: "completed",
       conclusion: "success",
       detailsUrl: commentA.url,
     });
-    expect(checkB.title.toLowerCase()).toContain("sin hallazgos");
+    expect(checkC.title.toLowerCase()).toContain("sin hallazgos");
     expect(checkA).toMatchObject(checkASnapshot);
+    expect(checkMove).toMatchObject(checkMoveSnapshot);
 
     // Reintroducing the same patterns must not reopen or duplicate resolved findings.
     ctx.clock.advance(10_000);
     ctx.github.setSnapshot(
-      snapshotFor(HEAD_C, [
-        { path: ".env.example", lines: badEnvLines },
-        { path: "src/client.ts", lines: badCodeLines },
-      ]),
+      makeFileSnapshot(
+        [
+          { path: ".env.example", lines: badEnvLines },
+          { path: "src/client.ts", lines: badCodeLines },
+        ],
+        HEAD_D,
+      ),
     );
-    const acceptedC = await ctx.enqueueWebhook({ action: "synchronize", headSha: HEAD_C });
+    const acceptedReintroduce = await ctx.enqueueWebhook({
+      action: "synchronize",
+      headSha: HEAD_D,
+    });
     const third = await ctx.runWorkerPass();
     expect(third).toMatchObject({
       kind: "completed",
-      jobId: acceptedC.jobId,
+      jobId: acceptedReintroduce.jobId,
       outcome: "no_findings",
     });
 
-    const commentsC = ctx.github.commentsFor(REF);
-    expect(commentsC).toHaveLength(1);
-    const commentC = commentsC[0];
-    if (commentC === undefined) throw new Error("expected comment after push C");
-    const bodyC = commentC.body;
-    expect(commentC.id).toBe(commentA.id);
-    expect(bodyC.toLowerCase()).toContain("sin hallazgos");
-    expect(bodyC).not.toContain(RULE_ID);
-    expect(bodyC).not.toContain("Hallazgos activos:");
-    expect(ctx.github.commentCalls).toHaveLength(3);
+    const commentsAfterReintroduce = ctx.github.commentsFor(REF);
+    expect(commentsAfterReintroduce).toHaveLength(1);
+    const commentAfterReintroduce = commentsAfterReintroduce[0];
+    if (commentAfterReintroduce === undefined) {
+      throw new Error("expected comment after reintroduce push");
+    }
+    const bodyAfterReintroduce = commentAfterReintroduce.body;
+    expect(commentAfterReintroduce.id).toBe(commentA.id);
+    expect(bodyAfterReintroduce.toLowerCase()).toContain("sin hallazgos");
+    expect(bodyAfterReintroduce).not.toContain(RULE_ID);
+    expect(bodyAfterReintroduce).not.toContain("Hallazgos activos:");
+    expect(ctx.github.commentCalls).toHaveLength(4);
     expect(ctx.github.commentCalls.slice(1).map((call) => call.existingCommentId)).toEqual([
       commentA.id,
       commentA.id,
+      commentA.id,
     ]);
-    expect(ctx.github.commentCalls.every((call) => call.marker === REVIEW_COMMENT_MARKER)).toBe(true);
+    expect(ctx.github.commentCalls.every((call) => call.marker === REVIEW_COMMENT_MARKER)).toBe(
+      true,
+    );
 
-    const findingsC = await selectFindings(ctx.db.client);
-    expect(findingsC).toHaveLength(3);
-    expect(findingsC.find((finding) => finding.id === envServiceId)).toMatchObject({
-      status: "resolved",
-      line: 1,
-      first_seen_head_sha: HEAD_A,
-      last_seen_head_sha: HEAD_A,
-    });
-    expect(findingsC.find((finding) => finding.id === envConnectionId)).toMatchObject({
+    const findingsAfterReintroduce = await selectFindings(ctx.db.client);
+    expect(findingsAfterReintroduce).toHaveLength(3);
+    expect(findingsAfterReintroduce.find((finding) => finding.id === envServiceId)).toMatchObject({
       status: "resolved",
       line: 2,
       first_seen_head_sha: HEAD_A,
-      last_seen_head_sha: HEAD_A,
+      last_seen_head_sha: HEAD_B,
     });
-    expect(findingsC.find((finding) => finding.id === codeConnectionId)).toMatchObject({
-      status: "resolved",
-      line: 1,
-      first_seen_head_sha: HEAD_A,
-      last_seen_head_sha: HEAD_A,
-    });
-    expect(findingsC.find((finding) => finding.id === envServiceId)?.resolved_at?.getTime()).toBe(
-      resolvedAt?.getTime(),
-    );
     expect(
-      findingsC.find((finding) => finding.id === envConnectionId)?.resolved_at?.getTime(),
+      findingsAfterReintroduce.find((finding) => finding.id === envConnectionId),
+    ).toMatchObject({
+      status: "resolved",
+      line: 3,
+      first_seen_head_sha: HEAD_A,
+      last_seen_head_sha: HEAD_B,
+    });
+    expect(
+      findingsAfterReintroduce.find((finding) => finding.id === codeConnectionId),
+    ).toMatchObject({
+      status: "resolved",
+      line: 2,
+      first_seen_head_sha: HEAD_A,
+      last_seen_head_sha: HEAD_B,
+    });
+    expect(
+      findingsAfterReintroduce.find((finding) => finding.id === envServiceId)?.resolved_at?.getTime(),
+    ).toBe(resolvedAt?.getTime());
+    expect(
+      findingsAfterReintroduce
+        .find((finding) => finding.id === envConnectionId)
+        ?.resolved_at?.getTime(),
     ).toBe(envConnectionResolvedAt?.getTime());
     expect(
-      findingsC.find((finding) => finding.id === codeConnectionId)?.resolved_at?.getTime(),
+      findingsAfterReintroduce
+        .find((finding) => finding.id === codeConnectionId)
+        ?.resolved_at?.getTime(),
     ).toBe(codeConnectionResolvedAt?.getTime());
 
-    const checksC = ctx.github.checksFor(REF);
-    expect(checksC).toHaveLength(3);
-    expect(new Set(checksC.map((check) => check.id)).size).toBe(3);
-    expect(new Set(checksC.map((check) => check.headSha)).size).toBe(3);
-    const checkC = checksC.find((check) => check.headSha === HEAD_C);
-    if (checkC === undefined) throw new Error("expected check after push C");
-    expect(checkC).toMatchObject({
+    const checksAfterReintroduce = ctx.github.checksFor(REF);
+    expect(checksAfterReintroduce).toHaveLength(4);
+    expect(new Set(checksAfterReintroduce.map((check) => check.id)).size).toBe(4);
+    expect(new Set(checksAfterReintroduce.map((check) => check.headSha)).size).toBe(4);
+    const checkD = checksAfterReintroduce.find((check) => check.headSha === HEAD_D);
+    if (checkD === undefined) throw new Error("expected check after reintroduce push");
+    expect(checkD).toMatchObject({
       status: "completed",
       conclusion: "success",
       detailsUrl: commentA.url,
     });
     expect(checkA).toMatchObject(checkASnapshot);
-    expect(checkB).toMatchObject({
-      id: checkB.id,
-      headSha: HEAD_B,
-      status: "completed",
-      conclusion: "success",
-      detailsUrl: commentA.url,
-    });
+    expect(checkMove).toMatchObject(checkMoveSnapshot);
+    expect(checkC).toMatchObject(checkCSnapshot);
 
     const runs = await selectReviewRuns(ctx.db.client);
-    expect(runs).toHaveLength(3);
+    expect(runs).toHaveLength(4);
     expect(runs.find((run) => run.head_sha === HEAD_A)).toMatchObject({
       outcome: "findings",
       status: "completed",
       check_run_id: checkA.id,
     });
     expect(runs.find((run) => run.head_sha === HEAD_B)).toMatchObject({
-      outcome: "no_findings",
+      outcome: "findings",
       status: "completed",
-      check_run_id: checkB.id,
+      check_run_id: checkMove.id,
     });
     expect(runs.find((run) => run.head_sha === HEAD_C)).toMatchObject({
       outcome: "no_findings",
       status: "completed",
       check_run_id: checkC.id,
     });
+    expect(runs.find((run) => run.head_sha === HEAD_D)).toMatchObject({
+      outcome: "no_findings",
+      status: "completed",
+      check_run_id: checkD.id,
+    });
     expect((await selectPullRequestStates(ctx.db.client))[0]).toMatchObject({
       comment_id: commentA.id,
       comment_url: commentA.url,
-      latest_reviewed_head_sha: HEAD_C,
+      latest_reviewed_head_sha: HEAD_D,
     });
 
     expect(ctx.logEvents.length).toBeGreaterThan(0);
@@ -685,37 +822,50 @@ describe("Seam 2 client credential review flow", () => {
       ...forbiddenSecrets(),
       ...badEnvLines,
       ...badCodeLines,
+      ...movedEnvLines,
+      ...movedCodeLines,
       ...safeEnvLines,
       ...safeCodeLines,
       "server_only_synthetic_service_role_ticket10",
     ];
-    const commentCheckDump = JSON.stringify({
-      initialCommentBody: bodyA,
-      updatedCommentBody: bodyB,
-      reintroducedCommentBody: bodyC,
-      checkA: {
-        title: checkA.title,
-        summary: checkA.summary,
-        detailsUrl: checkA.detailsUrl,
-        conclusion: checkA.conclusion,
+    const commentCheck = commentCheckDump({
+      comments: {
+        initial: bodyA,
+        moved: bodyAfterMove,
+        corrected: bodyAfterCorrection,
+        reintroduced: bodyAfterReintroduce,
       },
-      checkB: {
-        title: checkB.title,
-        summary: checkB.summary,
-        detailsUrl: checkB.detailsUrl,
-        conclusion: checkB.conclusion,
-      },
-      checkC: {
-        title: checkC.title,
-        summary: checkC.summary,
-        detailsUrl: checkC.detailsUrl,
-        conclusion: checkC.conclusion,
+      checks: {
+        checkA: {
+          title: checkA.title,
+          summary: checkA.summary,
+          detailsUrl: checkA.detailsUrl,
+          conclusion: checkA.conclusion,
+        },
+        checkMove: {
+          title: checkMove.title,
+          summary: checkMove.summary,
+          detailsUrl: checkMove.detailsUrl,
+          conclusion: checkMove.conclusion,
+        },
+        checkC: {
+          title: checkC.title,
+          summary: checkC.summary,
+          detailsUrl: checkC.detailsUrl,
+          conclusion: checkC.conclusion,
+        },
+        checkD: {
+          title: checkD.title,
+          summary: checkD.summary,
+          detailsUrl: checkD.detailsUrl,
+          conclusion: checkD.conclusion,
+        },
       },
     });
-    expectNoLeaks("review comments and checks", commentCheckDump, forbidden);
-    expectNoLeaks("database dump", await readDatabaseDump(), forbidden);
-    expectNoLeaks("captured logs", JSON.stringify(ctx.logEvents), forbidden);
-    expectNoLeaks("analytics recorder", analyticsDump(), forbidden);
-    expectNoLeaks("github evidence dump", githubEvidenceDump(), forbidden);
+    expectNoLeaks("review comments and checks", commentCheck, forbidden);
+    expectNoLeaks("database dump", await readDatabaseDump(ctx), forbidden);
+    expectNoLeaks("captured logs", capturedLogsDump(ctx), forbidden);
+    expectNoLeaks("analytics recorder", analyticsRecorderDump(ctx), forbidden);
+    expectNoLeaks("github evidence dump", githubEvidenceDump(ctx), forbidden);
   });
 });

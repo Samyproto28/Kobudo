@@ -19,9 +19,7 @@ Deterministic PHP rules review added `.php` lines for dynamic code execution and
 
 Preconditions:
 
-- `node .claude/skills/verify/scripts/doctor.mjs --run-id "$RUN_ID"` exits `0` and `node .claude/skills/verify/scripts/seed-fixtures.mjs --run-id "$RUN_ID"` has written `verification/evidence/slice-1-esqueleto/extension-$RUN_ID/fixture-prs.json`.
-- `gh` is authenticated with write access to `Samyproto28/kobudo-staging-fixture`.
-- The staging worker is running so GitHub webhooks produce the comment and Check asynchronously.
+- Meet the shared baseline preconditions and conventions in [README.md](./README.md): `doctor.mjs --run-id "$RUN_ID"` exits `0`, `seed-fixtures.mjs --run-id "$RUN_ID"` wrote `verification/evidence/slice-1-esqueleto/extension-$RUN_ID/fixture-prs.json`, `gh` can write to `Samyproto28/kobudo-staging-fixture`, and the staging worker is polling.
 
 - **Run the harness.** Run `node .claude/skills/verify/scripts/verify-staging.mjs --run-id "$RUN_ID"`. It reads `fixture-prs.json` and writes `verification/evidence/slice-1-esqueleto/extension-$RUN_ID/result.json` and `summary.md`; never write these into the historical root files.
 - **Assert the positive fixture.** The persistent `php-positive` fixture is PR #N on branch `fixture/extension-php-positive`, adding `extension-verify/php/unsafe_app.php`. Require one marker comment `<!-- kobudo-security:review -->` containing `Hallazgos activos:`, `php-dynamic-code-execution`, `php-command-injection`, `**Ubicación:**` with the fixture file path, `**Explicación:**` and `**Impacto:**`. Assert no raw PHP snippet, code fence, secret or credential value appears. Require one `Kobudo Security` Check with `status: completed`, `conclusion: neutral`, `details_url` equal to the comment URL, and empty `output.text` and annotations. Harness assertions use the `fixture_php_positive_` prefix.
@@ -33,6 +31,5 @@ Preconditions:
 
 - `eval` inside comments, single/double-quoted strings, heredoc or nowdoc blocks is a negative, and arbitrary literals such as `shell_exec('ls -la')` do not flag.
 - Only added lines in the diff are analyzed. Deleted or unchanged lines do not produce findings, and a call truncated by a line gap is not treated as complete.
-- A resolved finding is terminal for that PR. Use a fresh disposable PR for the initial positive finding and never run the corrective push on persistent `fixture/*` PRs.
-- Comment and evidence checks must reject raw code, SQL, secrets, credentials, connection strings and full comment bodies. `result.json` stores only safe metadata, IDs, SHAs, flags or hashes, assertions and URLs.
-- Cleanup guards refuse to close PRs #1–#3 or persisted fixture PRs and refuse to delete any `fixture/*` branch. Never write to the historical root evidence files.
+- Follow the shared baseline rules in [README.md](./README.md): a resolved finding is terminal for that PR so use a fresh disposable PR, never write to persistent `fixture/*` branches or historical evidence files, cleanup guards protect PRs #1–#3 and fixture PRs, and comments/evidence reject raw code, SQL, secrets, credentials, connection strings and full comment bodies.
+- `result.json` stores only safe metadata, IDs, SHAs, flags or hashes, assertions and URLs.

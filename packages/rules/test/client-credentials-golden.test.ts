@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { analyzeDiff, type DiffInput, type RuleFinding } from "../src/index.js";
+import { analyzeDiff, type RuleFinding } from "../src/index.js";
+import { reverseInput } from "./helpers.js";
 import {
   clientCredentialsNegativeDiff,
   clientCredentialsPositiveDiff,
@@ -14,15 +15,6 @@ function golden(findings: readonly RuleFinding[]): readonly Record<string, unkno
     normalized: finding.pattern.normalized,
     occurrence: finding.pattern.occurrence,
   }));
-}
-
-function reverseInput(input: DiffInput): DiffInput {
-  return {
-    files: [...input.files].reverse().map((file) => ({
-      path: file.path,
-      addedLines: [...file.addedLines].reverse(),
-    })),
-  };
 }
 
 const expectedGolden = [

@@ -78,7 +78,8 @@ describe("isomorphism", () => {
     const files = await listSourceFiles();
     expect(files.length).toBeGreaterThan(0);
 
-    const specifierPattern = /(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s*)["']([^"']+)["']/g;
+    const specifierPattern =
+      /(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+)["']([^"']+)["']/g;
     const forbiddenIdentifier =
       /\b(process|Buffer|global|require|__dirname|__filename|module|exports|fetch|XMLHttpRequest|WebSocket|EventSource|crypto|performance|setTimeout|setInterval|setImmediate|queueMicrotask|Date|Deno|Bun|localStorage|sessionStorage|document|window|navigator|importScripts)\b/;
 

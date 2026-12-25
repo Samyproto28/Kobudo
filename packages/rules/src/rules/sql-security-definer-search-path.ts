@@ -1,4 +1,3 @@
-import { isSqlPath } from "../file-kinds.js";
 import {
   isSqlSearchPathHardened,
   parseSqlCreateRoutine,
@@ -13,7 +12,6 @@ export const sqlSecurityDefinerSearchPathRule: Rule = {
     const matches: RuleMatch[] = [];
 
     for (const file of input.files) {
-      if (!isSqlPath(file.path)) continue;
       for (const statement of parseSqlStatements(file.addedLines)) {
         const routine = parseSqlCreateRoutine(statement.tokens);
         if (routine === undefined || !routine.securityDefiner) continue;

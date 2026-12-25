@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyzeDiff, type DiffInput, type RuleFinding } from "../src/index.js";
+import { reverseInput } from "./helpers.js";
 
 function golden(findings: readonly RuleFinding[]): readonly Record<string, unknown>[] {
   return findings.map((finding) => ({
@@ -152,14 +153,7 @@ describe("SQL grants and security definer golden fixture", () => {
   });
 
   it("is invariant to file order and added-line order", () => {
-    const reordered: DiffInput = {
-      files: [
-        { path: moreFile, addedLines: [...moreLines].reverse() },
-        { path: grantsFile, addedLines: [...grantsLines].reverse() },
-      ],
-    };
-
-    expect(golden(analyzeDiff(reordered))).toEqual(expectedGolden);
+    expect(golden(analyzeDiff(reverseInput(goldenInput)))).toEqual(expectedGolden);
     expect(golden(analyzeDiff(goldenInput))).toEqual(expectedGolden);
   });
 });

@@ -414,15 +414,15 @@ describe("client-exposed-privileged-credential JS/TS code", () => {
       { line: 6, text: "const hiddenInString = process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY; \\" },
       { line: 7, text: `"; const visible = "${DATABASE_URL}";` },
     ];
-    const findings = analyzeDiff(diff([{ path: "src/state.ts", addedLines: lines }]));
+    const findings = analyzeDiff(diff([{ path: "src/client/state.ts", addedLines: lines }]));
     const reversed = analyzeDiff(
-      diff([{ path: "src/state.ts", addedLines: [...lines].reverse() }]),
+      diff([{ path: "src/client/state.ts", addedLines: [...lines].reverse() }]),
     );
 
     expect(project(findings)).toEqual([
       {
         ruleId: RULE_ID,
-        file: "src/state.ts",
+        file: "src/client/state.ts",
         line: 4,
         severity: "high",
         normalized: "client:code:service-role",
@@ -430,7 +430,7 @@ describe("client-exposed-privileged-credential JS/TS code", () => {
       },
       {
         ruleId: RULE_ID,
-        file: "src/state.ts",
+        file: "src/client/state.ts",
         line: 7,
         severity: "high",
         normalized: "client:code:connection-string",
@@ -442,7 +442,7 @@ describe("client-exposed-privileged-credential JS/TS code", () => {
     const gapped = analyzeDiff(
       diff([
         {
-          path: "src/gaps.ts",
+          path: "src/client/gaps.ts",
           addedLines: [
             { line: 1, text: "/* comment opens" },
             { line: 2, text: 'const hidden = "service_role";' },
@@ -459,7 +459,7 @@ describe("client-exposed-privileged-credential JS/TS code", () => {
   it("uses code descriptor copy without echoing raw code or values", () => {
     const findings = analyzeDiff(
       diff([
-        codeFile("src/copy.ts", [
+        codeFile("src/client/copy.ts", [
           "const key = process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY;",
           `const url = "${DATABASE_URL}";`,
         ]),
@@ -621,7 +621,7 @@ describe("client-exposed-privileged-credential Python code", () => {
       { line: 7, text: "text2 = '''" },
       { line: 11, text: `url2 = "${DATABASE_URL_TLS}"` },
     ];
-    const findings = analyzeDiff(diff([{ path: "scripts/state.py", addedLines: lines }]));
+    const findings = analyzeDiff(diff([{ path: "scripts/client/state.py", addedLines: lines }]));
 
     expect(
       findings.map((finding) => [finding.line, finding.pattern.normalized, finding.pattern.occurrence]),
@@ -746,7 +746,7 @@ describe("client-exposed-privileged-credential PHP code", () => {
       { line: 11, text: '$hidden = "service_role";' },
       { line: 15, text: `$afterGap = "${DATABASE_URL_TLS}";` },
     ];
-    const findings = analyzeDiff(diff([{ path: "app/state.php", addedLines: lines }]));
+    const findings = analyzeDiff(diff([{ path: "app/client/state.php", addedLines: lines }]));
 
     expect(
       project(findings).map((finding) => [
@@ -759,6 +759,196 @@ describe("client-exposed-privileged-credential PHP code", () => {
       [5, "client:code:connection-string", 1],
       [15, "client:code:connection-string", 2],
     ]);
+  });
+});
+
+describe("client-exposed-privileged-credential browser classification", () => {
+  it("flags literals in path-classified client and browser files", () => {
+    const paths = [
+      "src/client.ts",
+      "src/browser.ts",
+      "src/components/Banner.tsx",
+      "web/public/widget.js",
+      "frontend/app.ts",
+      "src/foo.browser.ts",
+      "src/db.client.ts",
+    ];
+    const findings = analyzeDiff(
+      diff(paths.map((path) => codeFile(path, ['const role = "service_role";']))),
+    );
+
+    expect(
+      findings.map((finding) => [finding.file, finding.pattern.normalized]),
+    ).toEqual(
+      [...paths].sort().map((path) => [path, "client:code:service-role"]),
+    );
+  });
+
+  it("classifies JS/TS files by use client directive or browser globals", () => {
+    const findings = analyzeDiff(
+      diff([
+        codeFile("src/features/panel.tsx", [
+          '"use client";',
+          'export const role = "service_role";',
+        ]),
+        codeFile("src/features/single-quote.tsx", [
+          "  'use client'  ",
+          `export const url = "${DATABASE_URL_TLS}";`,
+        ]),
+        codeFile("src/features/widget.ts", [
+          'const el = document.createElement("div");',
+          'const role = "service_role";',
+        ]),
+        codeFile("src/features/server-panel.tsx", [
+          'export const role = "service_role";',
+        ]),
+      ]),
+    );
+
+    expect(
+      findings.map((finding) => [
+        finding.file,
+        finding.line,
+        finding.pattern.normalized,
+      ]),
+    ).toEqual([
+      ["src/features/panel.tsx", 2, "client:code:service-role"],
+      ["src/features/single-quote.tsx", 2, "client:code:connection-string"],
+      ["src/features/widget.ts", 2, "client:code:service-role"],
+    ]);
+  });
+
+  it("does not flag literals or server-only env access in server-only code", () => {
+    const findings = analyzeDiff(
+      diff([
+        codeFile("src/server/db.ts", [
+          'const role = "service_role";',
+          `const url = "${DATABASE_URL}";`,
+          `const tlsUrl = "${DATABASE_URL_TLS}";`,
+          "const service = process.env.SUPABASE_SERVICE_ROLE_KEY;",
+          "const db = process.env.DATABASE_URL;",
+        ]),
+        codeFile("scripts/server.py", [
+          'role = "service_role"',
+          `url = "${DATABASE_URL}"`,
+          'key = os.getenv("SUPABASE_SERVICE_ROLE_KEY")',
+          'db = os.environ["DATABASE_URL"]',
+        ]),
+        codeFile("app/server.php", [
+          "<?php",
+          '$role = "service_role";',
+          `$url = '${DATABASE_URL_TLS}';`,
+          '$key = getenv("SUPABASE_SERVICE_ROLE_KEY");',
+          '$db = $_ENV["DATABASE_URL"];',
+        ]),
+      ]),
+    );
+
+    expect(findings).toEqual([]);
+  });
+
+  it("keeps public env-name access flagged in server-only code without flagging literals", () => {
+    const findings = analyzeDiff(
+      diff([
+        codeFile("src/server/config.ts", [
+          "const key = process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY;",
+          'const role = "service_role";',
+          `const url = "${DATABASE_URL}";`,
+        ]),
+      ]),
+    );
+
+    expect(project(findings)).toEqual([
+      {
+        ruleId: RULE_ID,
+        file: "src/server/config.ts",
+        line: 1,
+        severity: "high",
+        normalized: "client:code:service-role",
+        occurrence: 1,
+      },
+    ]);
+  });
+});
+
+describe("client-exposed-privileged-credential multiline string content", () => {
+  it("inspects Python triple-quoted and backslash-continued string content", () => {
+    const findings = analyzeDiff(
+      diff([
+        codeFile("scripts/client.py", [
+          'doc = """synthetic documentation', // 1
+          `eval(hidden) ${"postgres://synthetic_user:synthetic_pass@db.example.test:5432/demo"}`, // 2
+          '"""', // 3
+          'role = "service_\\', // 4
+          'role"', // 5
+          'url = "prefix \\', // 6
+          'postgresql://synthetic_user:synthetic_pass@db.example.test:5432/demo";', // 7
+        ]),
+      ]),
+    );
+
+    expect(
+      project(findings).map((finding) => [
+        finding.line,
+        finding.normalized,
+        finding.occurrence,
+      ]),
+    ).toEqual([
+      [1, "client:code:connection-string", 1],
+      [4, "client:code:service-role", 1],
+      [6, "client:code:connection-string", 2],
+    ]);
+    const dump = JSON.stringify(findings);
+    for (const forbidden of [
+      "postgres://",
+      "postgresql://",
+      "service_role",
+      "synthetic_user",
+      "synthetic_pass",
+      "db.example.test",
+      "eval(hidden)",
+    ]) {
+      expect(dump).not.toContain(forbidden);
+    }
+  });
+
+  it("inspects JS/TS backslash-continued and multiline template string content", () => {
+    const findings = analyzeDiff(
+      diff([
+        codeFile("src/client.ts", [
+          'const role = "service_\\', // 1
+          'role";', // 2
+          'const url = "prefix \\', // 3
+          'postgresql://synthetic_user:synthetic_pass@db.example.test:5432/demo";', // 4
+          "const tpl = `synthetic eval(hidden)", // 5
+          "postgres://synthetic_user:synthetic_pass@db.example.test:5432/demo`;", // 6
+        ]),
+      ]),
+    );
+
+    expect(
+      project(findings).map((finding) => [
+        finding.line,
+        finding.normalized,
+        finding.occurrence,
+      ]),
+    ).toEqual([
+      [2, "client:code:service-role", 1],
+      [4, "client:code:connection-string", 1],
+      [6, "client:code:connection-string", 2],
+    ]);
+    const dump = JSON.stringify(findings);
+    for (const forbidden of [
+      "postgres://",
+      "postgresql://",
+      "service_role",
+      "synthetic_user",
+      "synthetic_pass",
+      "db.example.test",
+      "eval(hidden)",
+    ]) {
+      expect(dump).not.toContain(forbidden);
+    }
   });
 });
 
@@ -857,15 +1047,15 @@ describe("client-exposed-privileged-credential scope, dedupe and privacy", () =>
       { line: 7, text: "const e = process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY;" },
       { line: 7, text: "const e = process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY;" },
     ];
-    const first = analyzeDiff(diff([{ path: "src/dedupe.ts", addedLines: lines }]));
+    const first = analyzeDiff(diff([{ path: "src/client/dedupe.ts", addedLines: lines }]));
     const reversed = analyzeDiff(
-      diff([{ path: "src/dedupe.ts", addedLines: [...lines].reverse() }]),
+      diff([{ path: "src/client/dedupe.ts", addedLines: [...lines].reverse() }]),
     );
 
     expect(project(first)).toEqual([
       {
         ruleId: RULE_ID,
-        file: "src/dedupe.ts",
+        file: "src/client/dedupe.ts",
         line: 3,
         severity: "high",
         normalized: "client:code:service-role",
@@ -873,7 +1063,7 @@ describe("client-exposed-privileged-credential scope, dedupe and privacy", () =>
       },
       {
         ruleId: RULE_ID,
-        file: "src/dedupe.ts",
+        file: "src/client/dedupe.ts",
         line: 5,
         severity: "high",
         normalized: "client:code:connection-string",
@@ -881,7 +1071,7 @@ describe("client-exposed-privileged-credential scope, dedupe and privacy", () =>
       },
       {
         ruleId: RULE_ID,
-        file: "src/dedupe.ts",
+        file: "src/client/dedupe.ts",
         line: 5,
         severity: "high",
         normalized: "client:code:service-role",
@@ -889,7 +1079,7 @@ describe("client-exposed-privileged-credential scope, dedupe and privacy", () =>
       },
       {
         ruleId: RULE_ID,
-        file: "src/dedupe.ts",
+        file: "src/client/dedupe.ts",
         line: 7,
         severity: "high",
         normalized: "client:code:service-role",

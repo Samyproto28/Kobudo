@@ -4,9 +4,9 @@ The deterministic `client-exposed-privileged-credential` rule flags added public
 
 ## Sub-features
 
-- `client-exposed-privileged-credential` flags added declarations in public environment templates (`.env.example`, `.env.sample`, `.env.template`, `.env.dist`, `.env.defaults`) whose `NEXT_PUBLIC_*` or `VITE_*` name marks a privileged service credential or connection URL, or whose value contains a `service_role` marker or a `postgres://`/`postgresql://` connection string, and client code accessing those public variables or literals.
+- `client-exposed-privileged-credential` flags added declarations in public environment templates (`.env.example`, `.env.sample`, `.env.template`, `.env.dist`, `.env.defaults`) whose `NEXT_PUBLIC_*` or `VITE_*` name marks a privileged service credential or connection URL, or whose value contains a `service_role` marker or a `postgres://`/`postgresql://` connection string. In code it flags public `NEXT_PUBLIC_*`/`VITE_*` env access anywhere, and `service_role`/connection-string literals only in client-classified files: paths with `client`/`clients`/`browser`/`frontend`/`components`/`public` segments or filename tokens (including `.client.*`/`.browser.*`), JS/TS files with a `"use client"`/`'use client'` directive, or JS/TS files referencing browser globals (`window`, `document`, `localStorage`, `sessionStorage`, `navigator`, `indexedDB`, `XMLHttpRequest`).
 - Canonical descriptors are `client:env:service-role`, `client:env:connection-string`, `client:code:service-role` and `client:code:connection-string`; they never include values, variable names, connection strings, credentials or raw code.
-- The rule ignores public `NEXT_PUBLIC_SUPABASE_URL` and anon keys, server-side `SUPABASE_SERVICE_ROLE_KEY`/`DATABASE_URL` without a public prefix, comments, strings that do not expose credentials, deleted lines and local `.env` files. It never reads local `.env` files or `process.env`.
+- The rule ignores public `NEXT_PUBLIC_SUPABASE_URL` and anon keys, server-side `SUPABASE_SERVICE_ROLE_KEY`/`DATABASE_URL` without a public prefix, literals in server-only files, comments, strings that do not expose credentials, deleted lines and local `.env` files. It never reads local `.env` files or `process.env`.
 - Comments and evidence show only rule IDs, location, explanation, impact and safe metadata; they never copy the synthetic public value, connection string, credentials or raw code.
 
 ## How to get to it (user POV)
@@ -19,9 +19,7 @@ The deterministic `client-exposed-privileged-credential` rule flags added public
 
 Preconditions:
 
-- `node .claude/skills/verify/scripts/doctor.mjs --run-id "$RUN_ID"` exits `0` and `node .claude/skills/verify/scripts/seed-fixtures.mjs --run-id "$RUN_ID"` has written `verification/evidence/slice-1-esqueleto/extension-$RUN_ID/fixture-prs.json`.
-- `gh` is authenticated with write access to `Samyproto28/kobudo-staging-fixture`.
-- The staging worker is running so GitHub webhooks produce the comment and Check asynchronously. Fixture values are synthetic `.invalid` placeholders, never real credentials.
+- Meet the shared baseline preconditions and conventions in [README.md](./README.md): `doctor.mjs --run-id "$RUN_ID"` exits `0`, `seed-fixtures.mjs --run-id "$RUN_ID"` wrote `verification/evidence/slice-1-esqueleto/extension-$RUN_ID/fixture-prs.json`, `gh` can write to `Samyproto28/kobudo-staging-fixture`, and the staging worker is polling. Fixture values are synthetic `.invalid` placeholders, never real credentials.
 
 - **Run the harness.** Run `node .claude/skills/verify/scripts/verify-staging.mjs --run-id "$RUN_ID"`. It reads `fixture-prs.json` and writes `verification/evidence/slice-1-esqueleto/extension-$RUN_ID/result.json` and `summary.md`; never write these into the historical root files.
 - **Assert the positive fixture.** The persistent `client-credentials-positive` fixture is PR #N on branch `fixture/extension-client-credentials-positive`, adding `extension-verify/client-public/.env.example` with synthetic public privileged values. Require one marker comment `<!-- kobudo-security:review -->` containing `Hallazgos activos:`, `client-exposed-privileged-credential`, `**Ubicación:**` with the fixture file path, `**Explicación:**` and `**Impacto:**`. Assert no synthetic secret value, connection string, environment variable name from the fixture, code fence or raw code appears. Require one `Kobudo Security` Check with `status: completed`, `conclusion: neutral`, `details_url` equal to the comment URL, and empty `output.text` and annotations. Harness assertions use the `fixture_client_credentials_positive_` prefix.
@@ -34,5 +32,5 @@ Preconditions:
 - Never read `.env.local` or any real secret while verifying. Fixtures use synthetic values such as `.invalid` hosts and `fixture_pass`; do not print them in commands, logs or evidence.
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and server-side `SUPABASE_SERVICE_ROLE_KEY`/`DATABASE_URL` are negatives and must not produce findings.
 - Only added lines in public environment declarations or supported client code files are analyzed. Local `.env` files and files outside the diff are never read.
-- A resolved finding is terminal for that PR. Use a fresh disposable PR for the initial positive finding and never run the corrective push on persistent `fixture/*` PRs.
-- Comment and evidence checks must reject synthetic secret values, anon keys, connection strings and full comment bodies. Cleanup guards refuse to close PRs #1–#3 or persisted fixture PRs and refuse to delete any `fixture/*` branch.
+- Follow the shared baseline rules in [README.md](./README.md): a resolved finding is terminal for that PR so use a fresh disposable PR, never write to persistent `fixture/*` branches or historical evidence files, cleanup guards protect PRs #1–#3 and fixture PRs, and comments/evidence reject raw code, SQL, secrets, credentials, connection strings and full comment bodies.
+- Comment and evidence checks must reject synthetic secret values and anon keys too, not only production-shaped secrets.

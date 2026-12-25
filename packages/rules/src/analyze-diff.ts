@@ -1,22 +1,5 @@
-import { isJsTsPath, isPhpPath, isPythonPath, isSqlPath, isEnvDeclarationPath } from "./file-kinds.js";
 import { RULES } from "./rules/index.js";
-import type { DiffInput, RuleFinding, RuleId } from "./types.js";
-
-function ruleSupportsPath(ruleId: RuleId, path: string): boolean {
-  if (ruleId.startsWith("js-")) return isJsTsPath(path);
-  if (ruleId.startsWith("php-")) return isPhpPath(path);
-  if (ruleId.startsWith("py-")) return isPythonPath(path);
-  if (ruleId.startsWith("sql-")) return isSqlPath(path);
-  if (ruleId === "client-exposed-privileged-credential") {
-    return (
-      isJsTsPath(path) ||
-      isPythonPath(path) ||
-      isPhpPath(path) ||
-      isEnvDeclarationPath(path)
-    );
-  }
-  return false;
-}
+import type { DiffInput, RuleFinding } from "./types.js";
 
 function compareStrings(a: string, b: string): number {
   if (a < b) return -1;
@@ -29,12 +12,7 @@ export function analyzeDiff(input: DiffInput): readonly RuleFinding[] {
   const findings: RuleFinding[] = [];
 
   for (const rule of RULES) {
-    const filesForRule = input.files.filter((file) =>
-      ruleSupportsPath(rule.id, file.path),
-    );
-    if (filesForRule.length === 0) continue;
-
-    for (const match of rule.evaluate({ files: filesForRule })) {
+    for (const match of rule.evaluate(input)) {
       const dedupeKey = [
         match.ruleId,
         match.file,

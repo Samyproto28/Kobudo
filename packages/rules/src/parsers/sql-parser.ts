@@ -274,60 +274,30 @@ interface ParsedRoleList {
   readonly nextIndex: number;
 }
 
-function parseRoleSpecList(
-  tokens: readonly SqlToken[],
-  startIndex: number,
-  stopWords: ReadonlySet<string>,
-): ParsedRoleList | undefined {
-  let index = startIndex;
-  let sawRole = false;
-  let expectingRole = true;
-  const roles: string[] = [];
-
-  while (index < tokens.length) {
-    const token = tokens[index];
-    if (isWordInSet(token, stopWords)) break;
-    if (isSqlPunct(token, ",")) {
-      if (!sawRole || expectingRole) return undefined;
-      index++;
-      expectingRole = true;
-      continue;
-    }
-    if (!expectingRole) return undefined;
-    let candidate = token;
-    if (isSqlWord(candidate, "GROUP")) {
-      index++;
-      candidate = tokens[index];
-    }
-    if (candidate === undefined || !isSqlIdentifier(candidate)) return undefined;
-    roles.push(canonicalSqlIdentifier(candidate));
-    index++;
-    sawRole = true;
-    expectingRole = false;
-  }
-
-  if (!sawRole || expectingRole) return undefined;
-  return { roles, nextIndex: index };
-}
-
 interface ParsedIdentifierList {
   readonly values: readonly string[];
   readonly nextIndex: number;
 }
 
-function parseIdentifierList(
+interface ParsedList<TValue> {
+  readonly values: readonly TValue[];
+  readonly nextIndex: number;
+}
+
+function parseCommaSeparatedList<TValue>(
   tokens: readonly SqlToken[],
   startIndex: number,
-  stopWords: ReadonlySet<string>,
-): ParsedIdentifierList | undefined {
+  isStop: (token: SqlToken | undefined) => boolean,
+  parseItem: (tokens: readonly SqlToken[], index: number) => ParsedList<TValue> | undefined,
+): ParsedList<TValue> | undefined {
   let index = startIndex;
   let sawItem = false;
   let expectingItem = true;
-  const values: string[] = [];
+  const values: TValue[] = [];
 
   while (index < tokens.length) {
     const token = tokens[index];
-    if (isWordInSet(token, stopWords)) break;
+    if (isStop(token)) break;
     if (isSqlPunct(token, ",")) {
       if (!sawItem || expectingItem) return undefined;
       index++;
@@ -335,15 +305,62 @@ function parseIdentifierList(
       continue;
     }
     if (!expectingItem) return undefined;
-    if (token === undefined || !isSqlIdentifier(token)) return undefined;
-    values.push(canonicalSqlIdentifier(token));
-    index++;
+    const parsed = parseItem(tokens, index);
+    if (parsed === undefined) return undefined;
+    values.push(...parsed.values);
+    index = parsed.nextIndex;
     sawItem = true;
     expectingItem = false;
   }
 
   if (!sawItem || expectingItem) return undefined;
   return { values, nextIndex: index };
+}
+
+function parseRoleSpecList(
+  tokens: readonly SqlToken[],
+  startIndex: number,
+  stopWords: ReadonlySet<string>,
+): ParsedRoleList | undefined {
+  const parsed = parseCommaSeparatedList<string>(
+    tokens,
+    startIndex,
+    (token) => isWordInSet(token, stopWords),
+    (listTokens, index) => {
+      let cursor = index;
+      if (isSqlWord(listTokens[cursor], "GROUP")) cursor++;
+      const token = listTokens[cursor];
+      if (token === undefined || !isSqlIdentifier(token)) return undefined;
+      return {
+        values: [canonicalSqlIdentifier(token)],
+        nextIndex: cursor + 1,
+      };
+    },
+  );
+  if (parsed === undefined) return undefined;
+  return { roles: parsed.values, nextIndex: parsed.nextIndex };
+}
+
+function parseIdentifierList(
+  tokens: readonly SqlToken[],
+  startIndex: number,
+  stopWords: ReadonlySet<string>,
+): ParsedIdentifierList | undefined {
+  const parsed = parseCommaSeparatedList<string>(
+    tokens,
+    startIndex,
+    (token) => isWordInSet(token, stopWords),
+    (listTokens, index) => {
+      const token = listTokens[index];
+      if (token === undefined || !isSqlIdentifier(token)) return undefined;
+      return {
+        values: [canonicalSqlIdentifier(token)],
+        nextIndex: index + 1,
+      };
+    },
+  );
+  if (parsed === undefined) return undefined;
+  return { values: parsed.values, nextIndex: parsed.nextIndex };
 }
 
 function parseSingleRoleSpec(tokens: readonly SqlToken[], startIndex: number): number | undefined {
@@ -383,31 +400,21 @@ function parseRelationNameList(
   startIndex: number,
   stopWords: ReadonlySet<string>,
 ): number | undefined {
-  let index = startIndex;
-  let sawItem = false;
-  let expectingItem = true;
-
-  while (index < tokens.length) {
-    const token = tokens[index];
-    if (isWordInSet(token, stopWords)) break;
-    if (isSqlPunct(token, ",")) {
-      if (!sawItem || expectingItem) return undefined;
-      index++;
-      expectingItem = true;
-      continue;
-    }
-    if (!expectingItem) return undefined;
-    if (isSqlWord(token, "ONLY")) index++;
-    const name = parseSqlTableName(tokens, index);
-    if (name === undefined) return undefined;
-    index = name.nextIndex;
-    if (isSqlPunct(tokens[index], "*")) index++;
-    sawItem = true;
-    expectingItem = false;
-  }
-
-  if (!sawItem || expectingItem) return undefined;
-  return index;
+  const parsed = parseCommaSeparatedList<never>(
+    tokens,
+    startIndex,
+    (token) => isWordInSet(token, stopWords),
+    (listTokens, index) => {
+      let cursor = index;
+      if (isSqlWord(listTokens[cursor], "ONLY")) cursor++;
+      const name = parseSqlTableName(listTokens, cursor);
+      if (name === undefined) return undefined;
+      cursor = name.nextIndex;
+      if (isSqlPunct(listTokens[cursor], "*")) cursor++;
+      return { values: [], nextIndex: cursor };
+    },
+  );
+  return parsed?.nextIndex;
 }
 
 function parseRoutineNameList(
@@ -415,34 +422,23 @@ function parseRoutineNameList(
   startIndex: number,
   stopWords: ReadonlySet<string>,
 ): number | undefined {
-  let index = startIndex;
-  let sawItem = false;
-  let expectingItem = true;
-
-  while (index < tokens.length) {
-    const token = tokens[index];
-    if (isWordInSet(token, stopWords)) break;
-    if (isSqlPunct(token, ",")) {
-      if (!sawItem || expectingItem) return undefined;
-      index++;
-      expectingItem = true;
-      continue;
-    }
-    if (!expectingItem) return undefined;
-    const name = parseSqlTableName(tokens, index);
-    if (name === undefined) return undefined;
-    index = name.nextIndex;
-    if (isSqlPunct(tokens[index], "(")) {
-      const closeIndex = findMatchingParen(tokens, index);
-      if (closeIndex === -1) return undefined;
-      index = closeIndex + 1;
-    }
-    sawItem = true;
-    expectingItem = false;
-  }
-
-  if (!sawItem || expectingItem) return undefined;
-  return index;
+  const parsed = parseCommaSeparatedList<never>(
+    tokens,
+    startIndex,
+    (token) => isWordInSet(token, stopWords),
+    (listTokens, index) => {
+      const name = parseSqlTableName(listTokens, index);
+      if (name === undefined) return undefined;
+      let cursor = name.nextIndex;
+      if (isSqlPunct(listTokens[cursor], "(")) {
+        const closeIndex = findMatchingParen(listTokens, cursor);
+        if (closeIndex === -1) return undefined;
+        cursor = closeIndex + 1;
+      }
+      return { values: [], nextIndex: cursor };
+    },
+  );
+  return parsed?.nextIndex;
 }
 
 const GRANT_TARGET_STOP_WORDS: ReadonlySet<string> = new Set(["TO", "WITH", "GRANTED"]);
