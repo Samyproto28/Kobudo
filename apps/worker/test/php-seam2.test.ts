@@ -2,13 +2,18 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { REVIEW_COMMENT_MARKER } from "../src/domain/review-formatters.js";
 import { selectFindings, selectPullRequestStates, selectReviewRuns } from "./helpers.js";
 import {
+  analyticsRecorderDump,
+  capturedLogsDump,
   createSeam2Context,
+  expectNoLeaks,
   expectedFindingId,
   expectedFingerprint,
   HEAD_A,
   HEAD_B,
   HEAD_C,
-  makeSnapshot,
+  HEAD_D,
+  makeFileSnapshot,
+  readDatabaseDump,
   REF,
   type Seam2Context,
 } from "./seam2-support.js";
@@ -23,33 +28,6 @@ afterEach(async () => {
   await ctx.close();
 });
 
-async function readDatabaseDump(): Promise<string> {
-  const tables = await Promise.all([
-    ctx.db.client.query("SELECT * FROM jobs"),
-    ctx.db.client.query("SELECT * FROM review_runs"),
-    ctx.db.client.query("SELECT * FROM pull_request_states"),
-    ctx.db.client.query("SELECT * FROM findings"),
-  ]);
-  return JSON.stringify(tables.map((table) => table.rows));
-}
-
-function varDump(): string {
-  return JSON.stringify({
-    events: ctx.analyticsRecorder.events,
-    violations: ctx.analyticsRecorder.violations,
-  });
-}
-
-function expectNoLeaks(
-  label: string,
-  text: string,
-  forbidden: readonly string[],
-): void {
-  for (const value of forbidden) {
-    expect(text, `${label} leaked raw value`).not.toContain(value);
-  }
-}
-
 describe("Seam 2 PHP deterministic review", () => {
   it("reviews a positive PHP PR snapshot with one comment, a neutral Check and metadata-only findings", async () => {
     const rawSentinels = [
@@ -61,17 +39,22 @@ describe("Seam 2 PHP deterministic review", () => {
       '$_GET["dynamicInput"]',
       '"ls " . $userControlledPhpPayload',
     ];
-    const patch = [
-      "@@ -0,0 +1,5 @@",
-      "+<?php",
-      '+$userControlledPhpPayload = $_GET["dynamicInput"];',
-      "+eval($userControlledPhpPayload);",
-      '+$dynamicPhpCommand = "ls " . $userControlledPhpPayload;',
-      "+shell_exec($dynamicPhpCommand);",
-    ].join("\n");
-
     ctx.github.setSnapshot(
-      makeSnapshot([{ path: "app/handler.php", patch }], HEAD_A),
+      makeFileSnapshot(
+        [
+          {
+            path: "app/handler.php",
+            lines: [
+              "<?php",
+              '$userControlledPhpPayload = $_GET["dynamicInput"];',
+              "eval($userControlledPhpPayload);",
+              '$dynamicPhpCommand = "ls " . $userControlledPhpPayload;',
+              "shell_exec($dynamicPhpCommand);",
+            ],
+          },
+        ],
+        HEAD_A,
+      ),
     );
     const accepted = await ctx.enqueueWebhook({ action: "opened", headSha: HEAD_A });
     const result = await ctx.runWorkerPass();
@@ -190,9 +173,9 @@ describe("Seam 2 PHP deterministic review", () => {
       "php:eval:call",
       "php:shell_exec:dynamic-command",
     ];
-    const dbDump = await readDatabaseDump();
-    const logDump = JSON.stringify(ctx.logEvents);
-    const analyticsDump = varDump();
+    const dbDump = await readDatabaseDump(ctx);
+    const logDump = capturedLogsDump(ctx);
+    const analyticsDump = analyticsRecorderDump(ctx);
     expect(ctx.logEvents.length).toBeGreaterThan(0);
     expect(ctx.analyticsRecorder.events).toHaveLength(0);
     expect(ctx.analyticsRecorder.violations).toHaveLength(0);
@@ -212,32 +195,31 @@ describe("Seam 2 PHP deterministic review", () => {
       "ignoredPhpNowdoc",
       "ignoredPhpHeredoc",
     ];
-    const patch = [
-      "@@ -0,0 +1,20 @@",
-      "+<?php",
-      "+// eval($ignoredPhpComment);",
-      "+# system($ignoredPhpHash);",
-      "+/* shell_exec($ignoredPhpBlock);",
-      "+   exec($ignoredPhpBlock); */",
-      '+$note = "eval($ignoredPhpString) and system($ignoredPhpString)";',
-      "+$single = 'shell_exec($ignoredPhpString)';",
-      '+shell_exec("ls -la");',
-      "+system('whoami');",
-      '+exec("git status", $output);',
-      "+$out = <<<'NOWDOC'",
-      "+passthru($ignoredPhpNowdoc)",
-      "+NOWDOC;",
-      "+$doc = <<<HEREDOC",
-      "+passthru($ignoredPhpHeredoc)",
-      "+HEREDOC;",
-      '+shell_exec(<<<CMD',
-      "+ls -la",
-      "+CMD",
-      "+);",
-    ].join("\n");
+    const lines = [
+      "<?php",
+      "// eval($ignoredPhpComment);",
+      "# system($ignoredPhpHash);",
+      "/* shell_exec($ignoredPhpBlock);",
+      "   exec($ignoredPhpBlock); */",
+      '$note = "eval($ignoredPhpString) and system($ignoredPhpString)";',
+      "$single = 'shell_exec($ignoredPhpString)';",
+      'shell_exec("ls -la");',
+      "system('whoami');",
+      'exec("git status", $output);',
+      "$out = <<<'NOWDOC'",
+      "passthru($ignoredPhpNowdoc)",
+      "NOWDOC;",
+      "$doc = <<<HEREDOC",
+      "passthru($ignoredPhpHeredoc)",
+      "HEREDOC;",
+      'shell_exec(<<<CMD',
+      "ls -la",
+      "CMD",
+      ");",
+    ];
 
     ctx.github.setSnapshot(
-      makeSnapshot([{ path: "app/safe.php", patch }], HEAD_A),
+      makeFileSnapshot([{ path: "app/safe.php", lines }], HEAD_A),
     );
     await ctx.enqueueWebhook({ action: "opened", headSha: HEAD_A });
     const result = await ctx.runWorkerPass();
@@ -280,9 +262,9 @@ describe("Seam 2 PHP deterministic review", () => {
       "whoami",
       "git status",
     ];
-    const dbDump = await readDatabaseDump();
-    const logDump = JSON.stringify(ctx.logEvents);
-    const analyticsDump = varDump();
+    const dbDump = await readDatabaseDump(ctx);
+    const logDump = capturedLogsDump(ctx);
+    const analyticsDump = analyticsRecorderDump(ctx);
     expect(ctx.analyticsRecorder.events).toHaveLength(0);
     expect(ctx.analyticsRecorder.violations).toHaveLength(0);
 
@@ -292,7 +274,7 @@ describe("Seam 2 PHP deterministic review", () => {
     expectNoLeaks("analytics recorder", analyticsDump, forbidden);
   });
 
-  it("resolves a PHP finding on a corrective push with the same comment ID, no duplicate or reopen, and preserves the old head Check", async () => {
+  it("moves a PHP finding across lines, resolves it with the same comment ID and preserves earlier Checks", async () => {
     const rawSentinels = [
       "userControlledPhpPayload",
       "dynamicInput",
@@ -302,13 +284,12 @@ describe("Seam 2 PHP deterministic review", () => {
     ];
 
     const patchA = [
-      "@@ -0,0 +1,3 @@",
-      "+<?php",
-      '+$userControlledPhpPayload = $_GET["dynamicInput"];',
-      "+eval($userControlledPhpPayload);",
-    ].join("\n");
+      "<?php",
+      '$userControlledPhpPayload = $_GET["dynamicInput"];',
+      "eval($userControlledPhpPayload);",
+    ];
     ctx.github.setSnapshot(
-      makeSnapshot([{ path: "app/handler.php", patch: patchA }], HEAD_A),
+      makeFileSnapshot([{ path: "app/handler.php", lines: patchA }], HEAD_A),
     );
     const acceptedA = await ctx.enqueueWebhook({ action: "opened", headSha: HEAD_A });
     const first = await ctx.runWorkerPass();
@@ -365,103 +346,192 @@ describe("Seam 2 PHP deterministic review", () => {
     });
     expect(JSON.stringify(findingsA[0])).not.toContain("php:eval:call");
 
-    // Corrective push: the eval call disappears.
+    // Move the eval call to another line: identity stays stable.
     ctx.clock.advance(10_000);
-    const patchB = [
-      "@@ -0,0 +1,3 @@",
-      "+<?php",
-      '+$phpInput = $_GET["dynamicInput"]; // no dynamic call here',
-      '+$safe = "eval($phpInput)";',
-    ].join("\n");
+    const patchMove = [
+      "<?php",
+      '$userControlledPhpPayload = $_GET["dynamicInput"];',
+      "$movedPhp = $userControlledPhpPayload; // moved line",
+      "eval($userControlledPhpPayload);",
+    ];
     ctx.github.setSnapshot(
-      makeSnapshot([{ path: "app/handler.php", patch: patchB }], HEAD_B),
+      makeFileSnapshot([{ path: "app/handler.php", lines: patchMove }], HEAD_B),
     );
-    const acceptedB = await ctx.enqueueWebhook({ action: "synchronize", headSha: HEAD_B });
-    const second = await ctx.runWorkerPass();
-    expect(second).toMatchObject({
+    const acceptedMove = await ctx.enqueueWebhook({ action: "synchronize", headSha: HEAD_B });
+    const moved = await ctx.runWorkerPass();
+    expect(moved).toMatchObject({
       kind: "completed",
-      jobId: acceptedB.jobId,
-      outcome: "no_findings",
+      jobId: acceptedMove.jobId,
+      outcome: "findings",
     });
 
-    const commentsB = ctx.github.commentsFor(REF);
-    expect(commentsB).toHaveLength(1);
-    const commentB = commentsB[0];
-    if (commentB === undefined) throw new Error("expected comment B");
-    expect(commentB.id).toBe(commentA.id);
-    expect(commentB.body).toContain(REVIEW_COMMENT_MARKER);
-    expect(commentB.body).toContain("sin hallazgos");
-    expect(commentB.body.length).toBeLessThan(400);
-    expect(commentB.body).not.toContain("php-dynamic-code-execution");
-    expect(commentB.body).not.toContain("app/handler.php:3");
+    const commentsAfterMove = ctx.github.commentsFor(REF);
+    expect(commentsAfterMove).toHaveLength(1);
+    const commentAfterMove = commentsAfterMove[0];
+    if (commentAfterMove === undefined) throw new Error("expected comment after move");
+    expect(commentAfterMove.id).toBe(commentA.id);
+    expect(commentAfterMove.body).toContain(REVIEW_COMMENT_MARKER);
+    expect(commentAfterMove.body).toContain("Hallazgos activos: 1");
+    expect(commentAfterMove.body).toContain("app/handler.php:4");
+    expect(commentAfterMove.body).not.toContain("app/handler.php:3");
+    expect(commentAfterMove.body).toContain("php-dynamic-code-execution");
+    expect(commentAfterMove.body).not.toContain("php:eval:call");
     expect(ctx.github.commentCalls).toHaveLength(2);
     expect(ctx.github.commentCalls[1]).toMatchObject({
       existingCommentId: commentA.id,
       marker: REVIEW_COMMENT_MARKER,
     });
 
-    const findingsB = await selectFindings(ctx.db.client);
-    expect(findingsB).toHaveLength(1);
-    const evalB = findingsB[0];
-    if (evalB === undefined) throw new Error("expected resolved finding");
-    expect(evalB).toMatchObject({
+    const findingsAfterMove = await selectFindings(ctx.db.client);
+    expect(findingsAfterMove).toHaveLength(1);
+    expect(findingsAfterMove[0]).toMatchObject({
       id: findingId,
       rule_id: "php-dynamic-code-execution",
       file: "app/handler.php",
-      line: 3,
+      line: 4,
+      severity: "high",
+      fingerprint_hex: fingerprint,
+      occurrence: 1,
+      status: "open",
+      first_seen_head_sha: HEAD_A,
+      last_seen_head_sha: HEAD_B,
+      resolved_at: null,
+    });
+
+    const checksAfterMove = ctx.github.checksFor(REF);
+    expect(checksAfterMove).toHaveLength(2);
+    const checkMove = checksAfterMove.find((check) => check.headSha === HEAD_B);
+    if (checkMove === undefined) throw new Error("expected check after move");
+    const checkMoveSnapshot = {
+      id: checkMove.id,
+      headSha: checkMove.headSha,
+      status: checkMove.status,
+      conclusion: checkMove.conclusion,
+      title: checkMove.title,
+      summary: checkMove.summary,
+      detailsUrl: checkMove.detailsUrl,
+    };
+    expect(checkMove).toMatchObject({
+      headSha: HEAD_B,
+      status: "completed",
+      conclusion: "neutral",
+      detailsUrl: commentA.url,
+    });
+    expect(checkMove.summary).toContain("1 hallazgo activo");
+    expect(checkA).toMatchObject(checkASnapshot);
+
+    // Corrective push: the eval call disappears.
+    ctx.clock.advance(10_000);
+    const patchCorrection = [
+      "<?php",
+      '$phpInput = $_GET["dynamicInput"]; // no dynamic call here',
+      '$safe = "eval($phpInput)";',
+    ];
+    ctx.github.setSnapshot(
+      makeFileSnapshot([{ path: "app/handler.php", lines: patchCorrection }], HEAD_C),
+    );
+    const acceptedCorrection = await ctx.enqueueWebhook({
+      action: "synchronize",
+      headSha: HEAD_C,
+    });
+    const second = await ctx.runWorkerPass();
+    expect(second).toMatchObject({
+      kind: "completed",
+      jobId: acceptedCorrection.jobId,
+      outcome: "no_findings",
+    });
+
+    const commentsAfterCorrection = ctx.github.commentsFor(REF);
+    expect(commentsAfterCorrection).toHaveLength(1);
+    const commentAfterCorrection = commentsAfterCorrection[0];
+    if (commentAfterCorrection === undefined) throw new Error("expected comment after correction");
+    expect(commentAfterCorrection.id).toBe(commentA.id);
+    expect(commentAfterCorrection.body).toContain(REVIEW_COMMENT_MARKER);
+    expect(commentAfterCorrection.body).toContain("sin hallazgos");
+    expect(commentAfterCorrection.body.length).toBeLessThan(400);
+    expect(commentAfterCorrection.body).not.toContain("php-dynamic-code-execution");
+    expect(commentAfterCorrection.body).not.toContain("app/handler.php:4");
+    expect(ctx.github.commentCalls).toHaveLength(3);
+    expect(ctx.github.commentCalls[2]).toMatchObject({
+      existingCommentId: commentA.id,
+      marker: REVIEW_COMMENT_MARKER,
+    });
+
+    const findingsAfterCorrection = await selectFindings(ctx.db.client);
+    expect(findingsAfterCorrection).toHaveLength(1);
+    const evalAfterCorrection = findingsAfterCorrection[0];
+    if (evalAfterCorrection === undefined) throw new Error("expected resolved finding");
+    expect(evalAfterCorrection).toMatchObject({
+      id: findingId,
+      rule_id: "php-dynamic-code-execution",
+      file: "app/handler.php",
+      line: 4,
       severity: "high",
       fingerprint_hex: fingerprint,
       occurrence: 1,
       status: "resolved",
       first_seen_head_sha: HEAD_A,
-      last_seen_head_sha: HEAD_A,
+      last_seen_head_sha: HEAD_B,
     });
-    expect(evalB.resolved_at).toBeInstanceOf(Date);
-    const resolvedAt = evalB.resolved_at;
+    expect(evalAfterCorrection.resolved_at).toBeInstanceOf(Date);
+    const resolvedAt = evalAfterCorrection.resolved_at;
 
-    const checksB = ctx.github.checksFor(REF);
-    expect(checksB).toHaveLength(2);
-    const checkB = checksB.find((check) => check.headSha === HEAD_B);
-    if (checkB === undefined) throw new Error("expected check B");
-    expect(checkB.id).not.toBe(checkA.id);
-    expect(checkB).toMatchObject({
-      headSha: HEAD_B,
+    const checksAfterCorrection = ctx.github.checksFor(REF);
+    expect(checksAfterCorrection).toHaveLength(3);
+    const checkC = checksAfterCorrection.find((check) => check.headSha === HEAD_C);
+    if (checkC === undefined) throw new Error("expected check C");
+    const checkCSnapshot = {
+      id: checkC.id,
+      headSha: checkC.headSha,
+      status: checkC.status,
+      conclusion: checkC.conclusion,
+      title: checkC.title,
+      summary: checkC.summary,
+      detailsUrl: checkC.detailsUrl,
+    };
+    expect(checkC.id).not.toBe(checkA.id);
+    expect(checkC).toMatchObject({
+      headSha: HEAD_C,
       status: "completed",
       conclusion: "success",
       detailsUrl: commentA.url,
     });
-    expect(checkB.title.toLowerCase()).toContain("sin hallazgos");
+    expect(checkC.title.toLowerCase()).toContain("sin hallazgos");
     expect(checkA).toMatchObject(checkASnapshot);
+    expect(checkMove).toMatchObject(checkMoveSnapshot);
 
     // Reintroducing the pattern does not reopen the resolved finding.
     ctx.clock.advance(10_000);
-    const patchC = [
-      "@@ -0,0 +1,3 @@",
-      "+<?php",
-      '+$phpInput = $_GET["dynamicInput"];',
-      "+eval($phpInput);",
-    ].join("\n");
+    const patchReintroduce = [
+      "<?php",
+      '$phpInput = $_GET["dynamicInput"];',
+      "eval($phpInput);",
+    ];
     ctx.github.setSnapshot(
-      makeSnapshot([{ path: "app/handler.php", patch: patchC }], HEAD_C),
+      makeFileSnapshot([{ path: "app/handler.php", lines: patchReintroduce }], HEAD_D),
     );
-    const acceptedC = await ctx.enqueueWebhook({ action: "synchronize", headSha: HEAD_C });
+    const acceptedReintroduce = await ctx.enqueueWebhook({
+      action: "synchronize",
+      headSha: HEAD_D,
+    });
     const third = await ctx.runWorkerPass();
     expect(third).toMatchObject({
       kind: "completed",
-      jobId: acceptedC.jobId,
+      jobId: acceptedReintroduce.jobId,
       outcome: "no_findings",
     });
 
-    const commentsC = ctx.github.commentsFor(REF);
-    expect(commentsC).toHaveLength(1);
-    const commentC = commentsC[0];
-    if (commentC === undefined) throw new Error("expected comment C");
-    expect(commentC.id).toBe(commentA.id);
-    expect(commentC.body).toContain("sin hallazgos");
-    expect(commentC.body).not.toContain("php-dynamic-code-execution");
-    expect(commentC.body).not.toContain("app/handler.php");
-    expect(ctx.github.commentCalls).toHaveLength(3);
+    const commentsAfterReintroduce = ctx.github.commentsFor(REF);
+    expect(commentsAfterReintroduce).toHaveLength(1);
+    const commentAfterReintroduce = commentsAfterReintroduce[0];
+    if (commentAfterReintroduce === undefined) throw new Error("expected comment after reintroduce");
+    expect(commentAfterReintroduce.id).toBe(commentA.id);
+    expect(commentAfterReintroduce.body).toContain("sin hallazgos");
+    expect(commentAfterReintroduce.body).not.toContain("php-dynamic-code-execution");
+    expect(commentAfterReintroduce.body).not.toContain("app/handler.php");
+    expect(ctx.github.commentCalls).toHaveLength(4);
     expect(ctx.github.commentCalls.slice(1).map((call) => call.existingCommentId)).toEqual([
+      commentA.id,
       commentA.id,
       commentA.id,
     ]);
@@ -469,50 +539,55 @@ describe("Seam 2 PHP deterministic review", () => {
       true,
     );
 
-    const findingsC = await selectFindings(ctx.db.client);
-    expect(findingsC).toHaveLength(1);
-    const evalC = findingsC[0];
-    if (evalC === undefined) throw new Error("expected terminal finding");
-    expect(evalC).toMatchObject({
+    const findingsAfterReintroduce = await selectFindings(ctx.db.client);
+    expect(findingsAfterReintroduce).toHaveLength(1);
+    const evalAfterReintroduce = findingsAfterReintroduce[0];
+    if (evalAfterReintroduce === undefined) throw new Error("expected terminal finding");
+    expect(evalAfterReintroduce).toMatchObject({
       id: findingId,
-      line: 3,
+      line: 4,
       status: "resolved",
       first_seen_head_sha: HEAD_A,
-      last_seen_head_sha: HEAD_A,
+      last_seen_head_sha: HEAD_B,
     });
-    expect(evalC.resolved_at?.getTime()).toBe(resolvedAt?.getTime());
+    expect(evalAfterReintroduce.resolved_at?.getTime()).toBe(resolvedAt?.getTime());
 
-    const checksC = ctx.github.checksFor(REF);
-    expect(checksC).toHaveLength(3);
-    expect(new Set(checksC.map((check) => check.id)).size).toBe(3);
-    expect(new Set(checksC.map((check) => check.headSha)).size).toBe(3);
-    const checkC = checksC.find((check) => check.headSha === HEAD_C);
-    if (checkC === undefined) throw new Error("expected check C");
-    expect(checkC).toMatchObject({ status: "completed", conclusion: "success" });
+    const checksAfterReintroduce = ctx.github.checksFor(REF);
+    expect(checksAfterReintroduce).toHaveLength(4);
+    expect(new Set(checksAfterReintroduce.map((check) => check.id)).size).toBe(4);
+    expect(new Set(checksAfterReintroduce.map((check) => check.headSha)).size).toBe(4);
+    const checkD = checksAfterReintroduce.find((check) => check.headSha === HEAD_D);
+    if (checkD === undefined) throw new Error("expected check D");
+    expect(checkD).toMatchObject({ status: "completed", conclusion: "success" });
     expect(checkA).toMatchObject(checkASnapshot);
-    expect(checkB).toMatchObject({
-      id: checkB.id,
-      headSha: HEAD_B,
-      status: "completed",
-      conclusion: "success",
-    });
+    expect(checkMove).toMatchObject(checkMoveSnapshot);
+    expect(checkC).toMatchObject(checkCSnapshot);
 
     const runs = await selectReviewRuns(ctx.db.client);
-    expect(runs).toHaveLength(3);
+    expect(runs).toHaveLength(4);
     expect(runs.map((run) => run.head_sha).sort()).toEqual(
-      [HEAD_A, HEAD_B, HEAD_C].sort(),
+      [HEAD_A, HEAD_B, HEAD_C, HEAD_D].sort(),
     );
     expect(runs.find((run) => run.head_sha === HEAD_A)).toMatchObject({
       outcome: "findings",
       check_run_id: checkA.id,
     });
     expect(runs.find((run) => run.head_sha === HEAD_B)).toMatchObject({
-      outcome: "no_findings",
-      check_run_id: checkB.id,
+      outcome: "findings",
+      check_run_id: checkMove.id,
     });
     expect(runs.find((run) => run.head_sha === HEAD_C)).toMatchObject({
       outcome: "no_findings",
       check_run_id: checkC.id,
+    });
+    expect(runs.find((run) => run.head_sha === HEAD_D)).toMatchObject({
+      outcome: "no_findings",
+      check_run_id: checkD.id,
+    });
+    expect((await selectPullRequestStates(ctx.db.client))[0]).toMatchObject({
+      comment_id: commentA.id,
+      comment_url: commentA.url,
+      latest_reviewed_head_sha: HEAD_D,
     });
 
     const forbidden = [
@@ -521,19 +596,19 @@ describe("Seam 2 PHP deterministic review", () => {
       "@@",
       "php:eval:call",
     ];
-    const dbDump = await readDatabaseDump();
-    const logDump = JSON.stringify(ctx.logEvents);
-    const analyticsDump = varDump();
+    const dbDump = await readDatabaseDump(ctx);
+    const logDump = capturedLogsDump(ctx);
+    const analyticsDump = analyticsRecorderDump(ctx);
     expect(ctx.logEvents.length).toBeGreaterThan(0);
     expect(ctx.analyticsRecorder.events).toHaveLength(0);
     expect(ctx.analyticsRecorder.violations).toHaveLength(0);
 
     expectNoLeaks("initial review comment", firstCommentBody, forbidden);
+    expectNoLeaks("moved review comment", commentAfterMove.body, forbidden);
+    expectNoLeaks("corrected review comment", commentAfterCorrection.body, forbidden);
+    expectNoLeaks("reintroduced review comment", commentAfterReintroduce.body, forbidden);
     expectNoLeaks("database dump", dbDump, forbidden);
     expectNoLeaks("captured logs", logDump, forbidden);
     expectNoLeaks("analytics recorder", analyticsDump, forbidden);
-    for (const comment of commentsC) {
-      expectNoLeaks("recheck comment", comment.body, forbidden);
-    }
   });
 });

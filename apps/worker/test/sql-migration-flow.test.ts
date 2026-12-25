@@ -1,19 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { REVIEW_COMMENT_MARKER } from "../src/domain/review-formatters.js";
 import {
+  analyticsRecorderDump,
+  capturedLogsDump,
   createSeam2Context,
+  expectNoLeaks,
   expectedFindingId,
   expectedFingerprint,
   HEAD_A,
   HEAD_B,
   HEAD_C,
-  makeSnapshot,
+  HEAD_D,
+  makeFileSnapshot,
+  readDatabaseDump,
   REF,
   type Seam2Context,
 } from "./seam2-support.js";
 import {
   selectFindings,
-  selectJobs,
   selectPullRequestStates,
   selectReviewRuns,
   type FindingRow,
@@ -52,32 +56,6 @@ const ALLOWED_LOG_EVENTS = new Set([
   "job_failed",
 ]);
 
-function expectNotLeaked(label: string, dump: string, forbidden: readonly string[]): void {
-  for (const value of forbidden) {
-    expect(dump, `${label} leaked ${value}`).not.toContain(value);
-  }
-}
-
-let ctx: Seam2Context;
-
-beforeEach(async () => {
-  ctx = await createSeam2Context();
-});
-
-afterEach(async () => {
-  await ctx.close();
-});
-
-async function databaseDump(context: Seam2Context): Promise<string> {
-  const client = context.db.client;
-  return JSON.stringify({
-    jobs: await selectJobs(client),
-    reviewRuns: await selectReviewRuns(client),
-    states: await selectPullRequestStates(client),
-    findings: await selectFindings(client),
-  });
-}
-
 function forbiddenSqlLeaks(): readonly string[] {
   return [
     "CREATE TABLE",
@@ -102,47 +80,37 @@ function forbiddenSqlLeaks(): readonly string[] {
   ];
 }
 
-function positivePatch(): string {
-  return [
-    "@@ -0,0 +1,7 @@",
-    "+CREATE TABLE public.orders (",
-    "+  id uuid primary key,",
-    "+  owner_id uuid",
-    "+);",
-    '+CREATE POLICY "read all orders" ON public.orders FOR SELECT TO anon USING (true);',
-    "+ALTER TABLE public.billing DISABLE ROW LEVEL SECURITY;",
-    '+DROP POLICY "strict billing" ON public.billing;',
-  ].join("\n");
-}
+const POSITIVE_LINES = [
+  "CREATE TABLE public.orders (",
+  "  id uuid primary key,",
+  "  owner_id uuid",
+  ");",
+  'CREATE POLICY "read all orders" ON public.orders FOR SELECT TO anon USING (true);',
+  "ALTER TABLE public.billing DISABLE ROW LEVEL SECURITY;",
+  'DROP POLICY "strict billing" ON public.billing;',
+] as const;
 
-function safePatch(): string {
-  return [
-    "@@ -0,0 +1,5 @@",
-    "+CREATE TABLE public.accounts (",
-    "+  id uuid primary key",
-    "+);",
-    "+ALTER TABLE public.accounts ENABLE ROW LEVEL SECURITY;",
-    '+CREATE POLICY "own accounts" ON public.accounts TO authenticated USING (owner_id = auth.uid());',
-  ].join("\n");
-}
+const MOVED_POSITIVE_LINES = ["-- moved finding lines", ...POSITIVE_LINES] as const;
 
-function fixPatch(): string {
-  return [
-    "@@ -0,0 +1,4 @@",
-    "+CREATE TABLE public.accounts (",
-    "+  id uuid primary key",
-    "+);",
-    "+ALTER TABLE public.accounts ENABLE ROW LEVEL SECURITY;",
-    '+CREATE POLICY "own accounts" ON public.accounts FOR SELECT TO authenticated USING (owner_id = auth.uid());',
-  ].join("\n");
-}
+const SAFE_LINES = [
+  "CREATE TABLE public.accounts (",
+  "  id uuid primary key",
+  ");",
+  "ALTER TABLE public.accounts ENABLE ROW LEVEL SECURITY;",
+  'CREATE POLICY "own accounts" ON public.accounts TO authenticated USING (owner_id = auth.uid());',
+] as const;
 
-function retryPatch(): string {
-  return [
-    "@@ -0,0 +1 @@",
-    '+CREATE POLICY "read all orders" ON public.orders TO anon USING (true);',
-  ].join("\n");
-}
+const FIX_LINES = [
+  "CREATE TABLE public.accounts (",
+  "  id uuid primary key",
+  ");",
+  "ALTER TABLE public.accounts ENABLE ROW LEVEL SECURITY;",
+  'CREATE POLICY "own accounts" ON public.accounts FOR SELECT TO authenticated USING (owner_id = auth.uid());',
+] as const;
+
+const RETRY_LINES = [
+  'CREATE POLICY "read all orders" ON public.orders TO anon USING (true);',
+] as const;
 
 function expectedMetadataRow(input: {
   readonly ruleId: string;
@@ -190,10 +158,50 @@ function summarizeFinding(row: FindingRow): {
   };
 }
 
+function expectedRowsFor(lines: readonly string[]): readonly ReturnType<typeof expectedMetadataRow>[] {
+  const offset = lines.length - POSITIVE_LINES.length;
+  return [
+    expectedMetadataRow({
+      ruleId: "sql-table-without-rls",
+      file: POSITIVE_FILE,
+      line: 1 + offset,
+      descriptor: TABLE_DESCRIPTOR,
+    }),
+    expectedMetadataRow({
+      ruleId: "sql-permissive-rls-policy",
+      file: POSITIVE_FILE,
+      line: 5 + offset,
+      descriptor: USING_ANON_DESCRIPTOR,
+    }),
+    expectedMetadataRow({
+      ruleId: "sql-migration-rls-removal",
+      file: POSITIVE_FILE,
+      line: 6 + offset,
+      descriptor: DISABLE_DESCRIPTOR,
+    }),
+    expectedMetadataRow({
+      ruleId: "sql-migration-rls-removal",
+      file: POSITIVE_FILE,
+      line: 7 + offset,
+      descriptor: DROP_DESCRIPTOR,
+    }),
+  ];
+}
+
+let ctx: Seam2Context;
+
+beforeEach(async () => {
+  ctx = await createSeam2Context();
+});
+
+afterEach(async () => {
+  await ctx.close();
+});
+
 describe("Seam 2 SQL migration review", () => {
   it("publishes one neutral comment and Check for positive SQL findings without leaking SQL or descriptors", async () => {
     ctx.github.setSnapshot(
-      makeSnapshot([{ path: POSITIVE_FILE, patch: positivePatch() }], HEAD_A),
+      makeFileSnapshot([{ path: POSITIVE_FILE, lines: POSITIVE_LINES }], HEAD_A),
     );
     const accepted = await ctx.enqueueWebhook({ action: "opened", headSha: HEAD_A });
     expect(accepted.duplicate).toBe(false);
@@ -238,33 +246,7 @@ describe("Seam 2 SQL migration review", () => {
 
     const findings = await selectFindings(ctx.db.client);
     expect(findings).toHaveLength(4);
-    const expected = [
-      expectedMetadataRow({
-        ruleId: "sql-table-without-rls",
-        file: POSITIVE_FILE,
-        line: 1,
-        descriptor: TABLE_DESCRIPTOR,
-      }),
-      expectedMetadataRow({
-        ruleId: "sql-permissive-rls-policy",
-        file: POSITIVE_FILE,
-        line: 5,
-        descriptor: USING_ANON_DESCRIPTOR,
-      }),
-      expectedMetadataRow({
-        ruleId: "sql-migration-rls-removal",
-        file: POSITIVE_FILE,
-        line: 6,
-        descriptor: DISABLE_DESCRIPTOR,
-      }),
-      expectedMetadataRow({
-        ruleId: "sql-migration-rls-removal",
-        file: POSITIVE_FILE,
-        line: 7,
-        descriptor: DROP_DESCRIPTOR,
-      }),
-    ];
-    expect(findings.map(summarizeFinding)).toEqual(expected);
+    expect(findings.map(summarizeFinding)).toEqual(expectedRowsFor(POSITIVE_LINES));
     for (const finding of findings) {
       expect(finding).toMatchObject({
         status: "open",
@@ -275,12 +257,9 @@ describe("Seam 2 SQL migration review", () => {
       expect(finding.fingerprint_hex).toMatch(/^[0-9a-f]{64}$/);
     }
 
-    const dbDump = await databaseDump(ctx);
-    const logDump = JSON.stringify(ctx.logEvents);
-    const analyticsDump = JSON.stringify({
-      events: ctx.analyticsRecorder.events,
-      violations: ctx.analyticsRecorder.violations,
-    });
+    const dbDump = await readDatabaseDump(ctx);
+    const logDump = capturedLogsDump(ctx);
+    const analyticsDump = analyticsRecorderDump(ctx);
     expect(ctx.analyticsRecorder.events).toHaveLength(0);
     expect(ctx.analyticsRecorder.violations).toHaveLength(0);
     expect(ctx.logEvents.length).toBeGreaterThan(0);
@@ -288,15 +267,17 @@ describe("Seam 2 SQL migration review", () => {
       expect(ALLOWED_LOG_EVENTS.has(event.event)).toBe(true);
     }
     const leaks = forbiddenSqlLeaks();
-    expectNotLeaked("comment", comment.body, leaks);
-    expectNotLeaked("database", dbDump, leaks);
-    expectNotLeaked("logs", logDump, leaks);
-    expectNotLeaked("analytics", analyticsDump, leaks);
-    expectNotLeaked("worker result", JSON.stringify(result), leaks);
+    expectNoLeaks("comment", comment.body, leaks);
+    expectNoLeaks("database", dbDump, leaks);
+    expectNoLeaks("logs", logDump, leaks);
+    expectNoLeaks("analytics", analyticsDump, leaks);
+    expectNoLeaks("worker result", JSON.stringify(result), leaks);
   });
 
   it("publishes a brief success comment and Check for a safe SQL migration PR", async () => {
-    ctx.github.setSnapshot(makeSnapshot([{ path: SAFE_FILE, patch: safePatch() }], HEAD_A));
+    ctx.github.setSnapshot(
+      makeFileSnapshot([{ path: SAFE_FILE, lines: SAFE_LINES }], HEAD_A),
+    );
     await ctx.enqueueWebhook({ action: "opened", headSha: HEAD_A });
 
     const result = await ctx.runWorkerPass();
@@ -326,24 +307,21 @@ describe("Seam 2 SQL migration review", () => {
 
     expect(await selectFindings(ctx.db.client)).toEqual([]);
 
-    const dbDump = await databaseDump(ctx);
-    const logDump = JSON.stringify(ctx.logEvents);
-    const analyticsDump = JSON.stringify({
-      events: ctx.analyticsRecorder.events,
-      violations: ctx.analyticsRecorder.violations,
-    });
+    const dbDump = await readDatabaseDump(ctx);
+    const logDump = capturedLogsDump(ctx);
+    const analyticsDump = analyticsRecorderDump(ctx);
     expect(ctx.analyticsRecorder.events).toHaveLength(0);
     expect(ctx.analyticsRecorder.violations).toHaveLength(0);
     const leaks = forbiddenSqlLeaks();
-    expectNotLeaked("comment", comment.body, leaks);
-    expectNotLeaked("database", dbDump, leaks);
-    expectNotLeaked("logs", logDump, leaks);
-    expectNotLeaked("analytics", analyticsDump, leaks);
+    expectNoLeaks("comment", comment.body, leaks);
+    expectNoLeaks("database", dbDump, leaks);
+    expectNoLeaks("logs", logDump, leaks);
+    expectNoLeaks("analytics", analyticsDump, leaks);
   });
 
-  it("resolves SQL findings on a corrective push with the same comment ID and preserves the old head Check", async () => {
+  it("moves SQL findings across lines, resolves them with the same comment ID and preserves earlier Checks", async () => {
     ctx.github.setSnapshot(
-      makeSnapshot([{ path: POSITIVE_FILE, patch: positivePatch() }], HEAD_A),
+      makeFileSnapshot([{ path: POSITIVE_FILE, lines: POSITIVE_LINES }], HEAD_A),
     );
     await ctx.enqueueWebhook({ action: "opened", headSha: HEAD_A });
     const first = await ctx.runWorkerPass();
@@ -365,103 +343,223 @@ describe("Seam 2 SQL migration review", () => {
       detailsUrl: checkA.detailsUrl,
       externalId: checkA.externalId,
     };
-    const resolvedSnapshot = (await selectFindings(ctx.db.client)).map((row) => ({
-      id: row.id,
-      rule_id: row.rule_id,
-      file: row.file,
-      line: row.line,
-      fingerprint_hex: row.fingerprint_hex,
-    }));
+    const initialSnapshot = (await selectFindings(ctx.db.client)).map(summarizeFinding);
+    expect(initialSnapshot).toEqual(expectedRowsFor(POSITIVE_LINES));
 
+    // Move every flagged pattern to new lines: same identities, updated lines.
     ctx.clock.advance(10_000);
-    ctx.github.setSnapshot(makeSnapshot([{ path: FIX_FILE, patch: fixPatch() }], HEAD_B));
+    ctx.github.setSnapshot(
+      makeFileSnapshot([{ path: POSITIVE_FILE, lines: MOVED_POSITIVE_LINES }], HEAD_B),
+    );
     await ctx.enqueueWebhook({ action: "synchronize", headSha: HEAD_B });
-    const second = await ctx.runWorkerPass();
-    expect(second).toMatchObject({ kind: "completed", outcome: "no_findings" });
+    const moved = await ctx.runWorkerPass();
+    expect(moved).toMatchObject({ kind: "completed", outcome: "findings" });
 
-    const commentsB = ctx.github.commentsFor(REF);
-    expect(commentsB).toHaveLength(1);
-    const commentB = commentsB[0];
-    if (commentB === undefined) throw new Error("expected single comment");
-    expect(commentB.id).toBe(commentId);
-    expect(commentB.body.toLowerCase()).toContain("sin hallazgos");
-    expect(commentB.body).not.toContain("sql-table-without-rls");
+    const commentsAfterMove = ctx.github.commentsFor(REF);
+    expect(commentsAfterMove).toHaveLength(1);
+    const commentAfterMove = commentsAfterMove[0];
+    if (commentAfterMove === undefined) throw new Error("expected single comment");
+    expect(commentAfterMove.id).toBe(commentId);
+    expect(commentAfterMove.body).toContain(REVIEW_COMMENT_MARKER);
+    expect(commentAfterMove.body).toContain("Hallazgos activos: 4.");
+    for (const line of [2, 6, 7, 8]) {
+      expect(commentAfterMove.body).toContain(`Ubicación:** \`${POSITIVE_FILE}:${line}\``);
+    }
+    expect(commentAfterMove.body).not.toContain(`Ubicación:** \`${POSITIVE_FILE}:1\``);
+    expect(ctx.github.commentCalls).toHaveLength(2);
     expect(ctx.github.commentCalls[1]).toMatchObject({
       existingCommentId: commentId,
       marker: REVIEW_COMMENT_MARKER,
     });
 
-    const checksB = ctx.github.checksFor(REF);
-    expect(checksB).toHaveLength(2);
-    const checkB = checksB.find((check) => check.headSha === HEAD_B);
-    if (checkB === undefined) throw new Error("expected HEAD_B check");
-    expect(checkB).toMatchObject({
+    const findingsAfterMove = await selectFindings(ctx.db.client);
+    expect(findingsAfterMove.map(summarizeFinding)).toEqual(
+      expectedRowsFor(MOVED_POSITIVE_LINES),
+    );
+    for (const row of findingsAfterMove) {
+      expect(row).toMatchObject({
+        status: "open",
+        first_seen_head_sha: HEAD_A,
+        last_seen_head_sha: HEAD_B,
+        resolved_at: null,
+      });
+    }
+
+    const checksAfterMove = ctx.github.checksFor(REF);
+    expect(checksAfterMove).toHaveLength(2);
+    const checkMove = checksAfterMove.find((check) => check.headSha === HEAD_B);
+    if (checkMove === undefined) throw new Error("expected HEAD_B check");
+    const checkMoveSnapshot = {
+      id: checkMove.id,
+      headSha: checkMove.headSha,
+      status: checkMove.status,
+      conclusion: checkMove.conclusion,
+      title: checkMove.title,
+      summary: checkMove.summary,
+      detailsUrl: checkMove.detailsUrl,
+      externalId: checkMove.externalId,
+    };
+    expect(checkMove).toMatchObject({
+      status: "completed",
+      conclusion: "neutral",
+      detailsUrl: commentA.url,
+    });
+    expect(checksAfterMove.find((check) => check.id === checkA.id)).toMatchObject(checkASnapshot);
+
+    // Corrective push resolves every finding on the same comment.
+    ctx.clock.advance(10_000);
+    ctx.github.setSnapshot(
+      makeFileSnapshot([{ path: FIX_FILE, lines: FIX_LINES }], HEAD_C),
+    );
+    await ctx.enqueueWebhook({ action: "synchronize", headSha: HEAD_C });
+    const second = await ctx.runWorkerPass();
+    expect(second).toMatchObject({ kind: "completed", outcome: "no_findings" });
+
+    const commentsAfterCorrection = ctx.github.commentsFor(REF);
+    expect(commentsAfterCorrection).toHaveLength(1);
+    const commentAfterCorrection = commentsAfterCorrection[0];
+    if (commentAfterCorrection === undefined) throw new Error("expected single comment");
+    expect(commentAfterCorrection.id).toBe(commentId);
+    expect(commentAfterCorrection.body.toLowerCase()).toContain("sin hallazgos");
+    expect(commentAfterCorrection.body).not.toContain("sql-table-without-rls");
+    expect(ctx.github.commentCalls).toHaveLength(3);
+    expect(ctx.github.commentCalls[2]).toMatchObject({
+      existingCommentId: commentId,
+      marker: REVIEW_COMMENT_MARKER,
+    });
+
+    const checksAfterCorrection = ctx.github.checksFor(REF);
+    expect(checksAfterCorrection).toHaveLength(3);
+    const checkC = checksAfterCorrection.find((check) => check.headSha === HEAD_C);
+    if (checkC === undefined) throw new Error("expected HEAD_C check");
+    const checkCSnapshot = {
+      id: checkC.id,
+      headSha: checkC.headSha,
+      status: checkC.status,
+      conclusion: checkC.conclusion,
+      title: checkC.title,
+      summary: checkC.summary,
+      detailsUrl: checkC.detailsUrl,
+      externalId: checkC.externalId,
+    };
+    expect(checkC).toMatchObject({
       status: "completed",
       conclusion: "success",
       title: "Revisión de PR sin hallazgos",
-      detailsUrl: commentB.url,
+      detailsUrl: commentAfterCorrection.url,
     });
-    expect(checksB.find((check) => check.id === checkA.id)).toMatchObject(checkASnapshot);
+    expect(checksAfterCorrection.find((check) => check.id === checkA.id)).toMatchObject(
+      checkASnapshot,
+    );
+    expect(checksAfterCorrection.find((check) => check.id === checkMove.id)).toMatchObject(
+      checkMoveSnapshot,
+    );
 
     const afterResolve = await selectFindings(ctx.db.client);
     expect(afterResolve).toHaveLength(4);
+    expect(afterResolve.map(summarizeFinding)).toEqual(
+      expectedRowsFor(MOVED_POSITIVE_LINES),
+    );
     for (const row of afterResolve) {
       expect(row.status).toBe("resolved");
       expect(row.first_seen_head_sha).toBe(HEAD_A);
-      expect(row.last_seen_head_sha).toBe(HEAD_A);
+      expect(row.last_seen_head_sha).toBe(HEAD_B);
       expect(row.resolved_at).toBeInstanceOf(Date);
     }
     const resolvedAt = afterResolve.map((row) => row.resolved_at?.getTime());
 
+    // Reintroducing the patterns stays terminal.
     ctx.clock.advance(10_000);
-    ctx.github.setSnapshot(makeSnapshot([{ path: POSITIVE_FILE, patch: retryPatch() }], HEAD_C));
-    await ctx.enqueueWebhook({ action: "synchronize", headSha: HEAD_C });
+    ctx.github.setSnapshot(
+      makeFileSnapshot([{ path: POSITIVE_FILE, lines: RETRY_LINES }], HEAD_D),
+    );
+    await ctx.enqueueWebhook({ action: "synchronize", headSha: HEAD_D });
     const third = await ctx.runWorkerPass();
     expect(third).toMatchObject({ kind: "completed", outcome: "no_findings" });
 
-    const commentsC = ctx.github.commentsFor(REF);
-    expect(commentsC).toHaveLength(1);
-    const commentC = commentsC[0];
-    if (commentC === undefined) throw new Error("expected single comment");
-    expect(commentC.id).toBe(commentId);
-    expect(commentC.body.toLowerCase()).toContain("sin hallazgos");
+    const commentsAfterReintroduce = ctx.github.commentsFor(REF);
+    expect(commentsAfterReintroduce).toHaveLength(1);
+    const commentAfterReintroduce = commentsAfterReintroduce[0];
+    if (commentAfterReintroduce === undefined) throw new Error("expected single comment");
+    expect(commentAfterReintroduce.id).toBe(commentId);
+    expect(commentAfterReintroduce.body.toLowerCase()).toContain("sin hallazgos");
+    expect(ctx.github.commentCalls).toHaveLength(4);
+    expect(ctx.github.commentCalls[3]).toMatchObject({
+      existingCommentId: commentId,
+      marker: REVIEW_COMMENT_MARKER,
+    });
 
-    const checksC = ctx.github.checksFor(REF);
-    expect(checksC).toHaveLength(3);
-    const checkC = checksC.find((check) => check.headSha === HEAD_C);
-    expect(checkC).toMatchObject({ status: "completed", conclusion: "success" });
-    expect(checksC.find((check) => check.id === checkA.id)).toMatchObject(checkASnapshot);
+    const checksAfterReintroduce = ctx.github.checksFor(REF);
+    expect(checksAfterReintroduce).toHaveLength(4);
+    const checkD = checksAfterReintroduce.find((check) => check.headSha === HEAD_D);
+    if (checkD === undefined) throw new Error("expected HEAD_D check");
+    expect(checkD).toMatchObject({ status: "completed", conclusion: "success" });
+    expect(checksAfterReintroduce.find((check) => check.id === checkA.id)).toMatchObject(
+      checkASnapshot,
+    );
+    expect(checksAfterReintroduce.find((check) => check.id === checkMove.id)).toMatchObject(
+      checkMoveSnapshot,
+    );
+    expect(checksAfterReintroduce.find((check) => check.id === checkC.id)).toMatchObject(
+      checkCSnapshot,
+    );
 
     const afterRetry = await selectFindings(ctx.db.client);
     expect(afterRetry).toHaveLength(4);
-    expect(
-      afterRetry.map((row) => ({
-        id: row.id,
-        rule_id: row.rule_id,
-        file: row.file,
-        line: row.line,
-        fingerprint_hex: row.fingerprint_hex,
-      })),
-    ).toEqual(resolvedSnapshot);
-    for (const row of afterRetry) {
+    expect(afterRetry.map(summarizeFinding)).toEqual(
+      expectedRowsFor(MOVED_POSITIVE_LINES),
+    );
+    for (const [index, row] of afterRetry.entries()) {
       expect(row.status).toBe("resolved");
-      expect(row.resolved_at?.getTime()).toBe(resolvedAt[afterRetry.indexOf(row)]);
+      expect(row.first_seen_head_sha).toBe(HEAD_A);
+      expect(row.last_seen_head_sha).toBe(HEAD_B);
+      expect(row.resolved_at?.getTime()).toBe(resolvedAt[index]);
     }
 
-    const dbDump = await databaseDump(ctx);
-    const logDump = JSON.stringify(ctx.logEvents);
-    const analyticsDump = JSON.stringify({
-      events: ctx.analyticsRecorder.events,
-      violations: ctx.analyticsRecorder.violations,
+    const runsAfterReintroduce = await selectReviewRuns(ctx.db.client);
+    expect(runsAfterReintroduce).toHaveLength(4);
+    expect(runsAfterReintroduce.find((run) => run.head_sha === HEAD_A)).toMatchObject({
+      status: "completed",
+      outcome: "findings",
+      check_run_id: checkA.id,
     });
+    expect(runsAfterReintroduce.find((run) => run.head_sha === HEAD_B)).toMatchObject({
+      status: "completed",
+      outcome: "findings",
+      check_run_id: checkMove.id,
+    });
+    expect(runsAfterReintroduce.find((run) => run.head_sha === HEAD_C)).toMatchObject({
+      status: "completed",
+      outcome: "no_findings",
+      check_run_id: checkC.id,
+    });
+    expect(runsAfterReintroduce.find((run) => run.head_sha === HEAD_D)).toMatchObject({
+      status: "completed",
+      outcome: "no_findings",
+      check_run_id: checkD.id,
+    });
+    expect((await selectPullRequestStates(ctx.db.client))[0]).toMatchObject({
+      comment_id: commentId,
+      comment_url: commentA.url,
+      latest_reviewed_head_sha: HEAD_D,
+    });
+
+    const dbDump = await readDatabaseDump(ctx);
+    const logDump = capturedLogsDump(ctx);
+    const analyticsDump = analyticsRecorderDump(ctx);
     expect(ctx.analyticsRecorder.events).toHaveLength(0);
     expect(ctx.analyticsRecorder.violations).toHaveLength(0);
     const leaks = forbiddenSqlLeaks();
-    for (const body of [commentA.body, commentB.body, commentC.body]) {
-      expectNotLeaked("comment", body, leaks);
+    for (const body of [
+      commentA.body,
+      commentAfterMove.body,
+      commentAfterCorrection.body,
+      commentAfterReintroduce.body,
+    ]) {
+      expectNoLeaks("comment", body, leaks);
     }
-    expectNotLeaked("database", dbDump, leaks);
-    expectNotLeaked("logs", logDump, leaks);
-    expectNotLeaked("analytics", analyticsDump, leaks);
+    expectNoLeaks("database", dbDump, leaks);
+    expectNoLeaks("logs", logDump, leaks);
+    expectNoLeaks("analytics", analyticsDump, leaks);
   });
 });

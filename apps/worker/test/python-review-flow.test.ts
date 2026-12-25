@@ -1,13 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { REVIEW_COMMENT_MARKER } from "../src/domain/review-formatters.js";
 import {
+  analyticsRecorderDump,
+  capturedLogsDump,
   createSeam2Context,
+  expectNoLeaks,
   expectedFindingId,
   expectedFingerprint,
   HEAD_A,
   HEAD_B,
   HEAD_C,
-  makeSnapshot,
+  HEAD_D,
+  makeFileSnapshot,
+  readDatabaseDump,
   REF,
   type Seam2Context,
 } from "./seam2-support.js";
@@ -34,23 +39,6 @@ const CODE_LINE = `eval(${CODE_SENTINEL})`;
 const COMMAND_DESCRIPTOR = "py:os.system:dynamic-command";
 const CODE_DESCRIPTOR = "py:eval:call";
 
-function pythonPatch(lines: readonly string[]): string {
-  return [`@@ -0,0 +1,${lines.length} @@`, ...lines.map((line) => `+${line}`)].join("\n");
-}
-
-function snapshotFor(headSha: string, lines: readonly string[]) {
-  return makeSnapshot(
-    [{ path: "scripts/deploy.py", patch: pythonPatch(lines) }],
-    headSha,
-  );
-}
-
-function expectNoLeaks(label: string, dump: string, forbidden: readonly string[]): void {
-  for (const value of forbidden) {
-    expect(dump, `${label} leaked raw value ${value}`).not.toContain(value);
-  }
-}
-
 function rawPythonForbidden(): readonly string[] {
   return [
     COMMAND_SENTINEL,
@@ -69,12 +57,15 @@ function rawPythonForbidden(): readonly string[] {
 describe("Seam 2 Python review flow", () => {
   it("publishes one comment with Python findings and a neutral completed Check for a positive .py PR", async () => {
     ctx.github.setSnapshot(
-      snapshotFor(HEAD_A, [
-        "import os",
-        `target = ${COMMAND_SENTINEL}`,
-        COMMAND_LINE,
-        CODE_LINE,
-      ]),
+      makeFileSnapshot(
+        [
+          {
+            path: "scripts/deploy.py",
+            lines: ["import os", `target = ${COMMAND_SENTINEL}`, COMMAND_LINE, CODE_LINE],
+          },
+        ],
+        HEAD_A,
+      ),
     );
 
     const accepted = await ctx.enqueueWebhook({ action: "opened", headSha: HEAD_A });
@@ -192,16 +183,9 @@ describe("Seam 2 Python review flow", () => {
     expect(ctx.logEvents.length).toBeGreaterThan(0);
     const forbidden = rawPythonForbidden();
     expectNoLeaks("review comment", body, forbidden);
-    expectNoLeaks("database dump", JSON.stringify({ findings, runs }), forbidden);
-    expectNoLeaks("captured logs", JSON.stringify(ctx.logEvents), forbidden);
-    expectNoLeaks(
-      "analytics recorder",
-      JSON.stringify({
-        events: ctx.analyticsRecorder.events,
-        violations: ctx.analyticsRecorder.violations,
-      }),
-      forbidden,
-    );
+    expectNoLeaks("database dump", await readDatabaseDump(ctx), forbidden);
+    expectNoLeaks("captured logs", capturedLogsDump(ctx), forbidden);
+    expectNoLeaks("analytics recorder", analyticsRecorderDump(ctx), forbidden);
   });
 
   it("publishes a brief no-findings comment and a success Check for a negative .py PR", async () => {
@@ -220,7 +204,9 @@ describe("Seam 2 Python review flow", () => {
       "eval(negativeDocStringCodeTicket08)",
       '"""',
     ];
-    ctx.github.setSnapshot(snapshotFor(HEAD_A, negativeLines));
+    ctx.github.setSnapshot(
+      makeFileSnapshot([{ path: "scripts/deploy.py", lines: negativeLines }], HEAD_A),
+    );
 
     const accepted = await ctx.enqueueWebhook({ action: "opened", headSha: HEAD_A });
     const result = await ctx.runWorkerPass();
@@ -276,26 +262,23 @@ describe("Seam 2 Python review flow", () => {
     expect(ctx.analyticsRecorder.events).toHaveLength(0);
     expect(ctx.analyticsRecorder.violations).toHaveLength(0);
     expectNoLeaks("review comment", comment.body, forbidden);
-    expectNoLeaks("database dump", JSON.stringify(await selectFindings(ctx.db.client)), forbidden);
-    expectNoLeaks("captured logs", JSON.stringify(ctx.logEvents), forbidden);
-    expectNoLeaks(
-      "analytics recorder",
-      JSON.stringify({
-        events: ctx.analyticsRecorder.events,
-        violations: ctx.analyticsRecorder.violations,
-      }),
-      forbidden,
-    );
+    expectNoLeaks("database dump", await readDatabaseDump(ctx), forbidden);
+    expectNoLeaks("captured logs", capturedLogsDump(ctx), forbidden);
+    expectNoLeaks("analytics recorder", analyticsRecorderDump(ctx), forbidden);
   });
 
-  it("resolves Python findings on a corrective push with the same comment ID and preserves earlier Checks", async () => {
+  it("moves Python findings across lines, resolves them with the same comment ID and preserves earlier Checks", async () => {
     const fixedLines = ["import os", 'os.system("ls -la")'];
     ctx.github.setSnapshot(
-      snapshotFor(HEAD_A, [
-        "import os",
-        COMMAND_LINE,
-        CODE_LINE,
-      ]),
+      makeFileSnapshot(
+        [
+          {
+            path: "scripts/deploy.py",
+            lines: ["import os", COMMAND_LINE, CODE_LINE],
+          },
+        ],
+        HEAD_A,
+      ),
     );
 
     const acceptedA = await ctx.enqueueWebhook({ action: "opened", headSha: HEAD_A });
@@ -337,197 +320,305 @@ describe("Seam 2 Python review flow", () => {
     );
     const findingsA = await selectFindings(ctx.db.client);
     expect(findingsA).toHaveLength(2);
-
-    ctx.clock.advance(10_000);
-    ctx.github.setSnapshot(snapshotFor(HEAD_B, fixedLines));
-    const acceptedB = await ctx.enqueueWebhook({ action: "synchronize", headSha: HEAD_B });
-    const second = await ctx.runWorkerPass();
-    expect(second).toMatchObject({
-      kind: "completed",
-      jobId: acceptedB.jobId,
-      outcome: "no_findings",
+    expect(findingsA.find((finding) => finding.id === commandId)).toMatchObject({
+      line: 2,
+      status: "open",
+      first_seen_head_sha: HEAD_A,
+      last_seen_head_sha: HEAD_A,
+    });
+    expect(findingsA.find((finding) => finding.id === codeId)).toMatchObject({
+      line: 3,
+      status: "open",
+      first_seen_head_sha: HEAD_A,
+      last_seen_head_sha: HEAD_A,
     });
 
-    const commentsAfterB = ctx.github.commentsFor(REF);
-    expect(commentsAfterB).toHaveLength(1);
-    const commentAfterB = commentsAfterB[0];
-    if (commentAfterB === undefined) throw new Error("expected comment after push B");
-    expect(commentAfterB.id).toBe(commentA.id);
-    expect(commentAfterB.body).toContain(REVIEW_COMMENT_MARKER);
-    expect(commentAfterB.body.toLowerCase()).toContain("sin hallazgos");
-    expect(commentAfterB.body).not.toContain("Hallazgos activos:");
-    expect(commentAfterB.body).not.toContain("### 🔴");
-    expect(commentAfterB.body).not.toContain("py-");
+    // Move the same patterns to new lines without changing their identity.
+    ctx.clock.advance(10_000);
+    ctx.github.setSnapshot(
+      makeFileSnapshot(
+        [
+          {
+            path: "scripts/deploy.py",
+            lines: ["import os", "# moved below the import", "", COMMAND_LINE, CODE_LINE],
+          },
+        ],
+        HEAD_B,
+      ),
+    );
+    const acceptedMove = await ctx.enqueueWebhook({ action: "synchronize", headSha: HEAD_B });
+    const moved = await ctx.runWorkerPass();
+    expect(moved).toMatchObject({
+      kind: "completed",
+      jobId: acceptedMove.jobId,
+      outcome: "findings",
+    });
+
+    const commentsAfterMove = ctx.github.commentsFor(REF);
+    expect(commentsAfterMove).toHaveLength(1);
+    const commentAfterMove = commentsAfterMove[0];
+    if (commentAfterMove === undefined) throw new Error("expected comment after move push");
+    expect(commentAfterMove.id).toBe(commentA.id);
+    expect(commentAfterMove.body).toContain(REVIEW_COMMENT_MARKER);
+    expect(commentAfterMove.body).toContain("Hallazgos activos: 2");
+    expect(commentAfterMove.body).toContain("scripts/deploy.py:4");
+    expect(commentAfterMove.body).toContain("scripts/deploy.py:5");
+    expect(commentAfterMove.body).not.toContain("scripts/deploy.py:2");
+    expect(commentAfterMove.body).not.toContain("scripts/deploy.py:3");
     expect(ctx.github.commentCalls).toHaveLength(2);
     expect(ctx.github.commentCalls[1]).toMatchObject({
       existingCommentId: commentA.id,
       marker: REVIEW_COMMENT_MARKER,
     });
 
-    const findingsAfterB = await selectFindings(ctx.db.client);
-    expect(findingsAfterB).toHaveLength(2);
-    const resolvedCommand = findingsAfterB.find((finding) => finding.id === commandId);
-    const resolvedCode = findingsAfterB.find((finding) => finding.id === codeId);
-    if (resolvedCommand === undefined || resolvedCode === undefined) {
-      throw new Error("expected resolved Python findings");
-    }
-    expect(resolvedCommand).toMatchObject({
+    const findingsAfterMove = await selectFindings(ctx.db.client);
+    expect(findingsAfterMove).toHaveLength(2);
+    expect(findingsAfterMove.find((finding) => finding.id === commandId)).toMatchObject({
       rule_id: "py-command-injection",
       file: "scripts/deploy.py",
-      line: 2,
+      line: 4,
       severity: "high",
       fingerprint_hex: commandFingerprint,
       occurrence: 1,
-      status: "resolved",
+      status: "open",
       first_seen_head_sha: HEAD_A,
-      last_seen_head_sha: HEAD_A,
+      last_seen_head_sha: HEAD_B,
+      resolved_at: null,
     });
-    expect(resolvedCode).toMatchObject({
+    expect(findingsAfterMove.find((finding) => finding.id === codeId)).toMatchObject({
       rule_id: "py-dynamic-code-execution",
       file: "scripts/deploy.py",
-      line: 3,
+      line: 5,
       severity: "high",
       fingerprint_hex: codeFingerprint,
       occurrence: 1,
-      status: "resolved",
+      status: "open",
       first_seen_head_sha: HEAD_A,
-      last_seen_head_sha: HEAD_A,
+      last_seen_head_sha: HEAD_B,
+      resolved_at: null,
     });
-    expect(resolvedCommand.resolved_at).toBeInstanceOf(Date);
-    expect(resolvedCode.resolved_at).toBeInstanceOf(Date);
-    const commandResolvedAt = resolvedCommand.resolved_at;
-    const codeResolvedAt = resolvedCode.resolved_at;
 
-    const checksAfterB = ctx.github.checksFor(REF);
-    expect(checksAfterB).toHaveLength(2);
-    const checkB = checksAfterB.find((check) => check.headSha === HEAD_B);
-    if (checkB === undefined) throw new Error("expected check after push B");
-    expect(checkB).toMatchObject({
+    const checksAfterMove = ctx.github.checksFor(REF);
+    expect(checksAfterMove).toHaveLength(2);
+    const checkMove = checksAfterMove.find((check) => check.headSha === HEAD_B);
+    if (checkMove === undefined) throw new Error("expected check after move push");
+    const checkMoveSnapshot = {
+      id: checkMove.id,
+      headSha: checkMove.headSha,
+      status: checkMove.status,
+      conclusion: checkMove.conclusion,
+      title: checkMove.title,
+      summary: checkMove.summary,
+      detailsUrl: checkMove.detailsUrl,
+    };
+    expect(checkMove).toMatchObject({
       status: "completed",
-      conclusion: "success",
+      conclusion: "neutral",
       detailsUrl: commentA.url,
     });
-    expect(checkB.title.toLowerCase()).toContain("sin hallazgos");
-    expect(checkB.summary.toLowerCase()).toContain("sin hallazgos");
+    expect(checkMove.summary).toContain("2 hallazgos activos");
     expect(checkA).toMatchObject(checkASnapshot);
 
-    const runsAfterB = await selectReviewRuns(ctx.db.client);
-    expect(runsAfterB).toHaveLength(2);
-    expect(runsAfterB.find((run) => run.head_sha === HEAD_B)).toMatchObject({
-      status: "completed",
-      outcome: "no_findings",
-      check_run_id: checkB.id,
-    });
-    expect(runsAfterB.find((run) => run.head_sha === HEAD_A)).toMatchObject({
-      status: "completed",
-      outcome: "findings",
-      check_run_id: checkA.id,
-    });
-
-    const stateAfterB = (await selectPullRequestStates(ctx.db.client))[0];
-    expect(stateAfterB).toMatchObject({
-      comment_id: commentA.id,
-      comment_url: commentA.url,
-      latest_reviewed_head_sha: HEAD_B,
-    });
-
-    // Push C reintroduces the same patterns; resolved findings stay terminal.
+    // Corrective push resolves the same findings and keeps the same comment.
     ctx.clock.advance(10_000);
     ctx.github.setSnapshot(
-      snapshotFor(HEAD_C, ["import os", COMMAND_LINE, CODE_LINE]),
+      makeFileSnapshot([{ path: "scripts/deploy.py", lines: fixedLines }], HEAD_C),
     );
-    const acceptedC = await ctx.enqueueWebhook({ action: "synchronize", headSha: HEAD_C });
-    const third = await ctx.runWorkerPass();
-    expect(third).toMatchObject({
+    const acceptedCorrection = await ctx.enqueueWebhook({ action: "synchronize", headSha: HEAD_C });
+    const second = await ctx.runWorkerPass();
+    expect(second).toMatchObject({
       kind: "completed",
-      jobId: acceptedC.jobId,
+      jobId: acceptedCorrection.jobId,
       outcome: "no_findings",
     });
 
-    const commentsAfterC = ctx.github.commentsFor(REF);
-    expect(commentsAfterC).toHaveLength(1);
-    const commentAfterC = commentsAfterC[0];
-    if (commentAfterC === undefined) throw new Error("expected comment after push C");
-    expect(commentAfterC.id).toBe(commentA.id);
-    expect(commentAfterC.body.toLowerCase()).toContain("sin hallazgos");
-    expect(commentAfterC.body).not.toContain("py-");
+    const commentsAfterCorrection = ctx.github.commentsFor(REF);
+    expect(commentsAfterCorrection).toHaveLength(1);
+    const commentAfterCorrection = commentsAfterCorrection[0];
+    if (commentAfterCorrection === undefined) throw new Error("expected comment after correction");
+    expect(commentAfterCorrection.id).toBe(commentA.id);
+    expect(commentAfterCorrection.body).toContain(REVIEW_COMMENT_MARKER);
+    expect(commentAfterCorrection.body.toLowerCase()).toContain("sin hallazgos");
+    expect(commentAfterCorrection.body).not.toContain("Hallazgos activos:");
+    expect(commentAfterCorrection.body).not.toContain("### 🔴");
+    expect(commentAfterCorrection.body).not.toContain("py-");
     expect(ctx.github.commentCalls).toHaveLength(3);
     expect(ctx.github.commentCalls[2]).toMatchObject({
       existingCommentId: commentA.id,
       marker: REVIEW_COMMENT_MARKER,
     });
 
-    const findingsAfterC = await selectFindings(ctx.db.client);
-    expect(findingsAfterC).toHaveLength(2);
-    expect(findingsAfterC.find((finding) => finding.id === commandId)).toMatchObject({
+    const findingsAfterCorrection = await selectFindings(ctx.db.client);
+    expect(findingsAfterCorrection).toHaveLength(2);
+    const resolvedCommand = findingsAfterCorrection.find((finding) => finding.id === commandId);
+    const resolvedCode = findingsAfterCorrection.find((finding) => finding.id === codeId);
+    if (resolvedCommand === undefined || resolvedCode === undefined) {
+      throw new Error("expected resolved Python findings");
+    }
+    expect(resolvedCommand).toMatchObject({
+      rule_id: "py-command-injection",
+      file: "scripts/deploy.py",
+      line: 4,
+      severity: "high",
+      fingerprint_hex: commandFingerprint,
+      occurrence: 1,
       status: "resolved",
       first_seen_head_sha: HEAD_A,
-      last_seen_head_sha: HEAD_A,
+      last_seen_head_sha: HEAD_B,
     });
-    expect(findingsAfterC.find((finding) => finding.id === commandId)?.resolved_at).toEqual(
-      commandResolvedAt,
-    );
-    expect(findingsAfterC.find((finding) => finding.id === codeId)).toMatchObject({
+    expect(resolvedCode).toMatchObject({
+      rule_id: "py-dynamic-code-execution",
+      file: "scripts/deploy.py",
+      line: 5,
+      severity: "high",
+      fingerprint_hex: codeFingerprint,
+      occurrence: 1,
       status: "resolved",
       first_seen_head_sha: HEAD_A,
-      last_seen_head_sha: HEAD_A,
+      last_seen_head_sha: HEAD_B,
     });
-    expect(findingsAfterC.find((finding) => finding.id === codeId)?.resolved_at).toEqual(
-      codeResolvedAt,
-    );
+    expect(resolvedCommand.resolved_at).toBeInstanceOf(Date);
+    expect(resolvedCode.resolved_at).toBeInstanceOf(Date);
+    const commandResolvedAt = resolvedCommand.resolved_at;
+    const codeResolvedAt = resolvedCode.resolved_at;
 
-    const checksAfterC = ctx.github.checksFor(REF);
-    expect(checksAfterC).toHaveLength(3);
-    const checkC = checksAfterC.find((check) => check.headSha === HEAD_C);
-    if (checkC === undefined) throw new Error("expected check after push C");
+    const checksAfterCorrection = ctx.github.checksFor(REF);
+    expect(checksAfterCorrection).toHaveLength(3);
+    const checkC = checksAfterCorrection.find((check) => check.headSha === HEAD_C);
+    if (checkC === undefined) throw new Error("expected check after correction");
+    const checkCSnapshot = {
+      id: checkC.id,
+      headSha: checkC.headSha,
+      status: checkC.status,
+      conclusion: checkC.conclusion,
+      title: checkC.title,
+      summary: checkC.summary,
+      detailsUrl: checkC.detailsUrl,
+    };
     expect(checkC).toMatchObject({
       status: "completed",
       conclusion: "success",
       detailsUrl: commentA.url,
     });
+    expect(checkC.title.toLowerCase()).toContain("sin hallazgos");
     expect(checkA).toMatchObject(checkASnapshot);
-    expect(checkB).toMatchObject({
-      id: checkB.id,
-      headSha: HEAD_B,
-      status: "completed",
-      conclusion: "success",
-      title: checkB.title,
-      summary: checkB.summary,
-      detailsUrl: commentA.url,
-    });
+    expect(checkMove).toMatchObject(checkMoveSnapshot);
 
-    const runsAfterC = await selectReviewRuns(ctx.db.client);
-    expect(runsAfterC).toHaveLength(3);
-    expect(runsAfterC.find((run) => run.head_sha === HEAD_C)).toMatchObject({
+    const runsAfterCorrection = await selectReviewRuns(ctx.db.client);
+    expect(runsAfterCorrection).toHaveLength(3);
+    expect(runsAfterCorrection.find((run) => run.head_sha === HEAD_C)).toMatchObject({
       status: "completed",
       outcome: "no_findings",
       check_run_id: checkC.id,
     });
-    const stateAfterC = (await selectPullRequestStates(ctx.db.client))[0];
-    expect(stateAfterC).toMatchObject({
+    expect(runsAfterCorrection.find((run) => run.head_sha === HEAD_B)).toMatchObject({
+      status: "completed",
+      outcome: "findings",
+      check_run_id: checkMove.id,
+    });
+    expect(runsAfterCorrection.find((run) => run.head_sha === HEAD_A)).toMatchObject({
+      status: "completed",
+      outcome: "findings",
+      check_run_id: checkA.id,
+    });
+
+    const stateAfterCorrection = (await selectPullRequestStates(ctx.db.client))[0];
+    expect(stateAfterCorrection).toMatchObject({
       comment_id: commentA.id,
       comment_url: commentA.url,
       latest_reviewed_head_sha: HEAD_C,
+    });
+
+    // Reintroducing the same patterns stays terminal.
+    ctx.clock.advance(10_000);
+    ctx.github.setSnapshot(
+      makeFileSnapshot(
+        [{ path: "scripts/deploy.py", lines: ["import os", COMMAND_LINE, CODE_LINE] }],
+        HEAD_D,
+      ),
+    );
+    const acceptedReintroduce = await ctx.enqueueWebhook({
+      action: "synchronize",
+      headSha: HEAD_D,
+    });
+    const third = await ctx.runWorkerPass();
+    expect(third).toMatchObject({
+      kind: "completed",
+      jobId: acceptedReintroduce.jobId,
+      outcome: "no_findings",
+    });
+
+    const commentsAfterReintroduce = ctx.github.commentsFor(REF);
+    expect(commentsAfterReintroduce).toHaveLength(1);
+    const commentAfterReintroduce = commentsAfterReintroduce[0];
+    if (commentAfterReintroduce === undefined) {
+      throw new Error("expected comment after reintroduce push");
+    }
+    expect(commentAfterReintroduce.id).toBe(commentA.id);
+    expect(commentAfterReintroduce.body.toLowerCase()).toContain("sin hallazgos");
+    expect(commentAfterReintroduce.body).not.toContain("py-");
+    expect(ctx.github.commentCalls).toHaveLength(4);
+    expect(ctx.github.commentCalls[3]).toMatchObject({
+      existingCommentId: commentA.id,
+      marker: REVIEW_COMMENT_MARKER,
+    });
+
+    const findingsAfterReintroduce = await selectFindings(ctx.db.client);
+    expect(findingsAfterReintroduce).toHaveLength(2);
+    expect(findingsAfterReintroduce.find((finding) => finding.id === commandId)).toMatchObject({
+      status: "resolved",
+      line: 4,
+      first_seen_head_sha: HEAD_A,
+      last_seen_head_sha: HEAD_B,
+    });
+    expect(findingsAfterReintroduce.find((finding) => finding.id === codeId)).toMatchObject({
+      status: "resolved",
+      line: 5,
+      first_seen_head_sha: HEAD_A,
+      last_seen_head_sha: HEAD_B,
+    });
+    expect(findingsAfterReintroduce.find((finding) => finding.id === commandId)?.resolved_at).toEqual(
+      commandResolvedAt,
+    );
+    expect(findingsAfterReintroduce.find((finding) => finding.id === codeId)?.resolved_at).toEqual(
+      codeResolvedAt,
+    );
+
+    const checksAfterReintroduce = ctx.github.checksFor(REF);
+    expect(checksAfterReintroduce).toHaveLength(4);
+    const checkD = checksAfterReintroduce.find((check) => check.headSha === HEAD_D);
+    if (checkD === undefined) throw new Error("expected check after reintroduce push");
+    expect(checkD).toMatchObject({
+      status: "completed",
+      conclusion: "success",
+      detailsUrl: commentA.url,
+    });
+    expect(checkA).toMatchObject(checkASnapshot);
+    expect(checkMove).toMatchObject(checkMoveSnapshot);
+    expect(checkC).toMatchObject(checkCSnapshot);
+
+    const runsAfterReintroduce = await selectReviewRuns(ctx.db.client);
+    expect(runsAfterReintroduce).toHaveLength(4);
+    expect(runsAfterReintroduce.find((run) => run.head_sha === HEAD_D)).toMatchObject({
+      status: "completed",
+      outcome: "no_findings",
+      check_run_id: checkD.id,
+    });
+    expect((await selectPullRequestStates(ctx.db.client))[0]).toMatchObject({
+      comment_id: commentA.id,
+      comment_url: commentA.url,
+      latest_reviewed_head_sha: HEAD_D,
     });
 
     const forbidden = [...rawPythonForbidden(), "ls -la"];
     expect(ctx.analyticsRecorder.events).toHaveLength(0);
     expect(ctx.analyticsRecorder.violations).toHaveLength(0);
     expectNoLeaks("initial comment", bodyA, forbidden);
-    expectNoLeaks("updated comment", commentAfterC.body, forbidden);
-    expectNoLeaks(
-      "database dump",
-      JSON.stringify({ findings: findingsAfterC, runs: runsAfterC }),
-      forbidden,
-    );
-    expectNoLeaks("captured logs", JSON.stringify(ctx.logEvents), forbidden);
-    expectNoLeaks(
-      "analytics recorder",
-      JSON.stringify({
-        events: ctx.analyticsRecorder.events,
-        violations: ctx.analyticsRecorder.violations,
-      }),
-      forbidden,
-    );
+    expectNoLeaks("moved comment", commentAfterMove.body, forbidden);
+    expectNoLeaks("corrected comment", commentAfterCorrection.body, forbidden);
+    expectNoLeaks("reintroduced comment", commentAfterReintroduce.body, forbidden);
+    expectNoLeaks("database dump", await readDatabaseDump(ctx), forbidden);
+    expectNoLeaks("captured logs", capturedLogsDump(ctx), forbidden);
+    expectNoLeaks("analytics recorder", analyticsRecorderDump(ctx), forbidden);
   });
 });
