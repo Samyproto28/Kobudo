@@ -402,6 +402,9 @@ describe("analyzeDiff", () => {
       "js-unsafe-html-sink",
       "php-command-injection",
       "php-dynamic-code-execution",
+      "sql-migration-rls-removal",
+      "sql-permissive-rls-policy",
+      "sql-table-without-rls",
     ]);
     expect(RULES.every((rule) => rule.severity === "high")).toBe(true);
 

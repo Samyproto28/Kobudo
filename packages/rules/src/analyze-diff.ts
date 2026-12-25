@@ -1,24 +1,17 @@
+import { isJsTsPath, isPhpPath, isSqlPath } from "./file-kinds.js";
 import { RULES } from "./rules/index.js";
 import type { DiffInput, RuleFinding, RuleId } from "./types.js";
 
-const JS_TS_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"] as const;
-const PHP_EXTENSIONS = [".php"] as const;
+const PHP_RULE_IDS: ReadonlySet<RuleId> = new Set<RuleId>([
+  "php-dynamic-code-execution",
+  "php-command-injection",
+]);
 
-function extensionsForRule(ruleId: RuleId): readonly string[] {
-  switch (ruleId) {
-    case "js-dynamic-code-execution":
-    case "js-command-injection":
-    case "js-unsafe-html-sink":
-      return JS_TS_EXTENSIONS;
-    case "php-dynamic-code-execution":
-    case "php-command-injection":
-      return PHP_EXTENSIONS;
-  }
-}
-
-function supportsPath(path: string, extensions: readonly string[]): boolean {
-  return extensions.some((extension) => path.endsWith(extension));
-}
+const SQL_RULE_IDS: ReadonlySet<RuleId> = new Set<RuleId>([
+  "sql-table-without-rls",
+  "sql-permissive-rls-policy",
+  "sql-migration-rls-removal",
+]);
 
 function compareStrings(a: string, b: string): number {
   if (a < b) return -1;
@@ -27,16 +20,26 @@ function compareStrings(a: string, b: string): number {
 }
 
 export function analyzeDiff(input: DiffInput): readonly RuleFinding[] {
+  const jsInput: DiffInput = {
+    files: input.files.filter((file) => isJsTsPath(file.path)),
+  };
+  const phpInput: DiffInput = {
+    files: input.files.filter((file) => isPhpPath(file.path)),
+  };
+  const sqlInput: DiffInput = {
+    files: input.files.filter((file) => isSqlPath(file.path)),
+  };
+
   const seen = new Set<string>();
   const findings: RuleFinding[] = [];
 
   for (const rule of RULES) {
-    const extensions = extensionsForRule(rule.id);
-    const supportedInput: DiffInput = {
-      files: input.files.filter((file) => supportsPath(file.path, extensions)),
-    };
-
-    for (const match of rule.evaluate(supportedInput)) {
+    const scopedInput = SQL_RULE_IDS.has(rule.id)
+      ? sqlInput
+      : PHP_RULE_IDS.has(rule.id)
+        ? phpInput
+        : jsInput;
+    for (const match of rule.evaluate(scopedInput)) {
       const dedupeKey = [
         match.ruleId,
         match.file,

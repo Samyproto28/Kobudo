@@ -795,6 +795,15 @@ const ALLOWED_NORMALIZED = new Set([
   "php:passthru:dynamic-command",
   "php:popen:dynamic-command",
   "php:proc_open:dynamic-command",
+  "sql:table-public:no-rls",
+  "sql:policy:using-true:anon",
+  "sql:policy:using-true:authenticated",
+  "sql:policy:using-true:public",
+  "sql:policy:with-check-true:anon",
+  "sql:policy:with-check-true:authenticated",
+  "sql:policy:with-check-true:public",
+  "sql:migration:disable-rls",
+  "sql:migration:drop-policy",
 ]);
 
 function createRng(seed: number): () => number {
@@ -921,10 +930,16 @@ describe("seeded property/fuzz on arbitrary DiffInput", () => {
         ).toBe(expectedOccurrence);
 
         const isPhp = finding.file.endsWith(".php");
+        const isSql = finding.file.endsWith(".sql");
         const isJs = JS_EXTENSIONS.some((extension) => finding.file.endsWith(extension));
-        expect(isPhp || isJs, `seed ${seed} unsupported path ${finding.file}`).toBe(true);
+        expect(
+          isPhp || isSql || isJs,
+          `seed ${seed} unsupported path ${finding.file}`,
+        ).toBe(true);
         if (isPhp) {
           expect(finding.ruleId.startsWith("php-"), `seed ${seed} php dispatch`).toBe(true);
+        } else if (isSql) {
+          expect(finding.ruleId.startsWith("sql-"), `seed ${seed} sql dispatch`).toBe(true);
         } else {
           expect(finding.ruleId.startsWith("js-"), `seed ${seed} js dispatch`).toBe(true);
         }
