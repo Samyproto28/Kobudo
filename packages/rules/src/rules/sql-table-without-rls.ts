@@ -1,4 +1,3 @@
-import { isSqlPath } from "../file-kinds.js";
 import {
   isSqlWord,
   parseSqlAlterTableHeader,
@@ -56,7 +55,6 @@ export const sqlTableWithoutRlsRule: Rule = {
     const enabledTables = new Set<string>();
 
     for (const file of input.files) {
-      if (!isSqlPath(file.path)) continue;
       const statements = parseSqlStatements(file.addedLines);
       for (const statement of statements) {
         const created = findCreatedPublicTable(statement.tokens);

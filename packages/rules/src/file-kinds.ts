@@ -1,3 +1,5 @@
+import type { RuleId } from "./types.js";
+
 const JS_TS_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"] as const;
 const PHP_EXTENSIONS = [".php"] as const;
 const PYTHON_EXTENSIONS = [".py"] as const;
@@ -43,4 +45,20 @@ export function isEnvDeclarationPath(path: string): boolean {
   if (parts.length <= envIndex + 1) return false;
   const suffix = parts[parts.length - 1];
   return suffix !== undefined && ENV_TEMPLATE_SUFFIXES.has(suffix);
+}
+
+export function ruleSupportsPath(ruleId: RuleId, path: string): boolean {
+  if (ruleId.startsWith("js-")) return isJsTsPath(path);
+  if (ruleId.startsWith("php-")) return isPhpPath(path);
+  if (ruleId.startsWith("py-")) return isPythonPath(path);
+  if (ruleId.startsWith("sql-")) return isSqlPath(path);
+  if (ruleId === "client-exposed-privileged-credential") {
+    return (
+      isJsTsPath(path) ||
+      isPythonPath(path) ||
+      isPhpPath(path) ||
+      isEnvDeclarationPath(path)
+    );
+  }
+  return false;
 }

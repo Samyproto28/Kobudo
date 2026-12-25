@@ -1,4 +1,8 @@
-import type { PhpToken } from "../parsers/php-tokenizer.js";
+import {
+  isPhpIdent,
+  isPhpPunct,
+  type PhpToken,
+} from "../parsers/php-tokenizer.js";
 
 export interface PhpCall {
   readonly name: string;
@@ -43,21 +47,9 @@ const LITERAL_PUNCTUATION: ReadonlySet<string> = new Set([
   "=>",
 ]);
 
-function isPunct(token: PhpToken | undefined, value: string): boolean {
-  return token !== undefined && token.kind === "punct" && token.text === value;
-}
-
-function isKeyword(token: PhpToken | undefined, value: string): boolean {
-  return (
-    token !== undefined &&
-    token.kind === "ident" &&
-    token.text.toLowerCase() === value
-  );
-}
-
 function hasNamespacedPrefix(tokens: readonly PhpToken[], index: number): boolean {
   const previous = tokens[index - 1];
-  if (!isPunct(previous, "\\")) return false;
+  if (!isPhpPunct(previous, "\\")) return false;
 
   const beforeSlash = tokens[index - 2];
   if (beforeSlash === undefined) return false;
@@ -71,8 +63,8 @@ function hasNamespacedPrefix(tokens: readonly PhpToken[], index: number): boolea
 
 function hasDeclarationPrefix(tokens: readonly PhpToken[], index: number): boolean {
   const previous = tokens[index - 1];
-  if (isKeyword(previous, "function") || isKeyword(previous, "new")) return true;
-  return isPunct(previous, "&") && isKeyword(tokens[index - 2], "function");
+  if (isPhpIdent(previous, "function") || isPhpIdent(previous, "new")) return true;
+  return isPhpPunct(previous, "&") && isPhpIdent(tokens[index - 2], "function");
 }
 
 function hasMemberPrefix(tokens: readonly PhpToken[], index: number): boolean {
@@ -115,7 +107,7 @@ export function findPhpCall(
   if (token === undefined || token.kind !== "ident") return undefined;
   const name = token.text.toLowerCase();
   if (!candidateNames.has(name)) return undefined;
-  if (!isPunct(tokens[index + 1], "(")) return undefined;
+  if (!isPhpPunct(tokens[index + 1], "(")) return undefined;
   if (hasNonCallPrefix(tokens, index)) return undefined;
 
   const closeIndex = findClosingParen(tokens, index + 1);
@@ -129,7 +121,7 @@ export function isFirstClassPhpCallable(
 ): boolean {
   return (
     call.closeIndex === call.openIndex + 2 &&
-    isPunct(tokens[call.openIndex + 1], "...")
+    isPhpPunct(tokens[call.openIndex + 1], "...")
   );
 }
 
@@ -169,7 +161,7 @@ export function isPhpLiteralArgument(tokens: readonly PhpToken[]): boolean {
   if (
     tokens.length >= 3 &&
     tokens[0]?.kind === "ident" &&
-    isPunct(tokens[1], ":")
+    isPhpPunct(tokens[1], ":")
   ) {
     valueTokens = tokens.slice(2);
   }

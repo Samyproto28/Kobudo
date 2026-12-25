@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyzeDiff, type AddedLine, type DiffFileInput, type DiffInput, type RuleFinding } from "../src/index.js";
+import { compareStrings, createRng, pick } from "./helpers.js";
 
 const RULE_ID = "client-exposed-privileged-credential";
 const ALLOWED_DESCRIPTORS: ReadonlySet<string> = new Set([
@@ -102,20 +103,6 @@ const LINE_POOL = [
 
 const LINE_NUMBER_POOL = [0, 1, 2, 3, 5, 8, 13, 21, 34, 1000000];
 
-function createRng(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 0x100000000;
-  };
-}
-
-function pick<T>(rng: () => number, values: readonly T[]): T {
-  const value = values[Math.floor(rng() * values.length)];
-  if (value === undefined) throw new Error("empty candidate list");
-  return value;
-}
-
 function randomLineNumber(rng: () => number): number {
   const roll = rng();
   if (roll < 0.5) return 1 + Math.floor(rng() * 25);
@@ -140,12 +127,6 @@ function randomDiffInput(rng: () => number): DiffInput {
   const files: DiffFileInput[] = [];
   for (let index = 0; index < fileCount; index++) files.push(randomFile(rng));
   return { files };
-}
-
-function compareStrings(a: string, b: string): number {
-  if (a < b) return -1;
-  if (a > b) return 1;
-  return 0;
 }
 
 const ENV_TEMPLATE_SUFFIXES = [".example", ".sample", ".template", ".dist", ".defaults"];
@@ -263,7 +244,7 @@ describe("client credential property/fuzz coverage", () => {
     const input: DiffInput = {
       files: [
         {
-          path: "src/edge.ts",
+          path: "src/client/edge.ts",
           addedLines: [
             { line: 1, text: `const a = "${DB_URL_TLS}";` },
             { line: 2, text: 'const b = "service_role";' },
@@ -295,9 +276,9 @@ describe("client credential property/fuzz coverage", () => {
     ).toEqual([
       [".env.example", 1, "client:env:connection-string", 1],
       [".env.example", 4, "client:env:service-role", 1],
-      ["src/edge.ts", 1, "client:code:connection-string", 1],
-      ["src/edge.ts", 2, "client:code:service-role", 1],
-      ["src/edge.ts", 3, "client:code:service-role", 2],
+      ["src/client/edge.ts", 1, "client:code:connection-string", 1],
+      ["src/client/edge.ts", 2, "client:code:service-role", 1],
+      ["src/client/edge.ts", 3, "client:code:service-role", 2],
     ]);
   });
 });

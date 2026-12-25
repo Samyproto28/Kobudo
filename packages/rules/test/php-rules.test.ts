@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyzeDiff, type DiffInput, type RuleFinding } from "../src/index.js";
+import { createMulberryRng, pick } from "./helpers.js";
 
 function diff(files: DiffInput["files"]): DiffInput {
   return { files };
@@ -824,30 +825,12 @@ const ALLOWED_NORMALIZED = new Set([
   "sql:migration:drop-policy",
 ]);
 
-function createRng(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function pick<T>(items: readonly T[], rng: () => number): T {
-  const index = Math.floor(rng() * items.length);
-  const value = items[index];
-  if (value === undefined) throw new Error("empty pick");
-  return value;
-}
-
 function generateFuzzInput(rng: () => number): DiffInput {
   const fileCount = Math.floor(rng() * 5);
   const files: DiffInput["files"][number][] = [];
 
   for (let fileIndex = 0; fileIndex < fileCount; fileIndex++) {
-    const path = `${pick(FUZZ_BASES, rng)}-${fileIndex}${pick(FUZZ_EXTENSIONS, rng)}`;
+    const path = `${pick(rng, FUZZ_BASES)}-${fileIndex}${pick(rng, FUZZ_EXTENSIONS)}`;
     const lineCount = Math.floor(rng() * 9);
     const contiguous = rng() < 0.5;
     let cursor = 1 + Math.floor(rng() * 30);
@@ -863,7 +846,7 @@ function generateFuzzInput(rng: () => number): DiffInput {
         const previous = addedLines[addedLines.length - 1];
         if (previous !== undefined && rng() < 0.15) lineNumber = previous.line;
       }
-      addedLines.push({ line: lineNumber, text: pick(FUZZ_SNIPPETS, rng) });
+      addedLines.push({ line: lineNumber, text: pick(rng, FUZZ_SNIPPETS) });
     }
 
     if (rng() < 0.5) addedLines.reverse();
@@ -886,7 +869,7 @@ function compareFindings(a: RuleFinding, b: RuleFinding): number {
 describe("seeded property/fuzz on arbitrary DiffInput", () => {
   it("never throws and preserves determinism, order, dedupe, occurrence and canonical descriptors", () => {
     for (let seed = 1; seed <= 120; seed++) {
-      const rng = createRng(seed);
+      const rng = createMulberryRng(seed);
       const input = generateFuzzInput(rng);
 
       expect(

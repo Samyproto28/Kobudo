@@ -76,7 +76,8 @@ describe("Python rules isomorphism", () => {
       .sort();
     expect(pythonSourceFiles.length).toBeGreaterThan(0);
 
-    const specifierPattern = /(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s*)["']([^"']+)["']/g;
+    const specifierPattern =
+      /(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+)["']([^"']+)["']/g;
     for (const file of pythonSourceFiles) {
       const source = await readFile(path.join(sourceRoot, file), "utf8");
       for (const match of source.matchAll(specifierPattern)) {

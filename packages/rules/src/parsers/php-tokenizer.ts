@@ -445,6 +445,18 @@ function scanLine(
   return state;
 }
 
+export function isPhpPunct(token: PhpToken | undefined, value: string): boolean {
+  return token !== undefined && token.kind === "punct" && token.text === value;
+}
+
+export function isPhpIdent(token: PhpToken | undefined, value?: string): boolean {
+  return (
+    token !== undefined &&
+    token.kind === "ident" &&
+    (value === undefined || token.text.toLowerCase() === value.toLowerCase())
+  );
+}
+
 export function tokenizePhpAddedLines(
   addedLines: readonly { readonly line: number; readonly text: string }[],
 ): readonly PhpTokenBlock[] {

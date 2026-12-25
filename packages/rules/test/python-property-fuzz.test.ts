@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyzeDiff, type DiffInput, type RuleFinding } from "../src/index.js";
+import { compareStrings, createRng, pick } from "./helpers.js";
 
 const KNOWN_DESCRIPTORS: ReadonlySet<string> = new Set([
   "eval:call",
@@ -112,20 +113,6 @@ const CODE_FRAGMENTS = [
   "eval(payload)",
 ];
 
-function createRandom(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 0x100000000;
-  };
-}
-
-function pick<T>(random: () => number, values: readonly T[]): T {
-  const value = values[Math.floor(random() * values.length)];
-  if (value === undefined) throw new Error("empty candidate list");
-  return value;
-}
-
 function randomLineText(random: () => number): string {
   const parts = Math.floor(random() * 5) + 1;
   const chunks: string[] = [];
@@ -150,12 +137,6 @@ function randomInput(random: () => number): DiffInput {
     files.push({ path, addedLines });
   }
   return { files };
-}
-
-function compareStrings(a: string, b: string): number {
-  if (a < b) return -1;
-  if (a > b) return 1;
-  return 0;
 }
 
 function assertInvariants(input: DiffInput, findings: readonly RuleFinding[]): void {
@@ -208,7 +189,7 @@ function assertInvariants(input: DiffInput, findings: readonly RuleFinding[]): v
 
 describe("Python tokenizer and rule property/fuzz", () => {
   it("is deterministic, ordered, deduped and descriptor-safe on arbitrary DiffInput", () => {
-    const random = createRandom(0x08c0ffee);
+    const random = createRng(0x08c0ffee);
     for (let iteration = 0; iteration < 250; iteration++) {
       const input = randomInput(random);
       let first: readonly RuleFinding[] = [];

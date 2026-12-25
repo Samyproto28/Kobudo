@@ -1,4 +1,3 @@
-import { isSqlPath } from "../file-kinds.js";
 import {
   isSqlWritePrivilege,
   parseSqlAlterDefaultPrivilegesGrant,
@@ -7,8 +6,7 @@ import {
   type SqlGrantObjectType,
 } from "../parsers/sql-parser.js";
 import type { Rule, RuleMatch } from "../types.js";
-
-const EXPOSED_ROLE_ORDER = ["anon", "authenticated", "public"] as const;
+import { exposedSqlRolesFor } from "./sql-exposed-roles.js";
 
 type GrantCategory = "all" | "global" | "write" | "default";
 
@@ -20,11 +18,6 @@ function isSupportedObjectType(objectType: SqlGrantObjectType): boolean {
     objectType === "procedure" ||
     objectType === "routine"
   );
-}
-
-function exposedRolesFor(roles: readonly string[]): readonly string[] {
-  const roleSet = new Set(roles);
-  return EXPOSED_ROLE_ORDER.filter((role) => roleSet.has(role));
 }
 
 function explanationFor(category: GrantCategory): string {
@@ -72,12 +65,11 @@ export const sqlExcessivePrivilegeGrantRule: Rule = {
     const matches: RuleMatch[] = [];
 
     for (const file of input.files) {
-      if (!isSqlPath(file.path)) continue;
       for (const statement of parseSqlStatements(file.addedLines)) {
         const defaultGrant = parseSqlAlterDefaultPrivilegesGrant(statement.tokens);
         if (defaultGrant !== undefined) {
           if (!isSupportedObjectType(defaultGrant.objectType)) continue;
-          for (const role of exposedRolesFor(defaultGrant.roles)) {
+          for (const role of exposedSqlRolesFor(defaultGrant.roles)) {
             matches.push(buildMatch(file.path, statement.line, "default", role));
           }
           continue;
@@ -85,7 +77,7 @@ export const sqlExcessivePrivilegeGrantRule: Rule = {
 
         const grant = parseSqlGrant(statement.tokens);
         if (grant === undefined || !isSupportedObjectType(grant.objectType)) continue;
-        const roles = exposedRolesFor(grant.roles);
+        const roles = exposedSqlRolesFor(grant.roles);
         if (roles.length === 0) continue;
 
         let category: GrantCategory | undefined;

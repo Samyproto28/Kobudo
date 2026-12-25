@@ -1,3 +1,5 @@
+import { joinContinuedLines } from "../parsers/string-continuation.js";
+
 export type TokenKind = "ident" | "number" | "string" | "template" | "punct";
 
 export interface Token {
@@ -14,12 +16,11 @@ export interface TokenizedAddedLine {
 type LexicalState =
   | { readonly kind: "code" }
   | { readonly kind: "block-comment" }
-  | { readonly kind: "template" }
-  | { readonly kind: "quoted-string"; readonly quote: "'" | '"' };
+  | { readonly kind: "template"; readonly raw: string; readonly dynamic: boolean }
+  | { readonly kind: "quoted-string"; readonly quote: "'" | '"'; readonly raw: string };
 
 const CODE_STATE: LexicalState = { kind: "code" };
 const BLOCK_COMMENT_STATE: LexicalState = { kind: "block-comment" };
-const TEMPLATE_STATE: LexicalState = { kind: "template" };
 
 interface ScannedLine {
   readonly tokens: readonly Token[];
@@ -90,21 +91,49 @@ function scanLine(line: string, initialState: LexicalState): ScannedLine {
     state = CODE_STATE;
   } else if (state.kind === "template") {
     const continuation = scanTemplateContinuation(line, 0);
+    const dynamic = state.dynamic || continuation.dynamic;
     if (!continuation.closed) {
-      return { tokens, nextState: TEMPLATE_STATE };
+      return {
+        tokens,
+        nextState: { kind: "template", raw: `${state.raw}\n${line}`, dynamic },
+      };
     }
+    tokens.push({
+      kind: "template",
+      text: joinContinuedLines(
+        `${state.raw}\n${line.slice(0, continuation.nextIndex)}`,
+      ),
+      dynamic,
+    });
     i = continuation.nextIndex;
     state = CODE_STATE;
   } else if (state.kind === "quoted-string") {
     const continuation = scanQuotedContinuation(line, 0, state.quote);
     if (!continuation.closed) {
-      return {
-        tokens,
-        nextState: continuation.continued
-          ? { kind: "quoted-string", quote: state.quote }
-          : CODE_STATE,
-      };
+      if (continuation.continued) {
+        return {
+          tokens,
+          nextState: {
+            kind: "quoted-string",
+            quote: state.quote,
+            raw: `${state.raw}\n${line}`,
+          },
+        };
+      }
+      tokens.push({
+        kind: "string",
+        text: joinContinuedLines(`${state.raw}\n${line}`),
+        dynamic: false,
+      });
+      return { tokens, nextState: CODE_STATE };
     }
+    tokens.push({
+      kind: "string",
+      text: joinContinuedLines(
+        `${state.raw}\n${line.slice(0, continuation.nextIndex)}`,
+      ),
+      dynamic: false,
+    });
     i = continuation.nextIndex;
     state = CODE_STATE;
   }
@@ -135,27 +164,31 @@ function scanLine(line: string, initialState: LexicalState): ScannedLine {
         tokens.push({ kind: "string", text: line.slice(i, scanned.nextIndex), dynamic: false });
         i = scanned.nextIndex;
         state = CODE_STATE;
+      } else if (scanned.continued) {
+        state = { kind: "quoted-string", quote: ch, raw: line.slice(i) };
+        i = line.length;
       } else {
         tokens.push({ kind: "string", text: line.slice(i), dynamic: false });
         i = line.length;
-        state = scanned.continued ? { kind: "quoted-string", quote: ch } : CODE_STATE;
+        state = CODE_STATE;
       }
       continue;
     }
 
     if (ch === "`") {
       const scanned = scanTemplateLiteral(line, i);
-      tokens.push({
-        kind: "template",
-        text: line.slice(i, scanned.end),
-        dynamic: scanned.dynamic,
-      });
-      i = scanned.end;
-      if (!scanned.closed) {
-        state = TEMPLATE_STATE;
-        break;
+      if (scanned.closed) {
+        tokens.push({
+          kind: "template",
+          text: line.slice(i, scanned.end),
+          dynamic: scanned.dynamic,
+        });
+        i = scanned.end;
+        state = CODE_STATE;
+      } else {
+        state = { kind: "template", raw: line.slice(i), dynamic: scanned.dynamic };
+        i = line.length;
       }
-      state = CODE_STATE;
       continue;
     }
 
@@ -225,18 +258,20 @@ function scanTemplateLiteral(
 function scanTemplateContinuation(
   line: string,
   start: number,
-): { readonly closed: boolean; readonly nextIndex: number } {
+): { readonly closed: boolean; readonly nextIndex: number; readonly dynamic: boolean } {
   let j = start;
+  let dynamic = false;
   while (j < line.length) {
     const ch = line.charAt(j);
     if (ch === "\\") {
       j += 2;
       continue;
     }
-    if (ch === "`") return { closed: true, nextIndex: j + 1 };
+    if (ch === "$" && line.charAt(j + 1) === "{") dynamic = true;
+    if (ch === "`") return { closed: true, nextIndex: j + 1, dynamic };
     j++;
   }
-  return { closed: false, nextIndex: line.length };
+  return { closed: false, nextIndex: line.length, dynamic };
 }
 
 function scanQuotedContinuation(

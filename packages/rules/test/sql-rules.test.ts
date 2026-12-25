@@ -61,6 +61,39 @@ describe("SQL rule dispatch", () => {
     expect(findings).toEqual([]);
   });
 
+  it("filters SQL paths at the RULES boundary when rules are evaluated directly", () => {
+    const payload = [
+      { line: 1, text: "CREATE TABLE public.accounts (id int);" },
+      { line: 2, text: "CREATE POLICY p ON accounts TO anon USING (true);" },
+      { line: 3, text: "ALTER TABLE public.accounts DISABLE ROW LEVEL SECURITY;" },
+    ];
+    const nonSql = {
+      files: [
+        { path: "src/app.ts", addedLines: payload },
+        { path: "app.py", addedLines: payload },
+        { path: "app.php", addedLines: payload },
+        { path: "notes.txt", addedLines: payload },
+      ],
+    };
+    const sqlRules = RULES.filter((rule) => rule.id.startsWith("sql-"));
+    expect(sqlRules).toHaveLength(5);
+    for (const rule of sqlRules) {
+      expect(rule.evaluate(nonSql)).toEqual([]);
+    }
+
+    const sqlRule = sqlRules.find((rule) => rule.id === "sql-table-without-rls");
+    if (sqlRule === undefined) throw new Error("missing sql-table-without-rls rule");
+    const sqlFiles = {
+      files: [
+        {
+          path: "supabase/migrations/003_direct.sql",
+          addedLines: [{ line: 4, text: "CREATE TABLE public.accounts (id int);" }],
+        },
+      ],
+    };
+    expect(sqlRule.evaluate(sqlFiles)).toHaveLength(1);
+  });
+
   it("keeps JavaScript and SQL rules side by side in one diff", () => {
     const findings = analyzeDiff(
       diff([

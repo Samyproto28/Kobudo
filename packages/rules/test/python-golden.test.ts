@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { analyzeDiff, type DiffInput } from "../src/index.js";
+import { analyzeDiff } from "../src/index.js";
+import { reverseInput } from "./helpers.js";
 import { pythonNegativeDiff, pythonPositiveDiff } from "./python-fixtures.js";
 
 function golden(findings: ReturnType<typeof analyzeDiff>) {
@@ -14,15 +15,6 @@ function golden(findings: ReturnType<typeof analyzeDiff>) {
       occurrence: finding.pattern.occurrence,
     },
   }));
-}
-
-function reverseInput(input: DiffInput): DiffInput {
-  return {
-    files: [...input.files].reverse().map((file) => ({
-      path: file.path,
-      addedLines: [...file.addedLines].reverse(),
-    })),
-  };
 }
 
 describe("Python rules golden approval", () => {

@@ -1,4 +1,3 @@
-import { isSqlPath } from "../file-kinds.js";
 import type { SqlToken } from "../parsers/sql-lexer.js";
 import {
   isSqlWord,
@@ -30,7 +29,6 @@ export const sqlMigrationRlsRemovalRule: Rule = {
     const matches: RuleMatch[] = [];
 
     for (const file of input.files) {
-      if (!isSqlPath(file.path)) continue;
       for (const statement of parseSqlStatements(file.addedLines)) {
         let normalizedPattern: string | undefined;
         if (isDisableRlsStatement(statement.tokens)) {

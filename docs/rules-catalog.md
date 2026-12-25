@@ -2,6 +2,52 @@
 
 Este catálogo documenta las reglas deterministas de `@kobudo/rules`. Las reglas son puras e isomorfas, analizan solo las líneas agregadas del diff normalizado y nunca ejecutan código, SQL ni conexiones a base de datos. Cada regla emite un Hallazgo con severidad orientativa, explicación llana, impacto y un descriptor canónico en memoria; el descriptor nunca incluye código crudo, argumentos, identificadores ni valores, y el servidor solo persiste su huella HMAC-SHA256 junto con metadatos.
 
+## TypeScript/JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`)
+
+Las reglas JS/TS usan el tokenizer puro del paquete (comentarios de línea y bloque, strings simples/dobles, template literals, regex literales, números, identificadores y puntuación) sobre líneas agregadas del diff normalizado. Los descriptores canónicos nunca incluyen código crudo, argumentos, expresiones, valores ni identificadores de datos; el estado multilínea se reinicia ante huecos de líneas agregadas y una llamada truncada no se completa entre líneas no contiguas.
+
+### `js-dynamic-code-execution`
+
+| Campo | Detalle |
+|---|---|
+| ID | `js-dynamic-code-execution` |
+| Lenguaje / input | TypeScript/JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`), líneas agregadas del diff normalizado |
+| Severidad orientativa | `high` |
+| Patrón / descriptor canónico | `eval:call`, `new-function:call` |
+| Evidencia estática | Llamada agregada a `eval(` desnuda o mediante receptor global (`window`, `globalThis`, `global`, `self`) con paréntesis de cierre en la misma línea agregada, o constructo `new Function(`; se reconocen sobre tokens y descartan comentarios, strings, templates literales, métodos homónimos de otros objetos y declaraciones de función o método |
+| Explicación llana | El diff agrega una llamada que evalúa texto como código en tiempo de ejecución. |
+| Impacto | Si ese texto viene de datos externos, un atacante puede ejecutar código arbitrario en la aplicación o en el navegador. |
+| Casos positivos | `eval(userInput)`, `window.eval(input)`, `globalThis.eval(input)`, `new Function("return 1")`, llamadas en líneas agregadas con otros tokens alrededor y dentro de archivos JS/TS soportados. |
+| Casos negativos | Comentarios de línea o bloque, strings y templates que solo contienen el texto `eval(...)`, métodos homónimos (`model.eval()`, `foo.eval(x)`), `function eval(...)`, métodos declarados con cuerpo `{` o tipo `:`, llamadas sin paréntesis de cierre, líneas eliminadas o de contexto, extensiones no soportadas y líneas truncadas por huecos. |
+
+### `js-command-injection`
+
+| Campo | Detalle |
+|---|---|
+| ID | `js-command-injection` |
+| Lenguaje / input | TypeScript/JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`), líneas agregadas del diff normalizado |
+| Severidad orientativa | `high` |
+| Patrón / descriptor canónico | `child_process.exec:dynamic-command`, `child_process.execSync:dynamic-command` |
+| Evidencia estática | Llamada agregada a `exec` o `execSync` desnuda o calificada por `child_process` (`.` u optional chaining `?.`) o por `require("child_process")`/`require("node:child_process")`, cuyo primer argumento no es un literal estático (string o template sin interpolación, con paréntesis opcionales); se descartan declaraciones de función o método, comentarios, strings, templates y argumentos literales |
+| Explicación llana | El diff agrega una llamada que ejecuta un comando del sistema con un valor que no es una cadena literal. |
+| Impacto | Si ese valor incluye datos de entrada, un atacante puede ejecutar comandos arbitrarios en el servidor. |
+| Casos positivos | `child_process.exec(command)`, `child_process.execSync(cmd)`, `require("child_process").exec(cmd)`, `child_process?.exec(cmd)`, `exec(buildCommand())`, `exec("ls " + target)`, `exec` con template interpolado `ls ${dir}` y llamadas con argumento no literal en archivos JS/TS soportados. |
+| Casos negativos | Comandos literales (`exec("ls -la")`, `execSync('git status')`), templates sin interpolación, cadenas entre paréntesis con literal estático, `exec()` sin argumento, métodos homónimos de otros receptores (`client.exec(cmd)`), `function exec(...)`, declaraciones de método, comentarios, strings, argumentos truncados, líneas eliminadas o de contexto y extensiones no soportadas. |
+
+### `js-unsafe-html-sink`
+
+| Campo | Detalle |
+|---|---|
+| ID | `js-unsafe-html-sink` |
+| Lenguaje / input | TypeScript/JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`), líneas agregadas del diff normalizado |
+| Severidad orientativa | `high` |
+| Patrón / descriptor canónico | `innerHTML:dynamic-value`, `outerHTML:dynamic-value`, `insertAdjacentHTML:dynamic-value`, `dangerouslySetInnerHTML:dynamic-value` |
+| Evidencia estática | Asignación agregada (`=`, `+=`) a `.innerHTML` u `.outerHTML` con una expresión de valor no vacía que no es un literal estático de string o template sin interpolación; llamada `insertAdjacentHTML(posición, html)` con segundo argumento no literal; o prop `dangerouslySetInnerHTML={{ __html: expresión }}` con expresión no literal. Las lecturas de la propiedad, declaraciones y valores literales estáticos no marcan |
+| Explicación llana | El diff agrega una escritura o inserción de HTML con un valor que no es una cadena literal. |
+| Impacto | Si ese valor incluye datos de entrada, un atacante puede inyectar HTML o scripts en la página. |
+| Casos positivos | `el.innerHTML = html`, `el.outerHTML += markup`, `el.insertAdjacentHTML("beforeend", markup)`, `dangerouslySetInnerHTML={{ __html: markup + tail }}`, valores variables, llamadas o templates con interpolación, y expresiones que no son literales estáticos. |
+| Casos negativos | Valores literales estáticos como `el.innerHTML = "<b>ok</b>"` o templates sin interpolación, `innerHTML = ""`, lecturas (`const text = el.innerHTML`), declaraciones `const innerHTML = ...`, comentarios, strings que contienen el código como texto, líneas eliminadas o de contexto y extensiones no soportadas. |
+
 ## PHP
 
 ### `php-dynamic-code-execution`
@@ -126,13 +172,13 @@ Las reglas de SQL/PostgreSQL/Supabase se aplican a archivos `.sql` y migraciones
 | Campo | Detalle |
 |---|---|
 | ID | `client-exposed-privileged-credential` |
-| Lenguaje / input | Código cliente en `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.py` y `.php`, y declaraciones de entorno público versionadas que lleguen en el diff (`.env.example`, `.env.sample`, `.env.template`, `.env.dist`, `.env.defaults` y variantes equivalentes); solo líneas agregadas del diff normalizado |
+| Lenguaje / input | Código clasificado como cliente en `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.py` y `.php`, y declaraciones de entorno público versionadas que lleguen en el diff (`.env.example`, `.env.sample`, `.env.template`, `.env.dist`, `.env.defaults` y variantes equivalentes); solo líneas agregadas del diff normalizado |
 | Severidad orientativa | `high` |
 | Patrón / descriptor canónico | `client:env:service-role`, `client:env:connection-string`, `client:code:service-role`, `client:code:connection-string` |
-| Evidencia estática | En archivos de entorno público versionados: declaración `NEXT_PUBLIC_*` o `VITE_*` cuyo nombre corresponde a una credencial privilegiada de servicio o a una URL de conexión, o cuyo valor contiene `service_role` o un esquema de connection string `postgres://`/`postgresql://`. En código: acceso a una variable de entorno pública `NEXT_PUBLIC_*`/`VITE_*` cuyo nombre corresponde a credencial privilegiada o URL de conexión, o literal en el código con `service_role` o un esquema `postgres://`/`postgresql://`; los analysadores usan los tokenizers puros de JS/TS, Python y PHP y descartan comentarios y strings no relacionados. Nunca se abre ni lee `.env`, `.env.local`, variables de entorno del proceso ni filesystem/red. |
+| Evidencia estática | En archivos de entorno público versionados: declaración `NEXT_PUBLIC_*` o `VITE_*` cuyo nombre corresponde a una credencial privilegiada de servicio o a una URL de conexión, o cuyo valor contiene `service_role` o un esquema de connection string `postgres://`/`postgresql://`. En código: el acceso a una variable de entorno pública `NEXT_PUBLIC_*`/`VITE_*` cuyo nombre corresponde a credencial privilegiada o URL de conexión se marca en cualquier archivo soportado, mientras que un literal con `service_role` o un esquema `postgres://`/`postgresql://` solo se marca en código clasificado como cliente. La clasificación cliente es determinista: rutas con segmentos o tokens de nombre `client`, `clients`, `browser`, `frontend`, `components` o `public` (incluidas formas `.client.*`/`.browser.*` y `client.py`/`client.php`); en JS/TS, además, una línea agregada con la directiva `"use client"`/`'use client'` o referencias a globales de navegador (`window`, `document`, `localStorage`, `sessionStorage`, `navigator`, `indexedDB`, `XMLHttpRequest`). Los tokenizers puros de JS/TS, Python y PHP conservan el contenido de strings multilínea y continuadas (triple quote, backslash-newline, templates) para inspección y descartan comentarios y strings no relacionados. Nunca se abre ni lee `.env`, `.env.local`, variables de entorno del proceso ni filesystem/red. |
 | Explicación llana | El diff agrega una declaración de entorno público o código cliente que expone una credencial privilegiada de servicio o una connection string de base de datos. |
 | Impacto | La credencial privilegiada o la connection string queda disponible para quien pueda leer la configuración o el bundle del cliente y puede usarse para acceder al servicio o a la base de datos con privilegios. |
-| Casos positivos | Variables públicas `NEXT_PUBLIC_*` o `VITE_*` con nombres de credencial privilegiada de servicio (`service_role`, claves de servicio, secretos, claves privadas, administrativas o de acceso), valores con `service_role` o connection strings `postgres://`/`postgresql://`, tanto en declaraciones de entorno versionadas (incluidas comillas, `export`, espacios y comentarios en línea) como en accesos de código (`process.env`, `import.meta.env`, `os.getenv`/`os.environ`, `getenv`/`env`/`$_ENV`/`$_SERVER`); literales de código con `service_role` o connection strings; formas multilínea de cadenas y heredocs soportadas por los tokenizers. |
-| Casos negativos | `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` (URL pública y anon key), `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`; `SUPABASE_SERVICE_ROLE_KEY` y `DATABASE_URL` solo server-side o sin prefijo público; comentarios de línea/bloque; strings que no exponen credenciales; líneas eliminadas, contexto o archivos fuera del diff; extensiones no soportadas; archivos de entorno local como `.env`, `.env.local` o `.env.production`; huecos de líneas agregadas. |
+| Casos positivos | Variables públicas `NEXT_PUBLIC_*` o `VITE_*` con nombres de credencial privilegiada de servicio (`service_role`, claves de servicio, secretos, claves privadas, administrativas o de acceso), valores con `service_role` o connection strings `postgres://`/`postgresql://`, tanto en declaraciones de entorno versionadas (incluidas comillas, `export`, espacios y comentarios en línea) como en accesos de código (`process.env`, `import.meta.env`, `os.getenv`/`os.environ`, `getenv`/`env`/`$_ENV`/`$_SERVER`) en cualquier archivo soportado; literales de código con `service_role` o connection strings en archivos clasificados como cliente (por ruta, directiva `use client` o global de navegador); formas multilínea y continuadas de cadenas, templates, triple quotes y heredocs soportadas por los tokenizers. |
+| Casos negativos | `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` (URL pública y anon key), `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`; `SUPABASE_SERVICE_ROLE_KEY` y `DATABASE_URL` solo server-side o sin prefijo público; literales `service_role` o connection strings en archivos server-only sin clasificación cliente; comentarios de línea/bloque; strings que no exponen credenciales; líneas eliminadas, contexto o archivos fuera del diff; extensiones no soportadas; archivos de entorno local como `.env`, `.env.local` o `.env.production`; huecos de líneas agregadas. |
 
 Los descriptores canónicos (`client:env:*` y `client:code:*`) identifican superficie y patrón sin incluir valores, nombres de variables, connection strings, credenciales ni código crudo; explicación, impacto, comentario público y evidencia tampoco copian esos datos. El servidor solo persiste la huella HMAC-SHA256 del descriptor junto con metadatos del Hallazgo.
