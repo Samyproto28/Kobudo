@@ -3,7 +3,10 @@ export type Severity = "high" | "medium" | "low";
 export type RuleId =
   | "js-dynamic-code-execution"
   | "js-command-injection"
-  | "js-unsafe-html-sink";
+  | "js-unsafe-html-sink"
+  | "sql-table-without-rls"
+  | "sql-permissive-rls-policy"
+  | "sql-migration-rls-removal";
 
 export interface AddedLine {
   readonly line: number;
