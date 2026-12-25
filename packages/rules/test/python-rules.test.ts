@@ -411,6 +411,7 @@ describe("Python rule dispatch and integration with analyzeDiff", () => {
   it("exposes the registered JS, PHP, Python and SQL rules as high severity", () => {
     expect(RULES.map((rule) => rule.id).sort()).toEqual(
       [
+        "client-exposed-privileged-credential",
         "js-command-injection",
         "js-dynamic-code-execution",
         "js-unsafe-html-sink",

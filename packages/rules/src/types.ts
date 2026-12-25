@@ -10,7 +10,8 @@ export type RuleId =
   | "py-command-injection"
   | "sql-table-without-rls"
   | "sql-permissive-rls-policy"
-  | "sql-migration-rls-removal";
+  | "sql-migration-rls-removal"
+  | "client-exposed-privileged-credential";
 
 export interface AddedLine {
   readonly line: number;

@@ -397,6 +397,7 @@ describe("analyzeDiff", () => {
 
   it("exposes the high-severity rules with canonical in-memory descriptors", () => {
     expect(RULES.map((rule) => rule.id).sort()).toEqual([
+      "client-exposed-privileged-credential",
       "js-command-injection",
       "js-dynamic-code-execution",
       "js-unsafe-html-sink",

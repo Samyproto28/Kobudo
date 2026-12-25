@@ -1,4 +1,4 @@
-import { isJsTsPath, isPhpPath, isPythonPath, isSqlPath } from "./file-kinds.js";
+import { isJsTsPath, isPhpPath, isPythonPath, isSqlPath, isEnvDeclarationPath } from "./file-kinds.js";
 import { RULES } from "./rules/index.js";
 import type { DiffInput, RuleFinding, RuleId } from "./types.js";
 
@@ -7,6 +7,14 @@ function ruleSupportsPath(ruleId: RuleId, path: string): boolean {
   if (ruleId.startsWith("php-")) return isPhpPath(path);
   if (ruleId.startsWith("py-")) return isPythonPath(path);
   if (ruleId.startsWith("sql-")) return isSqlPath(path);
+  if (ruleId === "client-exposed-privileged-credential") {
+    return (
+      isJsTsPath(path) ||
+      isPythonPath(path) ||
+      isPhpPath(path) ||
+      isEnvDeclarationPath(path)
+    );
+  }
   return false;
 }
 
