@@ -1,0 +1,189 @@
+{
+  "ok": true,
+  "checkedAt": "2026-12-25T06:15:46.412Z",
+  "baseUrl": "https://web-production-aa21503b.up.railway.app",
+  "repo": "Samyproto28/kobudo-staging-fixture",
+  "runId": "20261225061540-16e4",
+  "checks": [
+    {
+      "name": "health",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "service": "kobudo-web"
+        },
+        "cache_control": "no-store"
+      }
+    },
+    {
+      "name": "webhook_rejects_missing_signature",
+      "ok": true,
+      "detail": {
+        "status": 401,
+        "body": {
+          "error": "invalid_signature"
+        }
+      }
+    },
+    {
+      "name": "webhook_rejects_invalid_signature",
+      "ok": true,
+      "detail": {
+        "status": 401,
+        "body": {
+          "error": "invalid_signature"
+        }
+      }
+    },
+    {
+      "name": "github_cli_auth",
+      "ok": true,
+      "detail": {
+        "exit_code": 0,
+        "authenticated": true
+      }
+    },
+    {
+      "name": "fixture_repository",
+      "ok": true,
+      "detail": {
+        "full_name": "Samyproto28/kobudo-staging-fixture",
+        "private": true,
+        "default_branch": "main",
+        "push": true,
+        "main_sha": "350b5f542e44efbdcefcb54776944ccd6808c04f"
+      }
+    },
+    {
+      "name": "local_app_credentials",
+      "ok": true,
+      "detail": {
+        "source": ".env.local",
+        "has_app_id": true,
+        "has_private_key": true
+      }
+    },
+    {
+      "name": "github_app_identity",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "id": 6352708,
+        "slug": "kobudo-security-staging",
+        "events": [
+          "pull_request"
+        ],
+        "permissions": {
+          "checks": "write",
+          "contents": "write",
+          "metadata": "read",
+          "pull_requests": "write"
+        }
+      }
+    },
+    {
+      "name": "github_app_permissions_exact",
+      "ok": true,
+      "detail": {
+        "permissions": {
+          "checks": "write",
+          "contents": "write",
+          "metadata": "read",
+          "pull_requests": "write"
+        },
+        "expected": {
+          "checks": "write",
+          "contents": "write",
+          "metadata": "read",
+          "pull_requests": "write"
+        }
+      }
+    },
+    {
+      "name": "github_app_events_pull_request_only",
+      "ok": true,
+      "detail": {
+        "events": [
+          "pull_request"
+        ]
+      }
+    },
+    {
+      "name": "webhook_points_to_staging",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "url": "https://web-production-aa21503b.up.railway.app/webhook",
+        "content_type": "json",
+        "insecure_ssl": "0",
+        "has_secret": true
+      }
+    },
+    {
+      "name": "installation_on_fixture_repository",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "id": 196767227,
+        "app_id": 6352708,
+        "target_type": "User",
+        "repository_selection": "selected",
+        "suspended_at": null,
+        "account": "Samyproto28"
+      }
+    },
+    {
+      "name": "webhook_deliveries_reachable",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "latest": {
+          "id": 3861344852174176000,
+          "event": "pull_request",
+          "status": "OK",
+          "status_code": 202,
+          "delivered_at": "2026-12-24T02:20:14.630907801Z"
+        },
+        "recent": [
+          {
+            "id": 3861344852174176000,
+            "event": "pull_request",
+            "status": "OK",
+            "status_code": 202,
+            "delivered_at": "2026-12-24T02:20:14.630907801Z"
+          },
+          {
+            "id": 3861344850318196700,
+            "event": "pull_request",
+            "status": "OK",
+            "status_code": 202,
+            "delivered_at": "2026-12-24T02:20:13.790011927Z"
+          },
+          {
+            "id": 3861344824909103000,
+            "event": "pull_request",
+            "status": "OK",
+            "status_code": 202,
+            "delivered_at": "2026-12-24T02:20:01.952984523Z"
+          },
+          {
+            "id": 3861344824407884000,
+            "event": "check_suite",
+            "status": "OK",
+            "status_code": 202,
+            "delivered_at": "2026-12-24T02:20:01.706330773Z"
+          },
+          {
+            "id": 3861344794125033500,
+            "event": "check_suite",
+            "status": "OK",
+            "status_code": 202,
+            "delivered_at": "2026-12-24T02:19:47.606874368Z"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,499 @@
+# Verification evidence — Slice 1 esqueleto
+
+- Result: PASS
+- Run ID: 20261225061540-16e4
+- Target: https://web-production-aa21503b.up.railway.app
+- Repo: Samyproto28/kobudo-staging-fixture
+- Evidence: verification/evidence/slice-1-esqueleto/extension-20261225061540-16e4
+- Started: 2026-12-25T06:16:45.952Z
+- Finished: 2026-12-25T06:21:33.675Z
+
+## Assertions
+
+- [x] health_200_expected_body
+- [x] webhook_missing_signature_401
+- [x] webhook_invalid_signature_401
+- [x] main_branch_present
+- [x] fixture_python_positive_pr_open
+- [x] fixture_python_positive_branch_matches
+- [x] fixture_python_positive_head_matches_record
+- [x] fixture_python_positive_comment_single
+- [x] fixture_python_positive_comment_marker
+- [x] fixture_python_positive_comment_active_findings
+- [x] fixture_python_positive_comment_rule_ids
+- [x] fixture_python_positive_comment_locations
+- [x] fixture_python_positive_comment_explanation_and_impact
+- [x] fixture_python_positive_comment_no_raw_values
+- [x] fixture_python_positive_comment_no_forbidden_categories
+- [x] fixture_python_positive_check_single
+- [x] fixture_python_positive_check_neutral_completed
+- [x] fixture_python_positive_check_details_url_is_comment
+- [x] fixture_python_positive_check_no_structured_output
+- [x] fixture_python_negative_pr_open
+- [x] fixture_python_negative_branch_matches
+- [x] fixture_python_negative_head_matches_record
+- [x] fixture_python_negative_comment_single
+- [x] fixture_python_negative_comment_marker
+- [x] fixture_python_negative_comment_no_findings
+- [x] fixture_python_negative_comment_no_raw_values
+- [x] fixture_python_negative_comment_no_forbidden_categories
+- [x] fixture_python_negative_check_single
+- [x] fixture_python_negative_check_success_completed
+- [x] fixture_python_negative_check_details_url_is_comment
+- [x] fixture_python_negative_check_no_structured_output
+- [x] fixture_php_positive_pr_open
+- [x] fixture_php_positive_branch_matches
+- [x] fixture_php_positive_head_matches_record
+- [x] fixture_php_positive_comment_single
+- [x] fixture_php_positive_comment_marker
+- [x] fixture_php_positive_comment_active_findings
+- [x] fixture_php_positive_comment_rule_ids
+- [x] fixture_php_positive_comment_locations
+- [x] fixture_php_positive_comment_explanation_and_impact
+- [x] fixture_php_positive_comment_no_raw_values
+- [x] fixture_php_positive_comment_no_forbidden_categories
+- [x] fixture_php_positive_check_single
+- [x] fixture_php_positive_check_neutral_completed
+- [x] fixture_php_positive_check_details_url_is_comment
+- [x] fixture_php_positive_check_no_structured_output
+- [x] fixture_php_negative_pr_open
+- [x] fixture_php_negative_branch_matches
+- [x] fixture_php_negative_head_matches_record
+- [x] fixture_php_negative_comment_single
+- [x] fixture_php_negative_comment_marker
+- [x] fixture_php_negative_comment_no_findings
+- [x] fixture_php_negative_comment_no_raw_values
+- [x] fixture_php_negative_comment_no_forbidden_categories
+- [x] fixture_php_negative_check_single
+- [x] fixture_php_negative_check_success_completed
+- [x] fixture_php_negative_check_details_url_is_comment
+- [x] fixture_php_negative_check_no_structured_output
+- [x] fixture_sql_rls_positive_pr_open
+- [x] fixture_sql_rls_positive_branch_matches
+- [x] fixture_sql_rls_positive_head_matches_record
+- [x] fixture_sql_rls_positive_comment_single
+- [x] fixture_sql_rls_positive_comment_marker
+- [x] fixture_sql_rls_positive_comment_active_findings
+- [x] fixture_sql_rls_positive_comment_rule_ids
+- [x] fixture_sql_rls_positive_comment_locations
+- [x] fixture_sql_rls_positive_comment_explanation_and_impact
+- [x] fixture_sql_rls_positive_comment_no_raw_values
+- [x] fixture_sql_rls_positive_comment_no_forbidden_categories
+- [x] fixture_sql_rls_positive_check_single
+- [x] fixture_sql_rls_positive_check_neutral_completed
+- [x] fixture_sql_rls_positive_check_details_url_is_comment
+- [x] fixture_sql_rls_positive_check_no_structured_output
+- [x] fixture_sql_rls_negative_pr_open
+- [x] fixture_sql_rls_negative_branch_matches
+- [x] fixture_sql_rls_negative_head_matches_record
+- [x] fixture_sql_rls_negative_comment_single
+- [x] fixture_sql_rls_negative_comment_marker
+- [x] fixture_sql_rls_negative_comment_no_findings
+- [x] fixture_sql_rls_negative_comment_no_raw_values
+- [x] fixture_sql_rls_negative_comment_no_forbidden_categories
+- [x] fixture_sql_rls_negative_check_single
+- [x] fixture_sql_rls_negative_check_success_completed
+- [x] fixture_sql_rls_negative_check_details_url_is_comment
+- [x] fixture_sql_rls_negative_check_no_structured_output
+- [x] fixture_sql_grants_positive_pr_open
+- [x] fixture_sql_grants_positive_branch_matches
+- [x] fixture_sql_grants_positive_head_matches_record
+- [x] fixture_sql_grants_positive_comment_single
+- [x] fixture_sql_grants_positive_comment_marker
+- [x] fixture_sql_grants_positive_comment_active_findings
+- [x] fixture_sql_grants_positive_comment_rule_ids
+- [x] fixture_sql_grants_positive_comment_locations
+- [x] fixture_sql_grants_positive_comment_explanation_and_impact
+- [x] fixture_sql_grants_positive_comment_no_raw_values
+- [x] fixture_sql_grants_positive_comment_no_forbidden_categories
+- [x] fixture_sql_grants_positive_check_single
+- [x] fixture_sql_grants_positive_check_neutral_completed
+- [x] fixture_sql_grants_positive_check_details_url_is_comment
+- [x] fixture_sql_grants_positive_check_no_structured_output
+- [x] fixture_sql_grants_negative_pr_open
+- [x] fixture_sql_grants_negative_branch_matches
+- [x] fixture_sql_grants_negative_head_matches_record
+- [x] fixture_sql_grants_negative_comment_single
+- [x] fixture_sql_grants_negative_comment_marker
+- [x] fixture_sql_grants_negative_comment_no_findings
+- [x] fixture_sql_grants_negative_comment_no_raw_values
+- [x] fixture_sql_grants_negative_comment_no_forbidden_categories
+- [x] fixture_sql_grants_negative_check_single
+- [x] fixture_sql_grants_negative_check_success_completed
+- [x] fixture_sql_grants_negative_check_details_url_is_comment
+- [x] fixture_sql_grants_negative_check_no_structured_output
+- [x] fixture_client_credentials_positive_pr_open
+- [x] fixture_client_credentials_positive_branch_matches
+- [x] fixture_client_credentials_positive_head_matches_record
+- [x] fixture_client_credentials_positive_comment_single
+- [x] fixture_client_credentials_positive_comment_marker
+- [x] fixture_client_credentials_positive_comment_active_findings
+- [x] fixture_client_credentials_positive_comment_rule_ids
+- [x] fixture_client_credentials_positive_comment_locations
+- [x] fixture_client_credentials_positive_comment_explanation_and_impact
+- [x] fixture_client_credentials_positive_comment_no_raw_values
+- [x] fixture_client_credentials_positive_comment_no_forbidden_categories
+- [x] fixture_client_credentials_positive_check_single
+- [x] fixture_client_credentials_positive_check_neutral_completed
+- [x] fixture_client_credentials_positive_check_details_url_is_comment
+- [x] fixture_client_credentials_positive_check_no_structured_output
+- [x] fixture_client_credentials_negative_pr_open
+- [x] fixture_client_credentials_negative_branch_matches
+- [x] fixture_client_credentials_negative_head_matches_record
+- [x] fixture_client_credentials_negative_comment_single
+- [x] fixture_client_credentials_negative_comment_marker
+- [x] fixture_client_credentials_negative_comment_no_findings
+- [x] fixture_client_credentials_negative_comment_no_raw_values
+- [x] fixture_client_credentials_negative_comment_no_forbidden_categories
+- [x] fixture_client_credentials_negative_check_single
+- [x] fixture_client_credentials_negative_check_success_completed
+- [x] fixture_client_credentials_negative_check_details_url_is_comment
+- [x] fixture_client_credentials_negative_check_no_structured_output
+- [x] legacy_fixture_1_open
+- [x] legacy_fixture_1_branch_matches
+- [x] legacy_fixture_1_head_matches_record
+- [x] legacy_fixture_1_comment_single
+- [x] legacy_fixture_1_comment_no_findings
+- [x] legacy_fixture_1_check_single
+- [x] legacy_fixture_1_check_success_completed
+- [x] legacy_fixture_1_check_details_url_is_comment
+- [x] legacy_fixture_1_check_no_structured_output
+- [x] legacy_fixture_2_open
+- [x] legacy_fixture_2_branch_matches
+- [x] legacy_fixture_2_head_matches_record
+- [x] legacy_fixture_2_recorded_read_only
+- [x] legacy_fixture_3_open
+- [x] legacy_fixture_3_branch_matches
+- [x] legacy_fixture_3_head_matches_record
+- [x] legacy_fixture_3_comment_single
+- [x] legacy_fixture_3_comment_no_findings
+- [x] legacy_fixture_3_check_single
+- [x] legacy_fixture_3_check_success_completed
+- [x] legacy_fixture_3_check_details_url_is_comment
+- [x] legacy_fixture_3_check_no_structured_output
+- [x] findings_pr_head_matches_seed
+- [x] findings_comment_single
+- [x] findings_comment_reports_one_finding
+- [x] findings_comment_rule_id
+- [x] findings_comment_location
+- [x] findings_comment_explanation_and_impact
+- [x] findings_comment_no_raw_code
+- [x] findings_check_single
+- [x] findings_check_neutral_completed
+- [x] findings_check_details_url_is_comment
+- [x] findings_check_no_structured_output
+- [x] correction_same_comment_id
+- [x] correction_comment_single
+- [x] correction_comment_no_findings
+- [x] correction_check_success
+- [x] correction_check_details_url_is_same_comment
+- [x] correction_check_new_head
+- [x] old_head_check_preserved
+- [x] followup_same_comment_id
+- [x] followup_comment_single
+- [x] followup_no_reopened_finding
+- [x] followup_check_success_new_head
+- [x] prior_head_checks_preserved
+- [x] clean_pr_head_matches_seed
+- [x] clean_comment_single
+- [x] clean_comment_no_findings
+- [x] clean_check_single
+- [x] clean_check_success_completed
+- [x] clean_check_details_url_is_comment
+- [x] clean_check_no_structured_output
+- [x] recheck_python_pr_head_matches_seed
+- [x] recheck_python_initial_comment_single
+- [x] recheck_python_initial_comment_rule_ids
+- [x] recheck_python_initial_comment_location
+- [x] recheck_python_initial_comment_explanation_and_impact
+- [x] recheck_python_initial_comment_no_raw_values
+- [x] recheck_python_initial_comment_no_forbidden_categories
+- [x] recheck_python_initial_check_single
+- [x] recheck_python_initial_check_neutral_completed
+- [x] recheck_python_initial_check_details_url_is_comment
+- [x] recheck_python_initial_check_no_structured_output
+- [x] recheck_python_correction_same_comment_id
+- [x] recheck_python_correction_comment_single
+- [x] recheck_python_correction_comment_no_findings
+- [x] recheck_python_correction_check_success
+- [x] recheck_python_correction_check_details_url_is_same_comment
+- [x] recheck_python_correction_check_new_head
+- [x] recheck_python_correction_check_no_structured_output
+- [x] recheck_python_old_head_check_preserved
+- [x] recheck_python_followup_same_comment_id
+- [x] recheck_python_followup_comment_single
+- [x] recheck_python_followup_comment_no_findings
+- [x] recheck_python_followup_check_success_new_head
+- [x] recheck_python_followup_check_details_url_is_same_comment
+- [x] recheck_python_followup_check_new_head
+- [x] recheck_python_prior_head_checks_preserved
+- [x] recheck_php_pr_head_matches_seed
+- [x] recheck_php_initial_comment_single
+- [x] recheck_php_initial_comment_rule_ids
+- [x] recheck_php_initial_comment_location
+- [x] recheck_php_initial_comment_explanation_and_impact
+- [x] recheck_php_initial_comment_no_raw_values
+- [x] recheck_php_initial_comment_no_forbidden_categories
+- [x] recheck_php_initial_check_single
+- [x] recheck_php_initial_check_neutral_completed
+- [x] recheck_php_initial_check_details_url_is_comment
+- [x] recheck_php_initial_check_no_structured_output
+- [x] recheck_php_correction_same_comment_id
+- [x] recheck_php_correction_comment_single
+- [x] recheck_php_correction_comment_no_findings
+- [x] recheck_php_correction_check_success
+- [x] recheck_php_correction_check_details_url_is_same_comment
+- [x] recheck_php_correction_check_new_head
+- [x] recheck_php_correction_check_no_structured_output
+- [x] recheck_php_old_head_check_preserved
+- [x] recheck_php_followup_same_comment_id
+- [x] recheck_php_followup_comment_single
+- [x] recheck_php_followup_comment_no_findings
+- [x] recheck_php_followup_check_success_new_head
+- [x] recheck_php_followup_check_details_url_is_same_comment
+- [x] recheck_php_followup_check_new_head
+- [x] recheck_php_prior_head_checks_preserved
+- [x] recheck_sql_rls_pr_head_matches_seed
+- [x] recheck_sql_rls_initial_comment_single
+- [x] recheck_sql_rls_initial_comment_rule_ids
+- [x] recheck_sql_rls_initial_comment_location
+- [x] recheck_sql_rls_initial_comment_explanation_and_impact
+- [x] recheck_sql_rls_initial_comment_no_raw_values
+- [x] recheck_sql_rls_initial_comment_no_forbidden_categories
+- [x] recheck_sql_rls_initial_check_single
+- [x] recheck_sql_rls_initial_check_neutral_completed
+- [x] recheck_sql_rls_initial_check_details_url_is_comment
+- [x] recheck_sql_rls_initial_check_no_structured_output
+- [x] recheck_sql_rls_correction_same_comment_id
+- [x] recheck_sql_rls_correction_comment_single
+- [x] recheck_sql_rls_correction_comment_no_findings
+- [x] recheck_sql_rls_correction_check_success
+- [x] recheck_sql_rls_correction_check_details_url_is_same_comment
+- [x] recheck_sql_rls_correction_check_new_head
+- [x] recheck_sql_rls_correction_check_no_structured_output
+- [x] recheck_sql_rls_old_head_check_preserved
+- [x] recheck_sql_rls_followup_same_comment_id
+- [x] recheck_sql_rls_followup_comment_single
+- [x] recheck_sql_rls_followup_comment_no_findings
+- [x] recheck_sql_rls_followup_check_success_new_head
+- [x] recheck_sql_rls_followup_check_details_url_is_same_comment
+- [x] recheck_sql_rls_followup_check_new_head
+- [x] recheck_sql_rls_prior_head_checks_preserved
+- [x] recheck_sql_grants_pr_head_matches_seed
+- [x] recheck_sql_grants_initial_comment_single
+- [x] recheck_sql_grants_initial_comment_rule_ids
+- [x] recheck_sql_grants_initial_comment_location
+- [x] recheck_sql_grants_initial_comment_explanation_and_impact
+- [x] recheck_sql_grants_initial_comment_no_raw_values
+- [x] recheck_sql_grants_initial_comment_no_forbidden_categories
+- [x] recheck_sql_grants_initial_check_single
+- [x] recheck_sql_grants_initial_check_neutral_completed
+- [x] recheck_sql_grants_initial_check_details_url_is_comment
+- [x] recheck_sql_grants_initial_check_no_structured_output
+- [x] recheck_sql_grants_correction_same_comment_id
+- [x] recheck_sql_grants_correction_comment_single
+- [x] recheck_sql_grants_correction_comment_no_findings
+- [x] recheck_sql_grants_correction_check_success
+- [x] recheck_sql_grants_correction_check_details_url_is_same_comment
+- [x] recheck_sql_grants_correction_check_new_head
+- [x] recheck_sql_grants_correction_check_no_structured_output
+- [x] recheck_sql_grants_old_head_check_preserved
+- [x] recheck_sql_grants_followup_same_comment_id
+- [x] recheck_sql_grants_followup_comment_single
+- [x] recheck_sql_grants_followup_comment_no_findings
+- [x] recheck_sql_grants_followup_check_success_new_head
+- [x] recheck_sql_grants_followup_check_details_url_is_same_comment
+- [x] recheck_sql_grants_followup_check_new_head
+- [x] recheck_sql_grants_prior_head_checks_preserved
+- [x] recheck_client_credentials_pr_head_matches_seed
+- [x] recheck_client_credentials_initial_comment_single
+- [x] recheck_client_credentials_initial_comment_rule_ids
+- [x] recheck_client_credentials_initial_comment_location
+- [x] recheck_client_credentials_initial_comment_explanation_and_impact
+- [x] recheck_client_credentials_initial_comment_no_raw_values
+- [x] recheck_client_credentials_initial_comment_no_forbidden_categories
+- [x] recheck_client_credentials_initial_check_single
+- [x] recheck_client_credentials_initial_check_neutral_completed
+- [x] recheck_client_credentials_initial_check_details_url_is_comment
+- [x] recheck_client_credentials_initial_check_no_structured_output
+- [x] recheck_client_credentials_correction_same_comment_id
+- [x] recheck_client_credentials_correction_comment_single
+- [x] recheck_client_credentials_correction_comment_no_findings
+- [x] recheck_client_credentials_correction_check_success
+- [x] recheck_client_credentials_correction_check_details_url_is_same_comment
+- [x] recheck_client_credentials_correction_check_new_head
+- [x] recheck_client_credentials_correction_check_no_structured_output
+- [x] recheck_client_credentials_old_head_check_preserved
+- [x] recheck_client_credentials_followup_same_comment_id
+- [x] recheck_client_credentials_followup_comment_single
+- [x] recheck_client_credentials_followup_comment_no_findings
+- [x] recheck_client_credentials_followup_check_success_new_head
+- [x] recheck_client_credentials_followup_check_details_url_is_same_comment
+- [x] recheck_client_credentials_followup_check_new_head
+- [x] recheck_client_credentials_prior_head_checks_preserved
+
+## Health and webhook
+
+- Health: `{"status":200,"body":{"ok":true,"service":"kobudo-web"},"cache_control":"no-store"}`
+- Missing signature: `{"status":401,"body":{"error":"invalid_signature"}}`
+- Invalid signature: `{"status":401,"body":{"error":"invalid_signature"}}`
+
+## Findings PR
+
+- PR: #20 https://github.com/Samyproto28/kobudo-staging-fixture/pull/20
+- Branch: `verify/slice1-20261225061540-16e4-findings`
+- Initial head: `b85d75b7f914a0777f02f5e046d000aa2ef737a9`
+  - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/20#issuecomment-8058184981 (id 8058184981, count 1)
+  - Check: id 159942829070, status completed, conclusion neutral
+- Correction head: `ef23eb344f7b363b603f784cb276cdba2cd26093`
+  - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/20#issuecomment-8058184981 (id 8058184981, count 1)
+  - Check: id 159942901485, status completed, conclusion success
+- Follow-up head: `cc38e5b0e48cef12dc3cd4705bc155868956982c`
+  - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/20#issuecomment-8058184981 (id 8058184981, count 1)
+  - Check: id 159942975581, status completed, conclusion success
+
+## Clean PR
+
+- PR: #21 https://github.com/Samyproto28/kobudo-staging-fixture/pull/21
+- Branch: `verify/slice1-20261225061540-16e4-clean`
+- Head: `1bf0184d55a616240541e4085e0b087b7370e770`
+  - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/21#issuecomment-8058198279 (id 8058198279, count 1)
+  - Check: id 159943083704, status completed, conclusion success
+
+## Persistent fixtures
+
+- python-positive (positive, PR #10 https://github.com/Samyproto28/kobudo-staging-fixture/pull/10)
+  - Branch: `fixture/extension-python-positive`, head: `0b116a826bd3694c0e86aff712b33fc99e52ff8c`
+  - Expected rules: `py-dynamic-code-execution`, `py-command-injection`
+  - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/10#issuecomment-8058155107 (id 8058155107, count 1)
+  - Check: id 159942251196, status completed, conclusion neutral
+- python-negative (negative, PR #11 https://github.com/Samyproto28/kobudo-staging-fixture/pull/11)
+  - Branch: `fixture/extension-python-negative`, head: `2c99ccafd9afa2cf3f7f0607ac7d1040bda598fe`
+  - Expected rules: none
+  - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/11#issuecomment-8058157275 (id 8058157275, count 1)
+  - Check: id 159942297039, status completed, conclusion success
+- php-positive (positive, PR #12 https://github.com/Samyproto28/kobudo-staging-fixture/pull/12)
+  - Branch: `fixture/extension-php-positive`, head: `2e4d8d887ab9c92951372697b725c162a99a0955`
+  - Expected rules: `php-dynamic-code-execution`, `php-command-injection`
+  - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/12#issuecomment-8058159633 (id 8058159633, count 1)
+  - Check: id 159942338284, status completed, conclusion neutral
+- php-negative (negative, PR #13 https://github.com/Samyproto28/kobudo-staging-fixture/pull/13)
+  - Branch: `fixture/extension-php-negative`, head: `2e224a9e34dd6f8493b802540cdbede7500c891e`
+  - Expected rules: none
+  - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/13#issuecomment-8058161756 (id 8058161756, count 1)
+  - Check: id 159942384099, status completed, conclusion success
+- sql-rls-positive (positive, PR #14 https://github.com/Samyproto28/kobudo-staging-fixture/pull/14)
+  - Branch: `fixture/extension-sql-rls-positive`, head: `ac6237a51e25ff6c5e1d1931e2d9579a7b598220`
+  - Expected rules: `sql-table-without-rls`, `sql-permissive-rls-policy`, `sql-migration-rls-removal`
+  - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/14#issuecomment-8058164284 (id 8058164284, count 1)
+  - Check: id 159942426898, status completed, conclusion neutral
+- sql-rls-negative (negative, PR #15 https://github.com/Samyproto28/kobudo-staging-fixture/pull/15)
+  - Branch: `fixture/extension-sql-rls-negative`, head: `2b3121bae2e994c586fbe267a1765052c066ab33`
+  - Expected rules: none
+  - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/15#issuecomment-8058166382 (id 8058166382, count 1)
+  - Check: id 159942470296, status completed, conclusion success
+- sql-grants-positive (positive, PR #16 https://github.com/Samyproto28/kobudo-staging-fixture/pull/16)
+  - Branch: `fixture/extension-sql-grants-positive`, head: `fcfbd79ecd8a254aba156d1162dbc9a2deea3504`
+  - Expected rules: `sql-excessive-privilege-grant`, `sql-security-definer-search-path`
+  - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/16#issuecomment-8058168698 (id 8058168698, count 1)
+  - Check: id 159942511137, status completed, conclusion neutral
+- sql-grants-negative (negative, PR #17 https://github.com/Samyproto28/kobudo-staging-fixture/pull/17)
+  - Branch: `fixture/extension-sql-grants-negative`, head: `90c1e35cd9f1ff4f813c05c231a247e5e8cb4472`
+  - Expected rules: none
+  - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/17#issuecomment-8058171017 (id 8058171017, count 1)
+  - Check: id 159942559482, status completed, conclusion success
+- client-credentials-positive (positive, PR #18 https://github.com/Samyproto28/kobudo-staging-fixture/pull/18)
+  - Branch: `fixture/extension-client-credentials-positive`, head: `09f88d6832a9e49a458e2731bd408500cfe0ddc5`
+  - Expected rules: `client-exposed-privileged-credential`
+  - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/18#issuecomment-8058173205 (id 8058173205, count 1)
+  - Check: id 159942599726, status completed, conclusion neutral
+- client-credentials-negative (negative, PR #19 https://github.com/Samyproto28/kobudo-staging-fixture/pull/19)
+  - Branch: `fixture/extension-client-credentials-negative`, head: `0cf979eabdd27fc6d7174f11e8404758ec89e5b1`
+  - Expected rules: none
+  - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/19#issuecomment-8058175268 (id 8058175268, count 1)
+  - Check: id 159942640244, status completed, conclusion success
+
+## Legacy fixtures
+
+- #1 https://github.com/Samyproto28/kobudo-staging-fixture/pull/1 (verified)
+  - Branch: `fixture/template-html-sink`, head: `d0fef523e65a265d06647f87bb0e841343e16c26`
+  - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/1#issuecomment-8015984921 (id 8015984921, count 1)
+  - Check: id 159099557767, status completed, conclusion success
+- #2 https://github.com/Samyproto28/kobudo-staging-fixture/pull/2 (recorded read-only)
+  - Branch: `fixture/contextual-sql`, head: `f942b557d0b662b02008700f079967a702961e71`
+  - Comment: none
+  - Check: none
+- #3 https://github.com/Samyproto28/kobudo-staging-fixture/pull/3 (verified)
+  - Branch: `fixture/clean`, head: `c01c37767e5a53ca1b783ae35bcf14d5e7cfa9c8`
+  - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/3#issuecomment-8016043105 (id 8016043105, count 1)
+  - Check: id 159098230312, status completed, conclusion success
+
+## Extension re-checks
+
+- python (PR #22 https://github.com/Samyproto28/kobudo-staging-fixture/pull/22)
+  - Branch: `verify/slice1-20261225061540-16e4-recheck-python`, file: `extension-verify/recheck/python_app.py`
+  - Expected rules: `py-dynamic-code-execution`, `py-command-injection`
+  - Initial head: `b8d59e80804a77abcd93917de00ac75c83fb2d03`
+    - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/22#issuecomment-8058203208 (id 8058203208, count 1)
+    - Check: id 159943173139, status completed, conclusion neutral
+  - Correction head: `42272951aacdd58ac051b832e26c2d499d445876`
+    - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/22#issuecomment-8058203208 (id 8058203208, count 1)
+    - Check: id 159943252902, status completed, conclusion success
+  - Follow-up head: `ba389dedf4b4dc1b1d29ff013d4158bcee96e19c`
+    - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/22#issuecomment-8058203208 (id 8058203208, count 1)
+    - Check: id 159943329126, status completed, conclusion success
+- php (PR #23 https://github.com/Samyproto28/kobudo-staging-fixture/pull/23)
+  - Branch: `verify/slice1-20261225061540-16e4-recheck-php`, file: `extension-verify/recheck/php_app.php`
+  - Expected rules: `php-dynamic-code-execution`, `php-command-injection`
+  - Initial head: `afa455442540b8abd535f8e02305409871a7218a`
+    - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/23#issuecomment-8058217075 (id 8058217075, count 1)
+    - Check: id 159943436112, status completed, conclusion neutral
+  - Correction head: `05901f6c66428e772af56302bb6d0a708b874332`
+    - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/23#issuecomment-8058217075 (id 8058217075, count 1)
+    - Check: id 159943526315, status completed, conclusion success
+  - Follow-up head: `c94ba373c547e85313c091a64d6cc5d503f7cc65`
+    - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/23#issuecomment-8058217075 (id 8058217075, count 1)
+    - Check: id 159943616635, status completed, conclusion success
+- sql-rls (PR #24 https://github.com/Samyproto28/kobudo-staging-fixture/pull/24)
+  - Branch: `verify/slice1-20261225061540-16e4-recheck-sql-rls`, file: `extension-verify/recheck/rls_migration.sql`
+  - Expected rules: `sql-table-without-rls`, `sql-permissive-rls-policy`, `sql-migration-rls-removal`
+  - Initial head: `170ebede46cd53c612d95ea2f641c2813103fe03`
+    - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/24#issuecomment-8058231872 (id 8058231872, count 1)
+    - Check: id 159943721211, status completed, conclusion neutral
+  - Correction head: `7c1310a23c1aedd283434d8426239faed70a93fb`
+    - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/24#issuecomment-8058231872 (id 8058231872, count 1)
+    - Check: id 159943813794, status completed, conclusion success
+  - Follow-up head: `4a51d9b709ddd4b61cc78227cca65042f0496842`
+    - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/24#issuecomment-8058231872 (id 8058231872, count 1)
+    - Check: id 159943888091, status completed, conclusion success
+- sql-grants (PR #25 https://github.com/Samyproto28/kobudo-staging-fixture/pull/25)
+  - Branch: `verify/slice1-20261225061540-16e4-recheck-sql-grants`, file: `extension-verify/recheck/grants_migration.sql`
+  - Expected rules: `sql-excessive-privilege-grant`, `sql-security-definer-search-path`
+  - Initial head: `a4aee055dadcd10c5a35023220699ff1620b9016`
+    - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/25#issuecomment-8058245552 (id 8058245552, count 1)
+    - Check: id 159943996280, status completed, conclusion neutral
+  - Correction head: `b6b4142f340cba383579d1f1c668699feefbb997`
+    - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/25#issuecomment-8058245552 (id 8058245552, count 1)
+    - Check: id 159944076820, status completed, conclusion success
+  - Follow-up head: `0278e8ea50fe689d2cf0aa3acd82f0b8236f0335`
+    - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/25#issuecomment-8058245552 (id 8058245552, count 1)
+    - Check: id 159944153197, status completed, conclusion success
+- client-credentials (PR #26 https://github.com/Samyproto28/kobudo-staging-fixture/pull/26)
+  - Branch: `verify/slice1-20261225061540-16e4-recheck-client-credentials`, file: `extension-verify/recheck/client_public/.env.example`
+  - Expected rules: `client-exposed-privileged-credential`
+  - Initial head: `b11197137fc23da358257763ef3b4ffbe0f7f2fe`
+    - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/26#issuecomment-8058259047 (id 8058259047, count 1)
+    - Check: id 159944277578, status completed, conclusion neutral
+  - Correction head: `40ddc5fff443bf4e1afa19be443500fd71549dcb`
+    - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/26#issuecomment-8058259047 (id 8058259047, count 1)
+    - Check: id 159944369101, status completed, conclusion success
+  - Follow-up head: `159381c0b62c6e460a9233c3b13cf07360c6c236`
+    - Comment: https://github.com/Samyproto28/kobudo-staging-fixture/pull/26#issuecomment-8058259047 (id 8058259047, count 1)
+    - Check: id 159944447344, status completed, conclusion success
+
+## Cleanup
+
+- Closed PRs: #26, #25, #24, #23, #22, #21, #20
+- Deleted branches: `verify/slice1-20261225061540-16e4-recheck-client-credentials`, `verify/slice1-20261225061540-16e4-recheck-sql-grants`, `verify/slice1-20261225061540-16e4-recheck-sql-rls`, `verify/slice1-20261225061540-16e4-recheck-php`, `verify/slice1-20261225061540-16e4-recheck-python`, `verify/slice1-20261225061540-16e4-clean`, `verify/slice1-20261225061540-16e4-findings`
+- Errors: none
+

@@ -1,0 +1,4836 @@
+{
+  "ok": true,
+  "runId": "20261225061540-16e4",
+  "startedAt": "2026-12-25T06:16:45.952Z",
+  "finishedAt": "2026-12-25T06:21:33.675Z",
+  "target": {
+    "baseUrl": "https://web-production-aa21503b.up.railway.app",
+    "repo": "Samyproto28/kobudo-staging-fixture"
+  },
+  "evidenceDir": "verification/evidence/slice-1-esqueleto/extension-20261225061540-16e4",
+  "assertions": [
+    {
+      "name": "health_200_expected_body",
+      "ok": true,
+      "actual": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "service": "kobudo-web"
+        },
+        "cache_control": "no-store"
+      }
+    },
+    {
+      "name": "webhook_missing_signature_401",
+      "ok": true,
+      "actual": {
+        "status": 401,
+        "body": {
+          "error": "invalid_signature"
+        }
+      }
+    },
+    {
+      "name": "webhook_invalid_signature_401",
+      "ok": true,
+      "actual": {
+        "status": 401,
+        "body": {
+          "error": "invalid_signature"
+        }
+      }
+    },
+    {
+      "name": "main_branch_present",
+      "ok": true,
+      "actual": {
+        "mainSha": "350b5f542e44efbdcefcb54776944ccd6808c04f"
+      }
+    },
+    {
+      "name": "fixture_python_positive_pr_open",
+      "ok": true,
+      "actual": {
+        "number": 10,
+        "state": "open"
+      }
+    },
+    {
+      "name": "fixture_python_positive_branch_matches",
+      "ok": true,
+      "actual": {
+        "expected": "fixture/extension-python-positive",
+        "actual": "fixture/extension-python-positive"
+      }
+    },
+    {
+      "name": "fixture_python_positive_head_matches_record",
+      "ok": true,
+      "actual": {
+        "recorded": "0b116a826bd3694c0e86aff712b33fc99e52ff8c",
+        "actual": "0b116a826bd3694c0e86aff712b33fc99e52ff8c"
+      }
+    },
+    {
+      "name": "fixture_python_positive_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058155107
+        ]
+      }
+    },
+    {
+      "name": "fixture_python_positive_comment_marker",
+      "ok": true,
+      "actual": {
+        "commentId": 8058155107,
+        "markerPresent": true
+      }
+    },
+    {
+      "name": "fixture_python_positive_comment_active_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058155107,
+        "activeFindingsAnnounced": true
+      }
+    },
+    {
+      "name": "fixture_python_positive_comment_rule_ids",
+      "ok": true,
+      "actual": {
+        "expected": [
+          "py-dynamic-code-execution",
+          "py-command-injection"
+        ],
+        "present": [
+          "py-dynamic-code-execution",
+          "py-command-injection"
+        ]
+      }
+    },
+    {
+      "name": "fixture_python_positive_comment_locations",
+      "ok": true,
+      "actual": {
+        "expected": [
+          "extension-verify/python/unsafe_app.py"
+        ],
+        "present": [
+          "extension-verify/python/unsafe_app.py"
+        ]
+      }
+    },
+    {
+      "name": "fixture_python_positive_comment_explanation_and_impact",
+      "ok": true,
+      "actual": {
+        "commentId": 8058155107,
+        "hasExplanation": true,
+        "hasImpact": true
+      }
+    },
+    {
+      "name": "fixture_python_positive_comment_no_raw_values",
+      "ok": true,
+      "actual": {
+        "commentId": 8058155107,
+        "forbiddenChecked": 7,
+        "leakedCount": 0,
+        "hasCodeFence": false
+      }
+    },
+    {
+      "name": "fixture_python_positive_comment_no_forbidden_categories",
+      "ok": true,
+      "actual": {
+        "commentId": 8058155107,
+        "categories": [],
+        "counts": {}
+      }
+    },
+    {
+      "name": "fixture_python_positive_check_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          159942251196
+        ]
+      }
+    },
+    {
+      "name": "fixture_python_positive_check_neutral_completed",
+      "ok": true,
+      "actual": {
+        "checkId": 159942251196,
+        "status": "completed",
+        "conclusion": "neutral"
+      }
+    },
+    {
+      "name": "fixture_python_positive_check_details_url_is_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/10#issuecomment-8058155107",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/10#issuecomment-8058155107"
+      }
+    },
+    {
+      "name": "fixture_python_positive_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR con hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 6 hallazgos activos. Por severidad: Alta 6, Media 0, Baja 0.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "fixture_python_negative_pr_open",
+      "ok": true,
+      "actual": {
+        "number": 11,
+        "state": "open"
+      }
+    },
+    {
+      "name": "fixture_python_negative_branch_matches",
+      "ok": true,
+      "actual": {
+        "expected": "fixture/extension-python-negative",
+        "actual": "fixture/extension-python-negative"
+      }
+    },
+    {
+      "name": "fixture_python_negative_head_matches_record",
+      "ok": true,
+      "actual": {
+        "recorded": "2c99ccafd9afa2cf3f7f0607ac7d1040bda598fe",
+        "actual": "2c99ccafd9afa2cf3f7f0607ac7d1040bda598fe"
+      }
+    },
+    {
+      "name": "fixture_python_negative_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058157275
+        ]
+      }
+    },
+    {
+      "name": "fixture_python_negative_comment_marker",
+      "ok": true,
+      "actual": {
+        "commentId": 8058157275,
+        "markerPresent": true
+      }
+    },
+    {
+      "name": "fixture_python_negative_comment_no_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058157275,
+        "hasNoFindingsNotice": true,
+        "activeFindingsAnnounced": false,
+        "hasRuleLines": false
+      }
+    },
+    {
+      "name": "fixture_python_negative_comment_no_raw_values",
+      "ok": true,
+      "actual": {
+        "commentId": 8058157275,
+        "forbiddenChecked": 7,
+        "leakedCount": 0,
+        "hasCodeFence": false
+      }
+    },
+    {
+      "name": "fixture_python_negative_comment_no_forbidden_categories",
+      "ok": true,
+      "actual": {
+        "commentId": 8058157275,
+        "categories": [],
+        "counts": {}
+      }
+    },
+    {
+      "name": "fixture_python_negative_check_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          159942297039
+        ]
+      }
+    },
+    {
+      "name": "fixture_python_negative_check_success_completed",
+      "ok": true,
+      "actual": {
+        "checkId": 159942297039,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    },
+    {
+      "name": "fixture_python_negative_check_details_url_is_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/11#issuecomment-8058157275",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/11#issuecomment-8058157275"
+      }
+    },
+    {
+      "name": "fixture_python_negative_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR sin hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "fixture_php_positive_pr_open",
+      "ok": true,
+      "actual": {
+        "number": 12,
+        "state": "open"
+      }
+    },
+    {
+      "name": "fixture_php_positive_branch_matches",
+      "ok": true,
+      "actual": {
+        "expected": "fixture/extension-php-positive",
+        "actual": "fixture/extension-php-positive"
+      }
+    },
+    {
+      "name": "fixture_php_positive_head_matches_record",
+      "ok": true,
+      "actual": {
+        "recorded": "2e4d8d887ab9c92951372697b725c162a99a0955",
+        "actual": "2e4d8d887ab9c92951372697b725c162a99a0955"
+      }
+    },
+    {
+      "name": "fixture_php_positive_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058159633
+        ]
+      }
+    },
+    {
+      "name": "fixture_php_positive_comment_marker",
+      "ok": true,
+      "actual": {
+        "commentId": 8058159633,
+        "markerPresent": true
+      }
+    },
+    {
+      "name": "fixture_php_positive_comment_active_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058159633,
+        "activeFindingsAnnounced": true
+      }
+    },
+    {
+      "name": "fixture_php_positive_comment_rule_ids",
+      "ok": true,
+      "actual": {
+        "expected": [
+          "php-dynamic-code-execution",
+          "php-command-injection"
+        ],
+        "present": [
+          "php-dynamic-code-execution",
+          "php-command-injection"
+        ]
+      }
+    },
+    {
+      "name": "fixture_php_positive_comment_locations",
+      "ok": true,
+      "actual": {
+        "expected": [
+          "extension-verify/php/unsafe_app.php"
+        ],
+        "present": [
+          "extension-verify/php/unsafe_app.php"
+        ]
+      }
+    },
+    {
+      "name": "fixture_php_positive_comment_explanation_and_impact",
+      "ok": true,
+      "actual": {
+        "commentId": 8058159633,
+        "hasExplanation": true,
+        "hasImpact": true
+      }
+    },
+    {
+      "name": "fixture_php_positive_comment_no_raw_values",
+      "ok": true,
+      "actual": {
+        "commentId": 8058159633,
+        "forbiddenChecked": 6,
+        "leakedCount": 0,
+        "hasCodeFence": false
+      }
+    },
+    {
+      "name": "fixture_php_positive_comment_no_forbidden_categories",
+      "ok": true,
+      "actual": {
+        "commentId": 8058159633,
+        "categories": [],
+        "counts": {}
+      }
+    },
+    {
+      "name": "fixture_php_positive_check_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          159942338284
+        ]
+      }
+    },
+    {
+      "name": "fixture_php_positive_check_neutral_completed",
+      "ok": true,
+      "actual": {
+        "checkId": 159942338284,
+        "status": "completed",
+        "conclusion": "neutral"
+      }
+    },
+    {
+      "name": "fixture_php_positive_check_details_url_is_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/12#issuecomment-8058159633",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/12#issuecomment-8058159633"
+      }
+    },
+    {
+      "name": "fixture_php_positive_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR con hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 5 hallazgos activos. Por severidad: Alta 5, Media 0, Baja 0.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "fixture_php_negative_pr_open",
+      "ok": true,
+      "actual": {
+        "number": 13,
+        "state": "open"
+      }
+    },
+    {
+      "name": "fixture_php_negative_branch_matches",
+      "ok": true,
+      "actual": {
+        "expected": "fixture/extension-php-negative",
+        "actual": "fixture/extension-php-negative"
+      }
+    },
+    {
+      "name": "fixture_php_negative_head_matches_record",
+      "ok": true,
+      "actual": {
+        "recorded": "2e224a9e34dd6f8493b802540cdbede7500c891e",
+        "actual": "2e224a9e34dd6f8493b802540cdbede7500c891e"
+      }
+    },
+    {
+      "name": "fixture_php_negative_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058161756
+        ]
+      }
+    },
+    {
+      "name": "fixture_php_negative_comment_marker",
+      "ok": true,
+      "actual": {
+        "commentId": 8058161756,
+        "markerPresent": true
+      }
+    },
+    {
+      "name": "fixture_php_negative_comment_no_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058161756,
+        "hasNoFindingsNotice": true,
+        "activeFindingsAnnounced": false,
+        "hasRuleLines": false
+      }
+    },
+    {
+      "name": "fixture_php_negative_comment_no_raw_values",
+      "ok": true,
+      "actual": {
+        "commentId": 8058161756,
+        "forbiddenChecked": 6,
+        "leakedCount": 0,
+        "hasCodeFence": false
+      }
+    },
+    {
+      "name": "fixture_php_negative_comment_no_forbidden_categories",
+      "ok": true,
+      "actual": {
+        "commentId": 8058161756,
+        "categories": [],
+        "counts": {}
+      }
+    },
+    {
+      "name": "fixture_php_negative_check_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          159942384099
+        ]
+      }
+    },
+    {
+      "name": "fixture_php_negative_check_success_completed",
+      "ok": true,
+      "actual": {
+        "checkId": 159942384099,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    },
+    {
+      "name": "fixture_php_negative_check_details_url_is_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/13#issuecomment-8058161756",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/13#issuecomment-8058161756"
+      }
+    },
+    {
+      "name": "fixture_php_negative_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR sin hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "fixture_sql_rls_positive_pr_open",
+      "ok": true,
+      "actual": {
+        "number": 14,
+        "state": "open"
+      }
+    },
+    {
+      "name": "fixture_sql_rls_positive_branch_matches",
+      "ok": true,
+      "actual": {
+        "expected": "fixture/extension-sql-rls-positive",
+        "actual": "fixture/extension-sql-rls-positive"
+      }
+    },
+    {
+      "name": "fixture_sql_rls_positive_head_matches_record",
+      "ok": true,
+      "actual": {
+        "recorded": "ac6237a51e25ff6c5e1d1931e2d9579a7b598220",
+        "actual": "ac6237a51e25ff6c5e1d1931e2d9579a7b598220"
+      }
+    },
+    {
+      "name": "fixture_sql_rls_positive_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058164284
+        ]
+      }
+    },
+    {
+      "name": "fixture_sql_rls_positive_comment_marker",
+      "ok": true,
+      "actual": {
+        "commentId": 8058164284,
+        "markerPresent": true
+      }
+    },
+    {
+      "name": "fixture_sql_rls_positive_comment_active_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058164284,
+        "activeFindingsAnnounced": true
+      }
+    },
+    {
+      "name": "fixture_sql_rls_positive_comment_rule_ids",
+      "ok": true,
+      "actual": {
+        "expected": [
+          "sql-table-without-rls",
+          "sql-permissive-rls-policy",
+          "sql-migration-rls-removal"
+        ],
+        "present": [
+          "sql-table-without-rls",
+          "sql-permissive-rls-policy",
+          "sql-migration-rls-removal"
+        ]
+      }
+    },
+    {
+      "name": "fixture_sql_rls_positive_comment_locations",
+      "ok": true,
+      "actual": {
+        "expected": [
+          "extension-verify/sql/rls_positive.sql"
+        ],
+        "present": [
+          "extension-verify/sql/rls_positive.sql"
+        ]
+      }
+    },
+    {
+      "name": "fixture_sql_rls_positive_comment_explanation_and_impact",
+      "ok": true,
+      "actual": {
+        "commentId": 8058164284,
+        "hasExplanation": true,
+        "hasImpact": true
+      }
+    },
+    {
+      "name": "fixture_sql_rls_positive_comment_no_raw_values",
+      "ok": true,
+      "actual": {
+        "commentId": 8058164284,
+        "forbiddenChecked": 9,
+        "leakedCount": 0,
+        "hasCodeFence": false
+      }
+    },
+    {
+      "name": "fixture_sql_rls_positive_comment_no_forbidden_categories",
+      "ok": true,
+      "actual": {
+        "commentId": 8058164284,
+        "categories": [],
+        "counts": {}
+      }
+    },
+    {
+      "name": "fixture_sql_rls_positive_check_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          159942426898
+        ]
+      }
+    },
+    {
+      "name": "fixture_sql_rls_positive_check_neutral_completed",
+      "ok": true,
+      "actual": {
+        "checkId": 159942426898,
+        "status": "completed",
+        "conclusion": "neutral"
+      }
+    },
+    {
+      "name": "fixture_sql_rls_positive_check_details_url_is_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/14#issuecomment-8058164284",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/14#issuecomment-8058164284"
+      }
+    },
+    {
+      "name": "fixture_sql_rls_positive_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR con hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 5 hallazgos activos. Por severidad: Alta 5, Media 0, Baja 0.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "fixture_sql_rls_negative_pr_open",
+      "ok": true,
+      "actual": {
+        "number": 15,
+        "state": "open"
+      }
+    },
+    {
+      "name": "fixture_sql_rls_negative_branch_matches",
+      "ok": true,
+      "actual": {
+        "expected": "fixture/extension-sql-rls-negative",
+        "actual": "fixture/extension-sql-rls-negative"
+      }
+    },
+    {
+      "name": "fixture_sql_rls_negative_head_matches_record",
+      "ok": true,
+      "actual": {
+        "recorded": "2b3121bae2e994c586fbe267a1765052c066ab33",
+        "actual": "2b3121bae2e994c586fbe267a1765052c066ab33"
+      }
+    },
+    {
+      "name": "fixture_sql_rls_negative_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058166382
+        ]
+      }
+    },
+    {
+      "name": "fixture_sql_rls_negative_comment_marker",
+      "ok": true,
+      "actual": {
+        "commentId": 8058166382,
+        "markerPresent": true
+      }
+    },
+    {
+      "name": "fixture_sql_rls_negative_comment_no_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058166382,
+        "hasNoFindingsNotice": true,
+        "activeFindingsAnnounced": false,
+        "hasRuleLines": false
+      }
+    },
+    {
+      "name": "fixture_sql_rls_negative_comment_no_raw_values",
+      "ok": true,
+      "actual": {
+        "commentId": 8058166382,
+        "forbiddenChecked": 9,
+        "leakedCount": 0,
+        "hasCodeFence": false
+      }
+    },
+    {
+      "name": "fixture_sql_rls_negative_comment_no_forbidden_categories",
+      "ok": true,
+      "actual": {
+        "commentId": 8058166382,
+        "categories": [],
+        "counts": {}
+      }
+    },
+    {
+      "name": "fixture_sql_rls_negative_check_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          159942470296
+        ]
+      }
+    },
+    {
+      "name": "fixture_sql_rls_negative_check_success_completed",
+      "ok": true,
+      "actual": {
+        "checkId": 159942470296,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    },
+    {
+      "name": "fixture_sql_rls_negative_check_details_url_is_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/15#issuecomment-8058166382",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/15#issuecomment-8058166382"
+      }
+    },
+    {
+      "name": "fixture_sql_rls_negative_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR sin hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "fixture_sql_grants_positive_pr_open",
+      "ok": true,
+      "actual": {
+        "number": 16,
+        "state": "open"
+      }
+    },
+    {
+      "name": "fixture_sql_grants_positive_branch_matches",
+      "ok": true,
+      "actual": {
+        "expected": "fixture/extension-sql-grants-positive",
+        "actual": "fixture/extension-sql-grants-positive"
+      }
+    },
+    {
+      "name": "fixture_sql_grants_positive_head_matches_record",
+      "ok": true,
+      "actual": {
+        "recorded": "fcfbd79ecd8a254aba156d1162dbc9a2deea3504",
+        "actual": "fcfbd79ecd8a254aba156d1162dbc9a2deea3504"
+      }
+    },
+    {
+      "name": "fixture_sql_grants_positive_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058168698
+        ]
+      }
+    },
+    {
+      "name": "fixture_sql_grants_positive_comment_marker",
+      "ok": true,
+      "actual": {
+        "commentId": 8058168698,
+        "markerPresent": true
+      }
+    },
+    {
+      "name": "fixture_sql_grants_positive_comment_active_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058168698,
+        "activeFindingsAnnounced": true
+      }
+    },
+    {
+      "name": "fixture_sql_grants_positive_comment_rule_ids",
+      "ok": true,
+      "actual": {
+        "expected": [
+          "sql-excessive-privilege-grant",
+          "sql-security-definer-search-path"
+        ],
+        "present": [
+          "sql-excessive-privilege-grant",
+          "sql-security-definer-search-path"
+        ]
+      }
+    },
+    {
+      "name": "fixture_sql_grants_positive_comment_locations",
+      "ok": true,
+      "actual": {
+        "expected": [
+          "extension-verify/sql/grants_positive.sql"
+        ],
+        "present": [
+          "extension-verify/sql/grants_positive.sql"
+        ]
+      }
+    },
+    {
+      "name": "fixture_sql_grants_positive_comment_explanation_and_impact",
+      "ok": true,
+      "actual": {
+        "commentId": 8058168698,
+        "hasExplanation": true,
+        "hasImpact": true
+      }
+    },
+    {
+      "name": "fixture_sql_grants_positive_comment_no_raw_values",
+      "ok": true,
+      "actual": {
+        "commentId": 8058168698,
+        "forbiddenChecked": 8,
+        "leakedCount": 0,
+        "hasCodeFence": false
+      }
+    },
+    {
+      "name": "fixture_sql_grants_positive_comment_no_forbidden_categories",
+      "ok": true,
+      "actual": {
+        "commentId": 8058168698,
+        "categories": [],
+        "counts": {}
+      }
+    },
+    {
+      "name": "fixture_sql_grants_positive_check_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          159942511137
+        ]
+      }
+    },
+    {
+      "name": "fixture_sql_grants_positive_check_neutral_completed",
+      "ok": true,
+      "actual": {
+        "checkId": 159942511137,
+        "status": "completed",
+        "conclusion": "neutral"
+      }
+    },
+    {
+      "name": "fixture_sql_grants_positive_check_details_url_is_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/16#issuecomment-8058168698",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/16#issuecomment-8058168698"
+      }
+    },
+    {
+      "name": "fixture_sql_grants_positive_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR con hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 3 hallazgos activos. Por severidad: Alta 3, Media 0, Baja 0.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "fixture_sql_grants_negative_pr_open",
+      "ok": true,
+      "actual": {
+        "number": 17,
+        "state": "open"
+      }
+    },
+    {
+      "name": "fixture_sql_grants_negative_branch_matches",
+      "ok": true,
+      "actual": {
+        "expected": "fixture/extension-sql-grants-negative",
+        "actual": "fixture/extension-sql-grants-negative"
+      }
+    },
+    {
+      "name": "fixture_sql_grants_negative_head_matches_record",
+      "ok": true,
+      "actual": {
+        "recorded": "90c1e35cd9f1ff4f813c05c231a247e5e8cb4472",
+        "actual": "90c1e35cd9f1ff4f813c05c231a247e5e8cb4472"
+      }
+    },
+    {
+      "name": "fixture_sql_grants_negative_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058171017
+        ]
+      }
+    },
+    {
+      "name": "fixture_sql_grants_negative_comment_marker",
+      "ok": true,
+      "actual": {
+        "commentId": 8058171017,
+        "markerPresent": true
+      }
+    },
+    {
+      "name": "fixture_sql_grants_negative_comment_no_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058171017,
+        "hasNoFindingsNotice": true,
+        "activeFindingsAnnounced": false,
+        "hasRuleLines": false
+      }
+    },
+    {
+      "name": "fixture_sql_grants_negative_comment_no_raw_values",
+      "ok": true,
+      "actual": {
+        "commentId": 8058171017,
+        "forbiddenChecked": 8,
+        "leakedCount": 0,
+        "hasCodeFence": false
+      }
+    },
+    {
+      "name": "fixture_sql_grants_negative_comment_no_forbidden_categories",
+      "ok": true,
+      "actual": {
+        "commentId": 8058171017,
+        "categories": [],
+        "counts": {}
+      }
+    },
+    {
+      "name": "fixture_sql_grants_negative_check_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          159942559482
+        ]
+      }
+    },
+    {
+      "name": "fixture_sql_grants_negative_check_success_completed",
+      "ok": true,
+      "actual": {
+        "checkId": 159942559482,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    },
+    {
+      "name": "fixture_sql_grants_negative_check_details_url_is_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/17#issuecomment-8058171017",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/17#issuecomment-8058171017"
+      }
+    },
+    {
+      "name": "fixture_sql_grants_negative_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR sin hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "fixture_client_credentials_positive_pr_open",
+      "ok": true,
+      "actual": {
+        "number": 18,
+        "state": "open"
+      }
+    },
+    {
+      "name": "fixture_client_credentials_positive_branch_matches",
+      "ok": true,
+      "actual": {
+        "expected": "fixture/extension-client-credentials-positive",
+        "actual": "fixture/extension-client-credentials-positive"
+      }
+    },
+    {
+      "name": "fixture_client_credentials_positive_head_matches_record",
+      "ok": true,
+      "actual": {
+        "recorded": "09f88d6832a9e49a458e2731bd408500cfe0ddc5",
+        "actual": "09f88d6832a9e49a458e2731bd408500cfe0ddc5"
+      }
+    },
+    {
+      "name": "fixture_client_credentials_positive_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058173205
+        ]
+      }
+    },
+    {
+      "name": "fixture_client_credentials_positive_comment_marker",
+      "ok": true,
+      "actual": {
+        "commentId": 8058173205,
+        "markerPresent": true
+      }
+    },
+    {
+      "name": "fixture_client_credentials_positive_comment_active_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058173205,
+        "activeFindingsAnnounced": true
+      }
+    },
+    {
+      "name": "fixture_client_credentials_positive_comment_rule_ids",
+      "ok": true,
+      "actual": {
+        "expected": [
+          "client-exposed-privileged-credential"
+        ],
+        "present": [
+          "client-exposed-privileged-credential"
+        ]
+      }
+    },
+    {
+      "name": "fixture_client_credentials_positive_comment_locations",
+      "ok": true,
+      "actual": {
+        "expected": [
+          "extension-verify/client-public/.env.example"
+        ],
+        "present": [
+          "extension-verify/client-public/.env.example"
+        ]
+      }
+    },
+    {
+      "name": "fixture_client_credentials_positive_comment_explanation_and_impact",
+      "ok": true,
+      "actual": {
+        "commentId": 8058173205,
+        "hasExplanation": true,
+        "hasImpact": true
+      }
+    },
+    {
+      "name": "fixture_client_credentials_positive_comment_no_raw_values",
+      "ok": true,
+      "actual": {
+        "commentId": 8058173205,
+        "forbiddenChecked": 8,
+        "leakedCount": 0,
+        "hasCodeFence": false
+      }
+    },
+    {
+      "name": "fixture_client_credentials_positive_comment_no_forbidden_categories",
+      "ok": true,
+      "actual": {
+        "commentId": 8058173205,
+        "categories": [],
+        "counts": {}
+      }
+    },
+    {
+      "name": "fixture_client_credentials_positive_check_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          159942599726
+        ]
+      }
+    },
+    {
+      "name": "fixture_client_credentials_positive_check_neutral_completed",
+      "ok": true,
+      "actual": {
+        "checkId": 159942599726,
+        "status": "completed",
+        "conclusion": "neutral"
+      }
+    },
+    {
+      "name": "fixture_client_credentials_positive_check_details_url_is_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/18#issuecomment-8058173205",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/18#issuecomment-8058173205"
+      }
+    },
+    {
+      "name": "fixture_client_credentials_positive_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR con hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 2 hallazgos activos. Por severidad: Alta 2, Media 0, Baja 0.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "fixture_client_credentials_negative_pr_open",
+      "ok": true,
+      "actual": {
+        "number": 19,
+        "state": "open"
+      }
+    },
+    {
+      "name": "fixture_client_credentials_negative_branch_matches",
+      "ok": true,
+      "actual": {
+        "expected": "fixture/extension-client-credentials-negative",
+        "actual": "fixture/extension-client-credentials-negative"
+      }
+    },
+    {
+      "name": "fixture_client_credentials_negative_head_matches_record",
+      "ok": true,
+      "actual": {
+        "recorded": "0cf979eabdd27fc6d7174f11e8404758ec89e5b1",
+        "actual": "0cf979eabdd27fc6d7174f11e8404758ec89e5b1"
+      }
+    },
+    {
+      "name": "fixture_client_credentials_negative_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058175268
+        ]
+      }
+    },
+    {
+      "name": "fixture_client_credentials_negative_comment_marker",
+      "ok": true,
+      "actual": {
+        "commentId": 8058175268,
+        "markerPresent": true
+      }
+    },
+    {
+      "name": "fixture_client_credentials_negative_comment_no_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058175268,
+        "hasNoFindingsNotice": true,
+        "activeFindingsAnnounced": false,
+        "hasRuleLines": false
+      }
+    },
+    {
+      "name": "fixture_client_credentials_negative_comment_no_raw_values",
+      "ok": true,
+      "actual": {
+        "commentId": 8058175268,
+        "forbiddenChecked": 8,
+        "leakedCount": 0,
+        "hasCodeFence": false
+      }
+    },
+    {
+      "name": "fixture_client_credentials_negative_comment_no_forbidden_categories",
+      "ok": true,
+      "actual": {
+        "commentId": 8058175268,
+        "categories": [],
+        "counts": {}
+      }
+    },
+    {
+      "name": "fixture_client_credentials_negative_check_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          159942640244
+        ]
+      }
+    },
+    {
+      "name": "fixture_client_credentials_negative_check_success_completed",
+      "ok": true,
+      "actual": {
+        "checkId": 159942640244,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    },
+    {
+      "name": "fixture_client_credentials_negative_check_details_url_is_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/19#issuecomment-8058175268",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/19#issuecomment-8058175268"
+      }
+    },
+    {
+      "name": "fixture_client_credentials_negative_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR sin hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "legacy_fixture_1_open",
+      "ok": true,
+      "actual": {
+        "number": 1,
+        "state": "open"
+      }
+    },
+    {
+      "name": "legacy_fixture_1_branch_matches",
+      "ok": true,
+      "actual": {
+        "expected": "fixture/template-html-sink",
+        "actual": "fixture/template-html-sink"
+      }
+    },
+    {
+      "name": "legacy_fixture_1_head_matches_record",
+      "ok": true,
+      "actual": {
+        "recorded": "d0fef523e65a265d06647f87bb0e841343e16c26",
+        "actual": "d0fef523e65a265d06647f87bb0e841343e16c26"
+      }
+    },
+    {
+      "name": "legacy_fixture_1_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8015984921
+        ]
+      }
+    },
+    {
+      "name": "legacy_fixture_1_comment_no_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8015984921,
+        "hasNoFindingsNotice": true,
+        "activeFindingsAnnounced": false
+      }
+    },
+    {
+      "name": "legacy_fixture_1_check_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          159099557767
+        ]
+      }
+    },
+    {
+      "name": "legacy_fixture_1_check_success_completed",
+      "ok": true,
+      "actual": {
+        "checkId": 159099557767,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    },
+    {
+      "name": "legacy_fixture_1_check_details_url_is_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/1#issuecomment-8015984921",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/1#issuecomment-8015984921"
+      }
+    },
+    {
+      "name": "legacy_fixture_1_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR sin hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "legacy_fixture_2_open",
+      "ok": true,
+      "actual": {
+        "number": 2,
+        "state": "open"
+      }
+    },
+    {
+      "name": "legacy_fixture_2_branch_matches",
+      "ok": true,
+      "actual": {
+        "expected": "fixture/contextual-sql",
+        "actual": "fixture/contextual-sql"
+      }
+    },
+    {
+      "name": "legacy_fixture_2_head_matches_record",
+      "ok": true,
+      "actual": {
+        "recorded": "f942b557d0b662b02008700f079967a702961e71",
+        "actual": "f942b557d0b662b02008700f079967a702961e71"
+      }
+    },
+    {
+      "name": "legacy_fixture_2_recorded_read_only",
+      "ok": true,
+      "actual": {
+        "prNumber": 2,
+        "commentCount": 0,
+        "checkCount": 0
+      }
+    },
+    {
+      "name": "legacy_fixture_3_open",
+      "ok": true,
+      "actual": {
+        "number": 3,
+        "state": "open"
+      }
+    },
+    {
+      "name": "legacy_fixture_3_branch_matches",
+      "ok": true,
+      "actual": {
+        "expected": "fixture/clean",
+        "actual": "fixture/clean"
+      }
+    },
+    {
+      "name": "legacy_fixture_3_head_matches_record",
+      "ok": true,
+      "actual": {
+        "recorded": "c01c37767e5a53ca1b783ae35bcf14d5e7cfa9c8",
+        "actual": "c01c37767e5a53ca1b783ae35bcf14d5e7cfa9c8"
+      }
+    },
+    {
+      "name": "legacy_fixture_3_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8016043105
+        ]
+      }
+    },
+    {
+      "name": "legacy_fixture_3_comment_no_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8016043105,
+        "hasNoFindingsNotice": true,
+        "activeFindingsAnnounced": false
+      }
+    },
+    {
+      "name": "legacy_fixture_3_check_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          159098230312
+        ]
+      }
+    },
+    {
+      "name": "legacy_fixture_3_check_success_completed",
+      "ok": true,
+      "actual": {
+        "checkId": 159098230312,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    },
+    {
+      "name": "legacy_fixture_3_check_details_url_is_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/3#issuecomment-8016043105",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/3#issuecomment-8016043105"
+      }
+    },
+    {
+      "name": "legacy_fixture_3_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR sin hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "findings_pr_head_matches_seed",
+      "ok": true,
+      "actual": {
+        "prHead": "b85d75b7f914a0777f02f5e046d000aa2ef737a9",
+        "seededCommit": "b85d75b7f914a0777f02f5e046d000aa2ef737a9"
+      }
+    },
+    {
+      "name": "findings_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058184981
+        ]
+      }
+    },
+    {
+      "name": "findings_comment_reports_one_finding",
+      "ok": true,
+      "actual": {
+        "commentId": 8058184981,
+        "reportsOneFinding": true
+      }
+    },
+    {
+      "name": "findings_comment_rule_id",
+      "ok": true,
+      "actual": {
+        "commentId": 8058184981,
+        "hasRuleId": true
+      }
+    },
+    {
+      "name": "findings_comment_location",
+      "ok": true,
+      "actual": {
+        "commentId": 8058184981,
+        "hasLocation": true
+      }
+    },
+    {
+      "name": "findings_comment_explanation_and_impact",
+      "ok": true,
+      "actual": {
+        "commentId": 8058184981,
+        "hasExplanation": true,
+        "hasImpact": true
+      }
+    },
+    {
+      "name": "findings_comment_no_raw_code",
+      "ok": true,
+      "actual": {
+        "commentId": 8058184981,
+        "hasRawSource": false,
+        "hasCodeFence": false
+      }
+    },
+    {
+      "name": "findings_check_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          159942829070
+        ]
+      }
+    },
+    {
+      "name": "findings_check_neutral_completed",
+      "ok": true,
+      "actual": {
+        "checkId": 159942829070,
+        "status": "completed",
+        "conclusion": "neutral"
+      }
+    },
+    {
+      "name": "findings_check_details_url_is_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/20#issuecomment-8058184981",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/20#issuecomment-8058184981"
+      }
+    },
+    {
+      "name": "findings_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR con hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 1 hallazgo activo. Por severidad: Alta 1, Media 0, Baja 0.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "correction_same_comment_id",
+      "ok": true,
+      "actual": {
+        "before": 8058184981,
+        "after": 8058184981
+      }
+    },
+    {
+      "name": "correction_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058184981
+        ]
+      }
+    },
+    {
+      "name": "correction_comment_no_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058184981,
+        "hasNoFindingsNotice": true,
+        "activeFindingsAnnounced": false,
+        "hasRuleLines": false
+      }
+    },
+    {
+      "name": "correction_check_success",
+      "ok": true,
+      "actual": {
+        "checkIds": [
+          159942901485
+        ],
+        "conclusions": [
+          "success"
+        ]
+      }
+    },
+    {
+      "name": "correction_check_details_url_is_same_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/20#issuecomment-8058184981",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/20#issuecomment-8058184981"
+      }
+    },
+    {
+      "name": "correction_check_new_head",
+      "ok": true,
+      "actual": {
+        "externalId": "kobudo-review:v1:1507841567:20:ef23eb344f7b363b603f784cb276cdba2cd26093",
+        "headSha": "ef23eb344f7b363b603f784cb276cdba2cd26093"
+      }
+    },
+    {
+      "name": "old_head_check_preserved",
+      "ok": true,
+      "actual": {
+        "oldHeadChecks": [
+          {
+            "id": 159942829070,
+            "status": "completed",
+            "conclusion": "neutral",
+            "external_id": "kobudo-review:v1:1507841567:20:b85d75b7f914a0777f02f5e046d000aa2ef737a9"
+          }
+        ]
+      }
+    },
+    {
+      "name": "followup_same_comment_id",
+      "ok": true,
+      "actual": {
+        "before": 8058184981,
+        "after": 8058184981
+      }
+    },
+    {
+      "name": "followup_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058184981
+        ]
+      }
+    },
+    {
+      "name": "followup_no_reopened_finding",
+      "ok": true,
+      "actual": {
+        "commentId": 8058184981,
+        "hasNoFindingsNotice": true,
+        "activeFindingsAnnounced": false
+      }
+    },
+    {
+      "name": "followup_check_success_new_head",
+      "ok": true,
+      "actual": {
+        "followupCheckId": 159942975581,
+        "correctedCheckId": 159942901485
+      }
+    },
+    {
+      "name": "prior_head_checks_preserved",
+      "ok": true,
+      "actual": {
+        "preservedChecks": [
+          {
+            "id": 159942829070,
+            "status": "completed",
+            "conclusion": "neutral",
+            "external_id": "kobudo-review:v1:1507841567:20:b85d75b7f914a0777f02f5e046d000aa2ef737a9"
+          },
+          {
+            "id": 159942901485,
+            "status": "completed",
+            "conclusion": "success",
+            "external_id": "kobudo-review:v1:1507841567:20:ef23eb344f7b363b603f784cb276cdba2cd26093"
+          }
+        ]
+      }
+    },
+    {
+      "name": "clean_pr_head_matches_seed",
+      "ok": true,
+      "actual": {
+        "prHead": "1bf0184d55a616240541e4085e0b087b7370e770",
+        "seededCommit": "1bf0184d55a616240541e4085e0b087b7370e770"
+      }
+    },
+    {
+      "name": "clean_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058198279
+        ]
+      }
+    },
+    {
+      "name": "clean_comment_no_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058198279,
+        "hasNoFindingsNotice": true,
+        "activeFindingsAnnounced": false,
+        "hasRuleLines": false
+      }
+    },
+    {
+      "name": "clean_check_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          159943083704
+        ]
+      }
+    },
+    {
+      "name": "clean_check_success_completed",
+      "ok": true,
+      "actual": {
+        "checkId": 159943083704,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    },
+    {
+      "name": "clean_check_details_url_is_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/21#issuecomment-8058198279",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/21#issuecomment-8058198279"
+      }
+    },
+    {
+      "name": "clean_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR sin hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "recheck_python_pr_head_matches_seed",
+      "ok": true,
+      "actual": {
+        "prHead": "b8d59e80804a77abcd93917de00ac75c83fb2d03",
+        "seededCommit": "b8d59e80804a77abcd93917de00ac75c83fb2d03"
+      }
+    },
+    {
+      "name": "recheck_python_initial_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058203208
+        ]
+      }
+    },
+    {
+      "name": "recheck_python_initial_comment_rule_ids",
+      "ok": true,
+      "actual": {
+        "expected": [
+          "py-dynamic-code-execution",
+          "py-command-injection"
+        ],
+        "present": [
+          "py-dynamic-code-execution",
+          "py-command-injection"
+        ]
+      }
+    },
+    {
+      "name": "recheck_python_initial_comment_location",
+      "ok": true,
+      "actual": {
+        "commentId": 8058203208,
+        "expectedFile": "extension-verify/recheck/python_app.py",
+        "hasLocation": true
+      }
+    },
+    {
+      "name": "recheck_python_initial_comment_explanation_and_impact",
+      "ok": true,
+      "actual": {
+        "commentId": 8058203208,
+        "hasExplanation": true,
+        "hasImpact": true
+      }
+    },
+    {
+      "name": "recheck_python_initial_comment_no_raw_values",
+      "ok": true,
+      "actual": {
+        "commentId": 8058203208,
+        "forbiddenChecked": 7,
+        "leakedCount": 0,
+        "hasCodeFence": false
+      }
+    },
+    {
+      "name": "recheck_python_initial_comment_no_forbidden_categories",
+      "ok": true,
+      "actual": {
+        "commentId": 8058203208,
+        "categories": [],
+        "counts": {}
+      }
+    },
+    {
+      "name": "recheck_python_initial_check_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          159943173139
+        ]
+      }
+    },
+    {
+      "name": "recheck_python_initial_check_neutral_completed",
+      "ok": true,
+      "actual": {
+        "checkId": 159943173139,
+        "status": "completed",
+        "conclusion": "neutral"
+      }
+    },
+    {
+      "name": "recheck_python_initial_check_details_url_is_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/22#issuecomment-8058203208",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/22#issuecomment-8058203208"
+      }
+    },
+    {
+      "name": "recheck_python_initial_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR con hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 6 hallazgos activos. Por severidad: Alta 6, Media 0, Baja 0.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "recheck_python_correction_same_comment_id",
+      "ok": true,
+      "actual": {
+        "before": 8058203208,
+        "after": 8058203208
+      }
+    },
+    {
+      "name": "recheck_python_correction_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058203208
+        ]
+      }
+    },
+    {
+      "name": "recheck_python_correction_comment_no_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058203208,
+        "hasNoFindingsNotice": true,
+        "activeFindingsAnnounced": false,
+        "hasRuleLines": false
+      }
+    },
+    {
+      "name": "recheck_python_correction_check_success",
+      "ok": true,
+      "actual": {
+        "checkIds": [
+          159943252902
+        ],
+        "conclusions": [
+          "success"
+        ]
+      }
+    },
+    {
+      "name": "recheck_python_correction_check_details_url_is_same_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/22#issuecomment-8058203208",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/22#issuecomment-8058203208"
+      }
+    },
+    {
+      "name": "recheck_python_correction_check_new_head",
+      "ok": true,
+      "actual": {
+        "externalId": "kobudo-review:v1:1507841567:22:42272951aacdd58ac051b832e26c2d499d445876",
+        "headSha": "42272951aacdd58ac051b832e26c2d499d445876"
+      }
+    },
+    {
+      "name": "recheck_python_correction_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR sin hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "recheck_python_old_head_check_preserved",
+      "ok": true,
+      "actual": {
+        "oldHeadChecks": [
+          {
+            "id": 159943173139,
+            "status": "completed",
+            "conclusion": "neutral",
+            "external_id": "kobudo-review:v1:1507841567:22:b8d59e80804a77abcd93917de00ac75c83fb2d03"
+          }
+        ]
+      }
+    },
+    {
+      "name": "recheck_python_followup_same_comment_id",
+      "ok": true,
+      "actual": {
+        "before": 8058203208,
+        "after": 8058203208
+      }
+    },
+    {
+      "name": "recheck_python_followup_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058203208
+        ]
+      }
+    },
+    {
+      "name": "recheck_python_followup_comment_no_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058203208,
+        "hasNoFindingsNotice": true,
+        "activeFindingsAnnounced": false,
+        "hasRuleLines": false
+      }
+    },
+    {
+      "name": "recheck_python_followup_check_success_new_head",
+      "ok": true,
+      "actual": {
+        "followupCheckId": 159943329126,
+        "correctedCheckId": 159943252902
+      }
+    },
+    {
+      "name": "recheck_python_followup_check_details_url_is_same_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/22#issuecomment-8058203208",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/22#issuecomment-8058203208"
+      }
+    },
+    {
+      "name": "recheck_python_followup_check_new_head",
+      "ok": true,
+      "actual": {
+        "externalId": "kobudo-review:v1:1507841567:22:ba389dedf4b4dc1b1d29ff013d4158bcee96e19c",
+        "headSha": "ba389dedf4b4dc1b1d29ff013d4158bcee96e19c"
+      }
+    },
+    {
+      "name": "recheck_python_prior_head_checks_preserved",
+      "ok": true,
+      "actual": {
+        "preservedChecks": [
+          {
+            "id": 159943173139,
+            "status": "completed",
+            "conclusion": "neutral",
+            "external_id": "kobudo-review:v1:1507841567:22:b8d59e80804a77abcd93917de00ac75c83fb2d03"
+          },
+          {
+            "id": 159943252902,
+            "status": "completed",
+            "conclusion": "success",
+            "external_id": "kobudo-review:v1:1507841567:22:42272951aacdd58ac051b832e26c2d499d445876"
+          }
+        ]
+      }
+    },
+    {
+      "name": "recheck_php_pr_head_matches_seed",
+      "ok": true,
+      "actual": {
+        "prHead": "afa455442540b8abd535f8e02305409871a7218a",
+        "seededCommit": "afa455442540b8abd535f8e02305409871a7218a"
+      }
+    },
+    {
+      "name": "recheck_php_initial_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058217075
+        ]
+      }
+    },
+    {
+      "name": "recheck_php_initial_comment_rule_ids",
+      "ok": true,
+      "actual": {
+        "expected": [
+          "php-dynamic-code-execution",
+          "php-command-injection"
+        ],
+        "present": [
+          "php-dynamic-code-execution",
+          "php-command-injection"
+        ]
+      }
+    },
+    {
+      "name": "recheck_php_initial_comment_location",
+      "ok": true,
+      "actual": {
+        "commentId": 8058217075,
+        "expectedFile": "extension-verify/recheck/php_app.php",
+        "hasLocation": true
+      }
+    },
+    {
+      "name": "recheck_php_initial_comment_explanation_and_impact",
+      "ok": true,
+      "actual": {
+        "commentId": 8058217075,
+        "hasExplanation": true,
+        "hasImpact": true
+      }
+    },
+    {
+      "name": "recheck_php_initial_comment_no_raw_values",
+      "ok": true,
+      "actual": {
+        "commentId": 8058217075,
+        "forbiddenChecked": 6,
+        "leakedCount": 0,
+        "hasCodeFence": false
+      }
+    },
+    {
+      "name": "recheck_php_initial_comment_no_forbidden_categories",
+      "ok": true,
+      "actual": {
+        "commentId": 8058217075,
+        "categories": [],
+        "counts": {}
+      }
+    },
+    {
+      "name": "recheck_php_initial_check_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          159943436112
+        ]
+      }
+    },
+    {
+      "name": "recheck_php_initial_check_neutral_completed",
+      "ok": true,
+      "actual": {
+        "checkId": 159943436112,
+        "status": "completed",
+        "conclusion": "neutral"
+      }
+    },
+    {
+      "name": "recheck_php_initial_check_details_url_is_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/23#issuecomment-8058217075",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/23#issuecomment-8058217075"
+      }
+    },
+    {
+      "name": "recheck_php_initial_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR con hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 5 hallazgos activos. Por severidad: Alta 5, Media 0, Baja 0.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "recheck_php_correction_same_comment_id",
+      "ok": true,
+      "actual": {
+        "before": 8058217075,
+        "after": 8058217075
+      }
+    },
+    {
+      "name": "recheck_php_correction_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058217075
+        ]
+      }
+    },
+    {
+      "name": "recheck_php_correction_comment_no_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058217075,
+        "hasNoFindingsNotice": true,
+        "activeFindingsAnnounced": false,
+        "hasRuleLines": false
+      }
+    },
+    {
+      "name": "recheck_php_correction_check_success",
+      "ok": true,
+      "actual": {
+        "checkIds": [
+          159943526315
+        ],
+        "conclusions": [
+          "success"
+        ]
+      }
+    },
+    {
+      "name": "recheck_php_correction_check_details_url_is_same_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/23#issuecomment-8058217075",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/23#issuecomment-8058217075"
+      }
+    },
+    {
+      "name": "recheck_php_correction_check_new_head",
+      "ok": true,
+      "actual": {
+        "externalId": "kobudo-review:v1:1507841567:23:05901f6c66428e772af56302bb6d0a708b874332",
+        "headSha": "05901f6c66428e772af56302bb6d0a708b874332"
+      }
+    },
+    {
+      "name": "recheck_php_correction_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR sin hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "recheck_php_old_head_check_preserved",
+      "ok": true,
+      "actual": {
+        "oldHeadChecks": [
+          {
+            "id": 159943436112,
+            "status": "completed",
+            "conclusion": "neutral",
+            "external_id": "kobudo-review:v1:1507841567:23:afa455442540b8abd535f8e02305409871a7218a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "recheck_php_followup_same_comment_id",
+      "ok": true,
+      "actual": {
+        "before": 8058217075,
+        "after": 8058217075
+      }
+    },
+    {
+      "name": "recheck_php_followup_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058217075
+        ]
+      }
+    },
+    {
+      "name": "recheck_php_followup_comment_no_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058217075,
+        "hasNoFindingsNotice": true,
+        "activeFindingsAnnounced": false,
+        "hasRuleLines": false
+      }
+    },
+    {
+      "name": "recheck_php_followup_check_success_new_head",
+      "ok": true,
+      "actual": {
+        "followupCheckId": 159943616635,
+        "correctedCheckId": 159943526315
+      }
+    },
+    {
+      "name": "recheck_php_followup_check_details_url_is_same_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/23#issuecomment-8058217075",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/23#issuecomment-8058217075"
+      }
+    },
+    {
+      "name": "recheck_php_followup_check_new_head",
+      "ok": true,
+      "actual": {
+        "externalId": "kobudo-review:v1:1507841567:23:c94ba373c547e85313c091a64d6cc5d503f7cc65",
+        "headSha": "c94ba373c547e85313c091a64d6cc5d503f7cc65"
+      }
+    },
+    {
+      "name": "recheck_php_prior_head_checks_preserved",
+      "ok": true,
+      "actual": {
+        "preservedChecks": [
+          {
+            "id": 159943436112,
+            "status": "completed",
+            "conclusion": "neutral",
+            "external_id": "kobudo-review:v1:1507841567:23:afa455442540b8abd535f8e02305409871a7218a"
+          },
+          {
+            "id": 159943526315,
+            "status": "completed",
+            "conclusion": "success",
+            "external_id": "kobudo-review:v1:1507841567:23:05901f6c66428e772af56302bb6d0a708b874332"
+          }
+        ]
+      }
+    },
+    {
+      "name": "recheck_sql_rls_pr_head_matches_seed",
+      "ok": true,
+      "actual": {
+        "prHead": "170ebede46cd53c612d95ea2f641c2813103fe03",
+        "seededCommit": "170ebede46cd53c612d95ea2f641c2813103fe03"
+      }
+    },
+    {
+      "name": "recheck_sql_rls_initial_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058231872
+        ]
+      }
+    },
+    {
+      "name": "recheck_sql_rls_initial_comment_rule_ids",
+      "ok": true,
+      "actual": {
+        "expected": [
+          "sql-table-without-rls",
+          "sql-permissive-rls-policy",
+          "sql-migration-rls-removal"
+        ],
+        "present": [
+          "sql-table-without-rls",
+          "sql-permissive-rls-policy",
+          "sql-migration-rls-removal"
+        ]
+      }
+    },
+    {
+      "name": "recheck_sql_rls_initial_comment_location",
+      "ok": true,
+      "actual": {
+        "commentId": 8058231872,
+        "expectedFile": "extension-verify/recheck/rls_migration.sql",
+        "hasLocation": true
+      }
+    },
+    {
+      "name": "recheck_sql_rls_initial_comment_explanation_and_impact",
+      "ok": true,
+      "actual": {
+        "commentId": 8058231872,
+        "hasExplanation": true,
+        "hasImpact": true
+      }
+    },
+    {
+      "name": "recheck_sql_rls_initial_comment_no_raw_values",
+      "ok": true,
+      "actual": {
+        "commentId": 8058231872,
+        "forbiddenChecked": 9,
+        "leakedCount": 0,
+        "hasCodeFence": false
+      }
+    },
+    {
+      "name": "recheck_sql_rls_initial_comment_no_forbidden_categories",
+      "ok": true,
+      "actual": {
+        "commentId": 8058231872,
+        "categories": [],
+        "counts": {}
+      }
+    },
+    {
+      "name": "recheck_sql_rls_initial_check_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          159943721211
+        ]
+      }
+    },
+    {
+      "name": "recheck_sql_rls_initial_check_neutral_completed",
+      "ok": true,
+      "actual": {
+        "checkId": 159943721211,
+        "status": "completed",
+        "conclusion": "neutral"
+      }
+    },
+    {
+      "name": "recheck_sql_rls_initial_check_details_url_is_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/24#issuecomment-8058231872",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/24#issuecomment-8058231872"
+      }
+    },
+    {
+      "name": "recheck_sql_rls_initial_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR con hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 5 hallazgos activos. Por severidad: Alta 5, Media 0, Baja 0.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "recheck_sql_rls_correction_same_comment_id",
+      "ok": true,
+      "actual": {
+        "before": 8058231872,
+        "after": 8058231872
+      }
+    },
+    {
+      "name": "recheck_sql_rls_correction_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058231872
+        ]
+      }
+    },
+    {
+      "name": "recheck_sql_rls_correction_comment_no_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058231872,
+        "hasNoFindingsNotice": true,
+        "activeFindingsAnnounced": false,
+        "hasRuleLines": false
+      }
+    },
+    {
+      "name": "recheck_sql_rls_correction_check_success",
+      "ok": true,
+      "actual": {
+        "checkIds": [
+          159943813794
+        ],
+        "conclusions": [
+          "success"
+        ]
+      }
+    },
+    {
+      "name": "recheck_sql_rls_correction_check_details_url_is_same_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/24#issuecomment-8058231872",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/24#issuecomment-8058231872"
+      }
+    },
+    {
+      "name": "recheck_sql_rls_correction_check_new_head",
+      "ok": true,
+      "actual": {
+        "externalId": "kobudo-review:v1:1507841567:24:7c1310a23c1aedd283434d8426239faed70a93fb",
+        "headSha": "7c1310a23c1aedd283434d8426239faed70a93fb"
+      }
+    },
+    {
+      "name": "recheck_sql_rls_correction_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR sin hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "recheck_sql_rls_old_head_check_preserved",
+      "ok": true,
+      "actual": {
+        "oldHeadChecks": [
+          {
+            "id": 159943721211,
+            "status": "completed",
+            "conclusion": "neutral",
+            "external_id": "kobudo-review:v1:1507841567:24:170ebede46cd53c612d95ea2f641c2813103fe03"
+          }
+        ]
+      }
+    },
+    {
+      "name": "recheck_sql_rls_followup_same_comment_id",
+      "ok": true,
+      "actual": {
+        "before": 8058231872,
+        "after": 8058231872
+      }
+    },
+    {
+      "name": "recheck_sql_rls_followup_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058231872
+        ]
+      }
+    },
+    {
+      "name": "recheck_sql_rls_followup_comment_no_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058231872,
+        "hasNoFindingsNotice": true,
+        "activeFindingsAnnounced": false,
+        "hasRuleLines": false
+      }
+    },
+    {
+      "name": "recheck_sql_rls_followup_check_success_new_head",
+      "ok": true,
+      "actual": {
+        "followupCheckId": 159943888091,
+        "correctedCheckId": 159943813794
+      }
+    },
+    {
+      "name": "recheck_sql_rls_followup_check_details_url_is_same_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/24#issuecomment-8058231872",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/24#issuecomment-8058231872"
+      }
+    },
+    {
+      "name": "recheck_sql_rls_followup_check_new_head",
+      "ok": true,
+      "actual": {
+        "externalId": "kobudo-review:v1:1507841567:24:4a51d9b709ddd4b61cc78227cca65042f0496842",
+        "headSha": "4a51d9b709ddd4b61cc78227cca65042f0496842"
+      }
+    },
+    {
+      "name": "recheck_sql_rls_prior_head_checks_preserved",
+      "ok": true,
+      "actual": {
+        "preservedChecks": [
+          {
+            "id": 159943721211,
+            "status": "completed",
+            "conclusion": "neutral",
+            "external_id": "kobudo-review:v1:1507841567:24:170ebede46cd53c612d95ea2f641c2813103fe03"
+          },
+          {
+            "id": 159943813794,
+            "status": "completed",
+            "conclusion": "success",
+            "external_id": "kobudo-review:v1:1507841567:24:7c1310a23c1aedd283434d8426239faed70a93fb"
+          }
+        ]
+      }
+    },
+    {
+      "name": "recheck_sql_grants_pr_head_matches_seed",
+      "ok": true,
+      "actual": {
+        "prHead": "a4aee055dadcd10c5a35023220699ff1620b9016",
+        "seededCommit": "a4aee055dadcd10c5a35023220699ff1620b9016"
+      }
+    },
+    {
+      "name": "recheck_sql_grants_initial_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058245552
+        ]
+      }
+    },
+    {
+      "name": "recheck_sql_grants_initial_comment_rule_ids",
+      "ok": true,
+      "actual": {
+        "expected": [
+          "sql-excessive-privilege-grant",
+          "sql-security-definer-search-path"
+        ],
+        "present": [
+          "sql-excessive-privilege-grant",
+          "sql-security-definer-search-path"
+        ]
+      }
+    },
+    {
+      "name": "recheck_sql_grants_initial_comment_location",
+      "ok": true,
+      "actual": {
+        "commentId": 8058245552,
+        "expectedFile": "extension-verify/recheck/grants_migration.sql",
+        "hasLocation": true
+      }
+    },
+    {
+      "name": "recheck_sql_grants_initial_comment_explanation_and_impact",
+      "ok": true,
+      "actual": {
+        "commentId": 8058245552,
+        "hasExplanation": true,
+        "hasImpact": true
+      }
+    },
+    {
+      "name": "recheck_sql_grants_initial_comment_no_raw_values",
+      "ok": true,
+      "actual": {
+        "commentId": 8058245552,
+        "forbiddenChecked": 8,
+        "leakedCount": 0,
+        "hasCodeFence": false
+      }
+    },
+    {
+      "name": "recheck_sql_grants_initial_comment_no_forbidden_categories",
+      "ok": true,
+      "actual": {
+        "commentId": 8058245552,
+        "categories": [],
+        "counts": {}
+      }
+    },
+    {
+      "name": "recheck_sql_grants_initial_check_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          159943996280
+        ]
+      }
+    },
+    {
+      "name": "recheck_sql_grants_initial_check_neutral_completed",
+      "ok": true,
+      "actual": {
+        "checkId": 159943996280,
+        "status": "completed",
+        "conclusion": "neutral"
+      }
+    },
+    {
+      "name": "recheck_sql_grants_initial_check_details_url_is_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/25#issuecomment-8058245552",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/25#issuecomment-8058245552"
+      }
+    },
+    {
+      "name": "recheck_sql_grants_initial_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR con hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 3 hallazgos activos. Por severidad: Alta 3, Media 0, Baja 0.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "recheck_sql_grants_correction_same_comment_id",
+      "ok": true,
+      "actual": {
+        "before": 8058245552,
+        "after": 8058245552
+      }
+    },
+    {
+      "name": "recheck_sql_grants_correction_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058245552
+        ]
+      }
+    },
+    {
+      "name": "recheck_sql_grants_correction_comment_no_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058245552,
+        "hasNoFindingsNotice": true,
+        "activeFindingsAnnounced": false,
+        "hasRuleLines": false
+      }
+    },
+    {
+      "name": "recheck_sql_grants_correction_check_success",
+      "ok": true,
+      "actual": {
+        "checkIds": [
+          159944076820
+        ],
+        "conclusions": [
+          "success"
+        ]
+      }
+    },
+    {
+      "name": "recheck_sql_grants_correction_check_details_url_is_same_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/25#issuecomment-8058245552",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/25#issuecomment-8058245552"
+      }
+    },
+    {
+      "name": "recheck_sql_grants_correction_check_new_head",
+      "ok": true,
+      "actual": {
+        "externalId": "kobudo-review:v1:1507841567:25:b6b4142f340cba383579d1f1c668699feefbb997",
+        "headSha": "b6b4142f340cba383579d1f1c668699feefbb997"
+      }
+    },
+    {
+      "name": "recheck_sql_grants_correction_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR sin hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "recheck_sql_grants_old_head_check_preserved",
+      "ok": true,
+      "actual": {
+        "oldHeadChecks": [
+          {
+            "id": 159943996280,
+            "status": "completed",
+            "conclusion": "neutral",
+            "external_id": "kobudo-review:v1:1507841567:25:a4aee055dadcd10c5a35023220699ff1620b9016"
+          }
+        ]
+      }
+    },
+    {
+      "name": "recheck_sql_grants_followup_same_comment_id",
+      "ok": true,
+      "actual": {
+        "before": 8058245552,
+        "after": 8058245552
+      }
+    },
+    {
+      "name": "recheck_sql_grants_followup_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058245552
+        ]
+      }
+    },
+    {
+      "name": "recheck_sql_grants_followup_comment_no_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058245552,
+        "hasNoFindingsNotice": true,
+        "activeFindingsAnnounced": false,
+        "hasRuleLines": false
+      }
+    },
+    {
+      "name": "recheck_sql_grants_followup_check_success_new_head",
+      "ok": true,
+      "actual": {
+        "followupCheckId": 159944153197,
+        "correctedCheckId": 159944076820
+      }
+    },
+    {
+      "name": "recheck_sql_grants_followup_check_details_url_is_same_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/25#issuecomment-8058245552",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/25#issuecomment-8058245552"
+      }
+    },
+    {
+      "name": "recheck_sql_grants_followup_check_new_head",
+      "ok": true,
+      "actual": {
+        "externalId": "kobudo-review:v1:1507841567:25:0278e8ea50fe689d2cf0aa3acd82f0b8236f0335",
+        "headSha": "0278e8ea50fe689d2cf0aa3acd82f0b8236f0335"
+      }
+    },
+    {
+      "name": "recheck_sql_grants_prior_head_checks_preserved",
+      "ok": true,
+      "actual": {
+        "preservedChecks": [
+          {
+            "id": 159943996280,
+            "status": "completed",
+            "conclusion": "neutral",
+            "external_id": "kobudo-review:v1:1507841567:25:a4aee055dadcd10c5a35023220699ff1620b9016"
+          },
+          {
+            "id": 159944076820,
+            "status": "completed",
+            "conclusion": "success",
+            "external_id": "kobudo-review:v1:1507841567:25:b6b4142f340cba383579d1f1c668699feefbb997"
+          }
+        ]
+      }
+    },
+    {
+      "name": "recheck_client_credentials_pr_head_matches_seed",
+      "ok": true,
+      "actual": {
+        "prHead": "b11197137fc23da358257763ef3b4ffbe0f7f2fe",
+        "seededCommit": "b11197137fc23da358257763ef3b4ffbe0f7f2fe"
+      }
+    },
+    {
+      "name": "recheck_client_credentials_initial_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058259047
+        ]
+      }
+    },
+    {
+      "name": "recheck_client_credentials_initial_comment_rule_ids",
+      "ok": true,
+      "actual": {
+        "expected": [
+          "client-exposed-privileged-credential"
+        ],
+        "present": [
+          "client-exposed-privileged-credential"
+        ]
+      }
+    },
+    {
+      "name": "recheck_client_credentials_initial_comment_location",
+      "ok": true,
+      "actual": {
+        "commentId": 8058259047,
+        "expectedFile": "extension-verify/recheck/client_public/.env.example",
+        "hasLocation": true
+      }
+    },
+    {
+      "name": "recheck_client_credentials_initial_comment_explanation_and_impact",
+      "ok": true,
+      "actual": {
+        "commentId": 8058259047,
+        "hasExplanation": true,
+        "hasImpact": true
+      }
+    },
+    {
+      "name": "recheck_client_credentials_initial_comment_no_raw_values",
+      "ok": true,
+      "actual": {
+        "commentId": 8058259047,
+        "forbiddenChecked": 8,
+        "leakedCount": 0,
+        "hasCodeFence": false
+      }
+    },
+    {
+      "name": "recheck_client_credentials_initial_comment_no_forbidden_categories",
+      "ok": true,
+      "actual": {
+        "commentId": 8058259047,
+        "categories": [],
+        "counts": {}
+      }
+    },
+    {
+      "name": "recheck_client_credentials_initial_check_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          159944277578
+        ]
+      }
+    },
+    {
+      "name": "recheck_client_credentials_initial_check_neutral_completed",
+      "ok": true,
+      "actual": {
+        "checkId": 159944277578,
+        "status": "completed",
+        "conclusion": "neutral"
+      }
+    },
+    {
+      "name": "recheck_client_credentials_initial_check_details_url_is_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/26#issuecomment-8058259047",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/26#issuecomment-8058259047"
+      }
+    },
+    {
+      "name": "recheck_client_credentials_initial_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR con hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 2 hallazgos activos. Por severidad: Alta 2, Media 0, Baja 0.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "recheck_client_credentials_correction_same_comment_id",
+      "ok": true,
+      "actual": {
+        "before": 8058259047,
+        "after": 8058259047
+      }
+    },
+    {
+      "name": "recheck_client_credentials_correction_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058259047
+        ]
+      }
+    },
+    {
+      "name": "recheck_client_credentials_correction_comment_no_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058259047,
+        "hasNoFindingsNotice": true,
+        "activeFindingsAnnounced": false,
+        "hasRuleLines": false
+      }
+    },
+    {
+      "name": "recheck_client_credentials_correction_check_success",
+      "ok": true,
+      "actual": {
+        "checkIds": [
+          159944369101
+        ],
+        "conclusions": [
+          "success"
+        ]
+      }
+    },
+    {
+      "name": "recheck_client_credentials_correction_check_details_url_is_same_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/26#issuecomment-8058259047",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/26#issuecomment-8058259047"
+      }
+    },
+    {
+      "name": "recheck_client_credentials_correction_check_new_head",
+      "ok": true,
+      "actual": {
+        "externalId": "kobudo-review:v1:1507841567:26:40ddc5fff443bf4e1afa19be443500fd71549dcb",
+        "headSha": "40ddc5fff443bf4e1afa19be443500fd71549dcb"
+      }
+    },
+    {
+      "name": "recheck_client_credentials_correction_check_no_structured_output",
+      "ok": true,
+      "actual": {
+        "title": "Revisión de PR sin hallazgos",
+        "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+        "has_text": false,
+        "annotations_count": 0
+      }
+    },
+    {
+      "name": "recheck_client_credentials_old_head_check_preserved",
+      "ok": true,
+      "actual": {
+        "oldHeadChecks": [
+          {
+            "id": 159944277578,
+            "status": "completed",
+            "conclusion": "neutral",
+            "external_id": "kobudo-review:v1:1507841567:26:b11197137fc23da358257763ef3b4ffbe0f7f2fe"
+          }
+        ]
+      }
+    },
+    {
+      "name": "recheck_client_credentials_followup_same_comment_id",
+      "ok": true,
+      "actual": {
+        "before": 8058259047,
+        "after": 8058259047
+      }
+    },
+    {
+      "name": "recheck_client_credentials_followup_comment_single",
+      "ok": true,
+      "actual": {
+        "count": 1,
+        "ids": [
+          8058259047
+        ]
+      }
+    },
+    {
+      "name": "recheck_client_credentials_followup_comment_no_findings",
+      "ok": true,
+      "actual": {
+        "commentId": 8058259047,
+        "hasNoFindingsNotice": true,
+        "activeFindingsAnnounced": false,
+        "hasRuleLines": false
+      }
+    },
+    {
+      "name": "recheck_client_credentials_followup_check_success_new_head",
+      "ok": true,
+      "actual": {
+        "followupCheckId": 159944447344,
+        "correctedCheckId": 159944369101
+      }
+    },
+    {
+      "name": "recheck_client_credentials_followup_check_details_url_is_same_comment",
+      "ok": true,
+      "actual": {
+        "detailsUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/26#issuecomment-8058259047",
+        "commentUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/26#issuecomment-8058259047"
+      }
+    },
+    {
+      "name": "recheck_client_credentials_followup_check_new_head",
+      "ok": true,
+      "actual": {
+        "externalId": "kobudo-review:v1:1507841567:26:159381c0b62c6e460a9233c3b13cf07360c6c236",
+        "headSha": "159381c0b62c6e460a9233c3b13cf07360c6c236"
+      }
+    },
+    {
+      "name": "recheck_client_credentials_prior_head_checks_preserved",
+      "ok": true,
+      "actual": {
+        "preservedChecks": [
+          {
+            "id": 159944277578,
+            "status": "completed",
+            "conclusion": "neutral",
+            "external_id": "kobudo-review:v1:1507841567:26:b11197137fc23da358257763ef3b4ffbe0f7f2fe"
+          },
+          {
+            "id": 159944369101,
+            "status": "completed",
+            "conclusion": "success",
+            "external_id": "kobudo-review:v1:1507841567:26:40ddc5fff443bf4e1afa19be443500fd71549dcb"
+          }
+        ]
+      }
+    }
+  ],
+  "evidence": {
+    "health": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "service": "kobudo-web"
+      },
+      "cache_control": "no-store"
+    },
+    "webhook": {
+      "missingSignature": {
+        "status": 401,
+        "body": {
+          "error": "invalid_signature"
+        }
+      },
+      "invalidSignature": {
+        "status": 401,
+        "body": {
+          "error": "invalid_signature"
+        }
+      }
+    },
+    "findingsPr": {
+      "number": 20,
+      "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/20",
+      "branch": "verify/slice1-20261225061540-16e4-findings",
+      "mainSha": "350b5f542e44efbdcefcb54776944ccd6808c04f",
+      "initial": {
+        "headSha": "b85d75b7f914a0777f02f5e046d000aa2ef737a9",
+        "commitUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/commit/b85d75b7f914a0777f02f5e046d000aa2ef737a9",
+        "comment": {
+          "id": 8058184981,
+          "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/20#issuecomment-8058184981",
+          "login": "kobudo-security-staging[bot]",
+          "created_at": "2026-12-25T06:17:22Z",
+          "updated_at": "2026-12-25T06:17:22Z",
+          "body_sha256": "911ab9966b4a87120f7650079513063227483572f6f59a967628acf3f15bddca",
+          "body_bytes": 566,
+          "marker_present": true,
+          "active_findings_announced": true,
+          "no_findings_notice": false,
+          "has_code_fence": false
+        },
+        "check": {
+          "id": 159942829070,
+          "name": "Kobudo Security",
+          "status": "completed",
+          "conclusion": "neutral",
+          "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/20#issuecomment-8058184981",
+          "external_id": "kobudo-review:v1:1507841567:20:b85d75b7f914a0777f02f5e046d000aa2ef737a9",
+          "app": "kobudo-security-staging",
+          "output": {
+            "title": "Revisión de PR con hallazgos",
+            "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 1 hallazgo activo. Por severidad: Alta 1, Media 0, Baja 0.",
+            "has_text": false,
+            "annotations_count": 0
+          }
+        },
+        "commentCount": 1,
+        "checks": [
+          {
+            "id": 159942829070,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "neutral",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/20#issuecomment-8058184981",
+            "external_id": "kobudo-review:v1:1507841567:20:b85d75b7f914a0777f02f5e046d000aa2ef737a9",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR con hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 1 hallazgo activo. Por severidad: Alta 1, Media 0, Baja 0.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          }
+        ]
+      },
+      "correction": {
+        "headSha": "ef23eb344f7b363b603f784cb276cdba2cd26093",
+        "commitUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/commit/ef23eb344f7b363b603f784cb276cdba2cd26093",
+        "comment": {
+          "id": 8058184981,
+          "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/20#issuecomment-8058184981",
+          "login": "kobudo-security-staging[bot]",
+          "created_at": "2026-12-25T06:17:22Z",
+          "updated_at": "2026-12-25T06:17:33Z",
+          "body_sha256": "fdc5647844cb57d9611a8548e122c0240c6bc11e4900ee139a04af3c7f32f039",
+          "body_bytes": 244,
+          "marker_present": true,
+          "active_findings_announced": false,
+          "no_findings_notice": true,
+          "has_code_fence": false
+        },
+        "check": {
+          "id": 159942901485,
+          "name": "Kobudo Security",
+          "status": "completed",
+          "conclusion": "success",
+          "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/20#issuecomment-8058184981",
+          "external_id": "kobudo-review:v1:1507841567:20:ef23eb344f7b363b603f784cb276cdba2cd26093",
+          "app": "kobudo-security-staging",
+          "output": {
+            "title": "Revisión de PR sin hallazgos",
+            "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+            "has_text": false,
+            "annotations_count": 0
+          }
+        },
+        "commentCount": 1,
+        "checks": [
+          {
+            "id": 159942901485,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/20#issuecomment-8058184981",
+            "external_id": "kobudo-review:v1:1507841567:20:ef23eb344f7b363b603f784cb276cdba2cd26093",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          }
+        ]
+      },
+      "followup": {
+        "headSha": "cc38e5b0e48cef12dc3cd4705bc155868956982c",
+        "commitUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/commit/cc38e5b0e48cef12dc3cd4705bc155868956982c",
+        "comment": {
+          "id": 8058184981,
+          "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/20#issuecomment-8058184981",
+          "login": "kobudo-security-staging[bot]",
+          "created_at": "2026-12-25T06:17:22Z",
+          "updated_at": "2026-12-25T06:17:43Z",
+          "body_sha256": "fdc5647844cb57d9611a8548e122c0240c6bc11e4900ee139a04af3c7f32f039",
+          "body_bytes": 244,
+          "marker_present": true,
+          "active_findings_announced": false,
+          "no_findings_notice": true,
+          "has_code_fence": false
+        },
+        "check": {
+          "id": 159942975581,
+          "name": "Kobudo Security",
+          "status": "completed",
+          "conclusion": "success",
+          "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/20#issuecomment-8058184981",
+          "external_id": "kobudo-review:v1:1507841567:20:cc38e5b0e48cef12dc3cd4705bc155868956982c",
+          "app": "kobudo-security-staging",
+          "output": {
+            "title": "Revisión de PR sin hallazgos",
+            "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+            "has_text": false,
+            "annotations_count": 0
+          }
+        },
+        "commentCount": 1,
+        "checks": [
+          {
+            "id": 159942975581,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/20#issuecomment-8058184981",
+            "external_id": "kobudo-review:v1:1507841567:20:cc38e5b0e48cef12dc3cd4705bc155868956982c",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          }
+        ]
+      }
+    },
+    "cleanPr": {
+      "number": 21,
+      "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/21",
+      "branch": "verify/slice1-20261225061540-16e4-clean",
+      "headSha": "1bf0184d55a616240541e4085e0b087b7370e770",
+      "commitUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/commit/1bf0184d55a616240541e4085e0b087b7370e770",
+      "comment": {
+        "id": 8058198279,
+        "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/21#issuecomment-8058198279",
+        "login": "kobudo-security-staging[bot]",
+        "created_at": "2026-12-25T06:17:59Z",
+        "updated_at": "2026-12-25T06:17:59Z",
+        "body_sha256": "fdc5647844cb57d9611a8548e122c0240c6bc11e4900ee139a04af3c7f32f039",
+        "body_bytes": 244,
+        "marker_present": true,
+        "active_findings_announced": false,
+        "no_findings_notice": true,
+        "has_code_fence": false
+      },
+      "check": {
+        "id": 159943083704,
+        "name": "Kobudo Security",
+        "status": "completed",
+        "conclusion": "success",
+        "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/21#issuecomment-8058198279",
+        "external_id": "kobudo-review:v1:1507841567:21:1bf0184d55a616240541e4085e0b087b7370e770",
+        "app": "kobudo-security-staging",
+        "output": {
+          "title": "Revisión de PR sin hallazgos",
+          "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+          "has_text": false,
+          "annotations_count": 0
+        }
+      },
+      "commentCount": 1,
+      "checks": [
+        {
+          "id": 159943083704,
+          "name": "Kobudo Security",
+          "status": "completed",
+          "conclusion": "success",
+          "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/21#issuecomment-8058198279",
+          "external_id": "kobudo-review:v1:1507841567:21:1bf0184d55a616240541e4085e0b087b7370e770",
+          "app": "kobudo-security-staging",
+          "output": {
+            "title": "Revisión de PR sin hallazgos",
+            "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+            "has_text": false,
+            "annotations_count": 0
+          }
+        }
+      ]
+    },
+    "persistentFixtures": [
+      {
+        "key": "python-positive",
+        "vertical": "python",
+        "kind": "positive",
+        "prNumber": 10,
+        "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/10",
+        "branch": "fixture/extension-python-positive",
+        "headSha": "0b116a826bd3694c0e86aff712b33fc99e52ff8c",
+        "expectedRuleIds": [
+          "py-dynamic-code-execution",
+          "py-command-injection"
+        ],
+        "comment": {
+          "id": 8058155107,
+          "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/10#issuecomment-8058155107",
+          "login": "kobudo-security-staging[bot]",
+          "created_at": "2026-12-25T06:15:59Z",
+          "updated_at": "2026-12-25T06:15:59Z",
+          "body_sha256": "9831b8c86e6197e1281070b2d7ae9ff07490e3724d513e8240f592ad77e1fe6f",
+          "body_bytes": 2470,
+          "marker_present": true,
+          "active_findings_announced": true,
+          "no_findings_notice": false,
+          "has_code_fence": false
+        },
+        "check": {
+          "id": 159942251196,
+          "name": "Kobudo Security",
+          "status": "completed",
+          "conclusion": "neutral",
+          "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/10#issuecomment-8058155107",
+          "external_id": "kobudo-review:v1:1507841567:10:0b116a826bd3694c0e86aff712b33fc99e52ff8c",
+          "app": "kobudo-security-staging",
+          "output": {
+            "title": "Revisión de PR con hallazgos",
+            "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 6 hallazgos activos. Por severidad: Alta 6, Media 0, Baja 0.",
+            "has_text": false,
+            "annotations_count": 0
+          }
+        },
+        "commentCount": 1,
+        "checks": [
+          {
+            "id": 159942251196,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "neutral",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/10#issuecomment-8058155107",
+            "external_id": "kobudo-review:v1:1507841567:10:0b116a826bd3694c0e86aff712b33fc99e52ff8c",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR con hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 6 hallazgos activos. Por severidad: Alta 6, Media 0, Baja 0.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          }
+        ]
+      },
+      {
+        "key": "python-negative",
+        "vertical": "python",
+        "kind": "negative",
+        "prNumber": 11,
+        "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/11",
+        "branch": "fixture/extension-python-negative",
+        "headSha": "2c99ccafd9afa2cf3f7f0607ac7d1040bda598fe",
+        "expectedRuleIds": [],
+        "comment": {
+          "id": 8058157275,
+          "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/11#issuecomment-8058157275",
+          "login": "kobudo-security-staging[bot]",
+          "created_at": "2026-12-25T06:16:05Z",
+          "updated_at": "2026-12-25T06:16:05Z",
+          "body_sha256": "fdc5647844cb57d9611a8548e122c0240c6bc11e4900ee139a04af3c7f32f039",
+          "body_bytes": 244,
+          "marker_present": true,
+          "active_findings_announced": false,
+          "no_findings_notice": true,
+          "has_code_fence": false
+        },
+        "check": {
+          "id": 159942297039,
+          "name": "Kobudo Security",
+          "status": "completed",
+          "conclusion": "success",
+          "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/11#issuecomment-8058157275",
+          "external_id": "kobudo-review:v1:1507841567:11:2c99ccafd9afa2cf3f7f0607ac7d1040bda598fe",
+          "app": "kobudo-security-staging",
+          "output": {
+            "title": "Revisión de PR sin hallazgos",
+            "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+            "has_text": false,
+            "annotations_count": 0
+          }
+        },
+        "commentCount": 1,
+        "checks": [
+          {
+            "id": 159942297039,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/11#issuecomment-8058157275",
+            "external_id": "kobudo-review:v1:1507841567:11:2c99ccafd9afa2cf3f7f0607ac7d1040bda598fe",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          }
+        ]
+      },
+      {
+        "key": "php-positive",
+        "vertical": "php",
+        "kind": "positive",
+        "prNumber": 12,
+        "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/12",
+        "branch": "fixture/extension-php-positive",
+        "headSha": "2e4d8d887ab9c92951372697b725c162a99a0955",
+        "expectedRuleIds": [
+          "php-dynamic-code-execution",
+          "php-command-injection"
+        ],
+        "comment": {
+          "id": 8058159633,
+          "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/12#issuecomment-8058159633",
+          "login": "kobudo-security-staging[bot]",
+          "created_at": "2026-12-25T06:16:12Z",
+          "updated_at": "2026-12-25T06:16:12Z",
+          "body_sha256": "3a0efc03651a592f8488d5aa4a560092858451b468732a48a0db6224d3949992",
+          "body_bytes": 2096,
+          "marker_present": true,
+          "active_findings_announced": true,
+          "no_findings_notice": false,
+          "has_code_fence": false
+        },
+        "check": {
+          "id": 159942338284,
+          "name": "Kobudo Security",
+          "status": "completed",
+          "conclusion": "neutral",
+          "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/12#issuecomment-8058159633",
+          "external_id": "kobudo-review:v1:1507841567:12:2e4d8d887ab9c92951372697b725c162a99a0955",
+          "app": "kobudo-security-staging",
+          "output": {
+            "title": "Revisión de PR con hallazgos",
+            "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 5 hallazgos activos. Por severidad: Alta 5, Media 0, Baja 0.",
+            "has_text": false,
+            "annotations_count": 0
+          }
+        },
+        "commentCount": 1,
+        "checks": [
+          {
+            "id": 159942338284,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "neutral",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/12#issuecomment-8058159633",
+            "external_id": "kobudo-review:v1:1507841567:12:2e4d8d887ab9c92951372697b725c162a99a0955",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR con hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 5 hallazgos activos. Por severidad: Alta 5, Media 0, Baja 0.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          }
+        ]
+      },
+      {
+        "key": "php-negative",
+        "vertical": "php",
+        "kind": "negative",
+        "prNumber": 13,
+        "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/13",
+        "branch": "fixture/extension-php-negative",
+        "headSha": "2e224a9e34dd6f8493b802540cdbede7500c891e",
+        "expectedRuleIds": [],
+        "comment": {
+          "id": 8058161756,
+          "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/13#issuecomment-8058161756",
+          "login": "kobudo-security-staging[bot]",
+          "created_at": "2026-12-25T06:16:18Z",
+          "updated_at": "2026-12-25T06:16:18Z",
+          "body_sha256": "fdc5647844cb57d9611a8548e122c0240c6bc11e4900ee139a04af3c7f32f039",
+          "body_bytes": 244,
+          "marker_present": true,
+          "active_findings_announced": false,
+          "no_findings_notice": true,
+          "has_code_fence": false
+        },
+        "check": {
+          "id": 159942384099,
+          "name": "Kobudo Security",
+          "status": "completed",
+          "conclusion": "success",
+          "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/13#issuecomment-8058161756",
+          "external_id": "kobudo-review:v1:1507841567:13:2e224a9e34dd6f8493b802540cdbede7500c891e",
+          "app": "kobudo-security-staging",
+          "output": {
+            "title": "Revisión de PR sin hallazgos",
+            "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+            "has_text": false,
+            "annotations_count": 0
+          }
+        },
+        "commentCount": 1,
+        "checks": [
+          {
+            "id": 159942384099,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/13#issuecomment-8058161756",
+            "external_id": "kobudo-review:v1:1507841567:13:2e224a9e34dd6f8493b802540cdbede7500c891e",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          }
+        ]
+      },
+      {
+        "key": "sql-rls-positive",
+        "vertical": "sql-rls",
+        "kind": "positive",
+        "prNumber": 14,
+        "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/14",
+        "branch": "fixture/extension-sql-rls-positive",
+        "headSha": "ac6237a51e25ff6c5e1d1931e2d9579a7b598220",
+        "expectedRuleIds": [
+          "sql-table-without-rls",
+          "sql-permissive-rls-policy",
+          "sql-migration-rls-removal"
+        ],
+        "comment": {
+          "id": 8058164284,
+          "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/14#issuecomment-8058164284",
+          "login": "kobudo-security-staging[bot]",
+          "created_at": "2026-12-25T06:16:24Z",
+          "updated_at": "2026-12-25T06:16:24Z",
+          "body_sha256": "931449b3bf961913a15063b0106265b58fb279678368ad6ec24f5ee5ece797ec",
+          "body_bytes": 2244,
+          "marker_present": true,
+          "active_findings_announced": true,
+          "no_findings_notice": false,
+          "has_code_fence": false
+        },
+        "check": {
+          "id": 159942426898,
+          "name": "Kobudo Security",
+          "status": "completed",
+          "conclusion": "neutral",
+          "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/14#issuecomment-8058164284",
+          "external_id": "kobudo-review:v1:1507841567:14:ac6237a51e25ff6c5e1d1931e2d9579a7b598220",
+          "app": "kobudo-security-staging",
+          "output": {
+            "title": "Revisión de PR con hallazgos",
+            "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 5 hallazgos activos. Por severidad: Alta 5, Media 0, Baja 0.",
+            "has_text": false,
+            "annotations_count": 0
+          }
+        },
+        "commentCount": 1,
+        "checks": [
+          {
+            "id": 159942426898,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "neutral",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/14#issuecomment-8058164284",
+            "external_id": "kobudo-review:v1:1507841567:14:ac6237a51e25ff6c5e1d1931e2d9579a7b598220",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR con hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 5 hallazgos activos. Por severidad: Alta 5, Media 0, Baja 0.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          }
+        ]
+      },
+      {
+        "key": "sql-rls-negative",
+        "vertical": "sql-rls",
+        "kind": "negative",
+        "prNumber": 15,
+        "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/15",
+        "branch": "fixture/extension-sql-rls-negative",
+        "headSha": "2b3121bae2e994c586fbe267a1765052c066ab33",
+        "expectedRuleIds": [],
+        "comment": {
+          "id": 8058166382,
+          "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/15#issuecomment-8058166382",
+          "login": "kobudo-security-staging[bot]",
+          "created_at": "2026-12-25T06:16:30Z",
+          "updated_at": "2026-12-25T06:16:30Z",
+          "body_sha256": "fdc5647844cb57d9611a8548e122c0240c6bc11e4900ee139a04af3c7f32f039",
+          "body_bytes": 244,
+          "marker_present": true,
+          "active_findings_announced": false,
+          "no_findings_notice": true,
+          "has_code_fence": false
+        },
+        "check": {
+          "id": 159942470296,
+          "name": "Kobudo Security",
+          "status": "completed",
+          "conclusion": "success",
+          "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/15#issuecomment-8058166382",
+          "external_id": "kobudo-review:v1:1507841567:15:2b3121bae2e994c586fbe267a1765052c066ab33",
+          "app": "kobudo-security-staging",
+          "output": {
+            "title": "Revisión de PR sin hallazgos",
+            "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+            "has_text": false,
+            "annotations_count": 0
+          }
+        },
+        "commentCount": 1,
+        "checks": [
+          {
+            "id": 159942470296,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/15#issuecomment-8058166382",
+            "external_id": "kobudo-review:v1:1507841567:15:2b3121bae2e994c586fbe267a1765052c066ab33",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          }
+        ]
+      },
+      {
+        "key": "sql-grants-positive",
+        "vertical": "sql-grants",
+        "kind": "positive",
+        "prNumber": 16,
+        "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/16",
+        "branch": "fixture/extension-sql-grants-positive",
+        "headSha": "fcfbd79ecd8a254aba156d1162dbc9a2deea3504",
+        "expectedRuleIds": [
+          "sql-excessive-privilege-grant",
+          "sql-security-definer-search-path"
+        ],
+        "comment": {
+          "id": 8058168698,
+          "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/16#issuecomment-8058168698",
+          "login": "kobudo-security-staging[bot]",
+          "created_at": "2026-12-25T06:16:36Z",
+          "updated_at": "2026-12-25T06:16:36Z",
+          "body_sha256": "7cfac2f650f5037258924dba2c3865e386f65b4d348821c4f6d4dab09939831e",
+          "body_bytes": 1433,
+          "marker_present": true,
+          "active_findings_announced": true,
+          "no_findings_notice": false,
+          "has_code_fence": false
+        },
+        "check": {
+          "id": 159942511137,
+          "name": "Kobudo Security",
+          "status": "completed",
+          "conclusion": "neutral",
+          "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/16#issuecomment-8058168698",
+          "external_id": "kobudo-review:v1:1507841567:16:fcfbd79ecd8a254aba156d1162dbc9a2deea3504",
+          "app": "kobudo-security-staging",
+          "output": {
+            "title": "Revisión de PR con hallazgos",
+            "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 3 hallazgos activos. Por severidad: Alta 3, Media 0, Baja 0.",
+            "has_text": false,
+            "annotations_count": 0
+          }
+        },
+        "commentCount": 1,
+        "checks": [
+          {
+            "id": 159942511137,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "neutral",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/16#issuecomment-8058168698",
+            "external_id": "kobudo-review:v1:1507841567:16:fcfbd79ecd8a254aba156d1162dbc9a2deea3504",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR con hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 3 hallazgos activos. Por severidad: Alta 3, Media 0, Baja 0.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          }
+        ]
+      },
+      {
+        "key": "sql-grants-negative",
+        "vertical": "sql-grants",
+        "kind": "negative",
+        "prNumber": 17,
+        "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/17",
+        "branch": "fixture/extension-sql-grants-negative",
+        "headSha": "90c1e35cd9f1ff4f813c05c231a247e5e8cb4472",
+        "expectedRuleIds": [],
+        "comment": {
+          "id": 8058171017,
+          "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/17#issuecomment-8058171017",
+          "login": "kobudo-security-staging[bot]",
+          "created_at": "2026-12-25T06:16:43Z",
+          "updated_at": "2026-12-25T06:16:43Z",
+          "body_sha256": "fdc5647844cb57d9611a8548e122c0240c6bc11e4900ee139a04af3c7f32f039",
+          "body_bytes": 244,
+          "marker_present": true,
+          "active_findings_announced": false,
+          "no_findings_notice": true,
+          "has_code_fence": false
+        },
+        "check": {
+          "id": 159942559482,
+          "name": "Kobudo Security",
+          "status": "completed",
+          "conclusion": "success",
+          "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/17#issuecomment-8058171017",
+          "external_id": "kobudo-review:v1:1507841567:17:90c1e35cd9f1ff4f813c05c231a247e5e8cb4472",
+          "app": "kobudo-security-staging",
+          "output": {
+            "title": "Revisión de PR sin hallazgos",
+            "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+            "has_text": false,
+            "annotations_count": 0
+          }
+        },
+        "commentCount": 1,
+        "checks": [
+          {
+            "id": 159942559482,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/17#issuecomment-8058171017",
+            "external_id": "kobudo-review:v1:1507841567:17:90c1e35cd9f1ff4f813c05c231a247e5e8cb4472",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          }
+        ]
+      },
+      {
+        "key": "client-credentials-positive",
+        "vertical": "client-credentials",
+        "kind": "positive",
+        "prNumber": 18,
+        "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/18",
+        "branch": "fixture/extension-client-credentials-positive",
+        "headSha": "09f88d6832a9e49a458e2731bd408500cfe0ddc5",
+        "expectedRuleIds": [
+          "client-exposed-privileged-credential"
+        ],
+        "comment": {
+          "id": 8058173205,
+          "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/18#issuecomment-8058173205",
+          "login": "kobudo-security-staging[bot]",
+          "created_at": "2026-12-25T06:16:49Z",
+          "updated_at": "2026-12-25T06:16:49Z",
+          "body_sha256": "7989ec9a388f05c06e20390a13753924512a5f16cd2962ebe0eb9d73f7c676c7",
+          "body_bytes": 1118,
+          "marker_present": true,
+          "active_findings_announced": true,
+          "no_findings_notice": false,
+          "has_code_fence": false
+        },
+        "check": {
+          "id": 159942599726,
+          "name": "Kobudo Security",
+          "status": "completed",
+          "conclusion": "neutral",
+          "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/18#issuecomment-8058173205",
+          "external_id": "kobudo-review:v1:1507841567:18:09f88d6832a9e49a458e2731bd408500cfe0ddc5",
+          "app": "kobudo-security-staging",
+          "output": {
+            "title": "Revisión de PR con hallazgos",
+            "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 2 hallazgos activos. Por severidad: Alta 2, Media 0, Baja 0.",
+            "has_text": false,
+            "annotations_count": 0
+          }
+        },
+        "commentCount": 1,
+        "checks": [
+          {
+            "id": 159942599726,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "neutral",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/18#issuecomment-8058173205",
+            "external_id": "kobudo-review:v1:1507841567:18:09f88d6832a9e49a458e2731bd408500cfe0ddc5",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR con hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 2 hallazgos activos. Por severidad: Alta 2, Media 0, Baja 0.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          }
+        ]
+      },
+      {
+        "key": "client-credentials-negative",
+        "vertical": "client-credentials",
+        "kind": "negative",
+        "prNumber": 19,
+        "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/19",
+        "branch": "fixture/extension-client-credentials-negative",
+        "headSha": "0cf979eabdd27fc6d7174f11e8404758ec89e5b1",
+        "expectedRuleIds": [],
+        "comment": {
+          "id": 8058175268,
+          "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/19#issuecomment-8058175268",
+          "login": "kobudo-security-staging[bot]",
+          "created_at": "2026-12-25T06:16:55Z",
+          "updated_at": "2026-12-25T06:16:55Z",
+          "body_sha256": "fdc5647844cb57d9611a8548e122c0240c6bc11e4900ee139a04af3c7f32f039",
+          "body_bytes": 244,
+          "marker_present": true,
+          "active_findings_announced": false,
+          "no_findings_notice": true,
+          "has_code_fence": false
+        },
+        "check": {
+          "id": 159942640244,
+          "name": "Kobudo Security",
+          "status": "completed",
+          "conclusion": "success",
+          "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/19#issuecomment-8058175268",
+          "external_id": "kobudo-review:v1:1507841567:19:0cf979eabdd27fc6d7174f11e8404758ec89e5b1",
+          "app": "kobudo-security-staging",
+          "output": {
+            "title": "Revisión de PR sin hallazgos",
+            "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+            "has_text": false,
+            "annotations_count": 0
+          }
+        },
+        "commentCount": 1,
+        "checks": [
+          {
+            "id": 159942640244,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/19#issuecomment-8058175268",
+            "external_id": "kobudo-review:v1:1507841567:19:0cf979eabdd27fc6d7174f11e8404758ec89e5b1",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          }
+        ]
+      }
+    ],
+    "legacyFixtures": [
+      {
+        "key": "legacy-js-resolved",
+        "prNumber": 1,
+        "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/1",
+        "branch": "fixture/template-html-sink",
+        "headSha": "d0fef523e65a265d06647f87bb0e841343e16c26",
+        "expectedRuleIds": [],
+        "comment": {
+          "id": 8015984921,
+          "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/1#issuecomment-8015984921",
+          "login": "kobudo-security-staging[bot]",
+          "created_at": "2026-12-24T01:24:55Z",
+          "updated_at": "2026-12-24T01:29:51Z",
+          "body_sha256": "fdc5647844cb57d9611a8548e122c0240c6bc11e4900ee139a04af3c7f32f039",
+          "body_bytes": 244,
+          "marker_present": true,
+          "active_findings_announced": false,
+          "no_findings_notice": true,
+          "has_code_fence": false
+        },
+        "check": {
+          "id": 159099557767,
+          "name": "Kobudo Security",
+          "status": "completed",
+          "conclusion": "success",
+          "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/1#issuecomment-8015984921",
+          "external_id": "kobudo-review:v1:1507841567:1:d0fef523e65a265d06647f87bb0e841343e16c26",
+          "app": "kobudo-security-staging",
+          "output": {
+            "title": "Revisión de PR sin hallazgos",
+            "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+            "has_text": false,
+            "annotations_count": 0
+          }
+        },
+        "commentCount": 1,
+        "checks": [
+          {
+            "id": 159099557767,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/1#issuecomment-8015984921",
+            "external_id": "kobudo-review:v1:1507841567:1:d0fef523e65a265d06647f87bb0e841343e16c26",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          }
+        ],
+        "recordedOnly": false
+      },
+      {
+        "key": "legacy-contextual-sql",
+        "prNumber": 2,
+        "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/2",
+        "branch": "fixture/contextual-sql",
+        "headSha": "f942b557d0b662b02008700f079967a702961e71",
+        "expectedRuleIds": [],
+        "comment": null,
+        "check": null,
+        "commentCount": 0,
+        "checks": [],
+        "recordedOnly": true
+      },
+      {
+        "key": "legacy-clean",
+        "prNumber": 3,
+        "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/3",
+        "branch": "fixture/clean",
+        "headSha": "c01c37767e5a53ca1b783ae35bcf14d5e7cfa9c8",
+        "expectedRuleIds": [],
+        "comment": {
+          "id": 8016043105,
+          "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/3#issuecomment-8016043105",
+          "login": "kobudo-security-staging[bot]",
+          "created_at": "2026-12-24T01:27:10Z",
+          "updated_at": "2026-12-24T01:27:10Z",
+          "body_sha256": "fdc5647844cb57d9611a8548e122c0240c6bc11e4900ee139a04af3c7f32f039",
+          "body_bytes": 244,
+          "marker_present": true,
+          "active_findings_announced": false,
+          "no_findings_notice": true,
+          "has_code_fence": false
+        },
+        "check": {
+          "id": 159098230312,
+          "name": "Kobudo Security",
+          "status": "completed",
+          "conclusion": "success",
+          "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/3#issuecomment-8016043105",
+          "external_id": "kobudo-review:v1:1507841567:3:c01c37767e5a53ca1b783ae35bcf14d5e7cfa9c8",
+          "app": "kobudo-security-staging",
+          "output": {
+            "title": "Revisión de PR sin hallazgos",
+            "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+            "has_text": false,
+            "annotations_count": 0
+          }
+        },
+        "commentCount": 1,
+        "checks": [
+          {
+            "id": 159098230312,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/3#issuecomment-8016043105",
+            "external_id": "kobudo-review:v1:1507841567:3:c01c37767e5a53ca1b783ae35bcf14d5e7cfa9c8",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          }
+        ],
+        "recordedOnly": false
+      }
+    ],
+    "extensionRechecks": [
+      {
+        "key": "python",
+        "vertical": "python",
+        "prNumber": 22,
+        "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/22",
+        "branch": "verify/slice1-20261225061540-16e4-recheck-python",
+        "filePath": "extension-verify/recheck/python_app.py",
+        "expectedRuleIds": [
+          "py-dynamic-code-execution",
+          "py-command-injection"
+        ],
+        "initial": {
+          "headSha": "b8d59e80804a77abcd93917de00ac75c83fb2d03",
+          "commitUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/commit/b8d59e80804a77abcd93917de00ac75c83fb2d03",
+          "comment": {
+            "id": 8058203208,
+            "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/22#issuecomment-8058203208",
+            "login": "kobudo-security-staging[bot]",
+            "created_at": "2026-12-25T06:18:12Z",
+            "updated_at": "2026-12-25T06:18:12Z",
+            "body_sha256": "7e90826c1bda0317b9bb4e6320699744cd208dedf006445217eba0666c4d54e2",
+            "body_bytes": 2476,
+            "marker_present": true,
+            "active_findings_announced": true,
+            "no_findings_notice": false,
+            "has_code_fence": false
+          },
+          "check": {
+            "id": 159943173139,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "neutral",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/22#issuecomment-8058203208",
+            "external_id": "kobudo-review:v1:1507841567:22:b8d59e80804a77abcd93917de00ac75c83fb2d03",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR con hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 6 hallazgos activos. Por severidad: Alta 6, Media 0, Baja 0.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          },
+          "commentCount": 1,
+          "checks": [
+            {
+              "id": 159943173139,
+              "name": "Kobudo Security",
+              "status": "completed",
+              "conclusion": "neutral",
+              "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/22#issuecomment-8058203208",
+              "external_id": "kobudo-review:v1:1507841567:22:b8d59e80804a77abcd93917de00ac75c83fb2d03",
+              "app": "kobudo-security-staging",
+              "output": {
+                "title": "Revisión de PR con hallazgos",
+                "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 6 hallazgos activos. Por severidad: Alta 6, Media 0, Baja 0.",
+                "has_text": false,
+                "annotations_count": 0
+              }
+            }
+          ]
+        },
+        "correction": {
+          "headSha": "42272951aacdd58ac051b832e26c2d499d445876",
+          "commitUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/commit/42272951aacdd58ac051b832e26c2d499d445876",
+          "comment": {
+            "id": 8058203208,
+            "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/22#issuecomment-8058203208",
+            "login": "kobudo-security-staging[bot]",
+            "created_at": "2026-12-25T06:18:12Z",
+            "updated_at": "2026-12-25T06:18:23Z",
+            "body_sha256": "fdc5647844cb57d9611a8548e122c0240c6bc11e4900ee139a04af3c7f32f039",
+            "body_bytes": 244,
+            "marker_present": true,
+            "active_findings_announced": false,
+            "no_findings_notice": true,
+            "has_code_fence": false
+          },
+          "check": {
+            "id": 159943252902,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/22#issuecomment-8058203208",
+            "external_id": "kobudo-review:v1:1507841567:22:42272951aacdd58ac051b832e26c2d499d445876",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          },
+          "commentCount": 1,
+          "checks": [
+            {
+              "id": 159943252902,
+              "name": "Kobudo Security",
+              "status": "completed",
+              "conclusion": "success",
+              "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/22#issuecomment-8058203208",
+              "external_id": "kobudo-review:v1:1507841567:22:42272951aacdd58ac051b832e26c2d499d445876",
+              "app": "kobudo-security-staging",
+              "output": {
+                "title": "Revisión de PR sin hallazgos",
+                "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+                "has_text": false,
+                "annotations_count": 0
+              }
+            }
+          ]
+        },
+        "followup": {
+          "headSha": "ba389dedf4b4dc1b1d29ff013d4158bcee96e19c",
+          "commitUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/commit/ba389dedf4b4dc1b1d29ff013d4158bcee96e19c",
+          "comment": {
+            "id": 8058203208,
+            "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/22#issuecomment-8058203208",
+            "login": "kobudo-security-staging[bot]",
+            "created_at": "2026-12-25T06:18:12Z",
+            "updated_at": "2026-12-25T06:18:34Z",
+            "body_sha256": "fdc5647844cb57d9611a8548e122c0240c6bc11e4900ee139a04af3c7f32f039",
+            "body_bytes": 244,
+            "marker_present": true,
+            "active_findings_announced": false,
+            "no_findings_notice": true,
+            "has_code_fence": false
+          },
+          "check": {
+            "id": 159943329126,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/22#issuecomment-8058203208",
+            "external_id": "kobudo-review:v1:1507841567:22:ba389dedf4b4dc1b1d29ff013d4158bcee96e19c",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          },
+          "commentCount": 1,
+          "checks": [
+            {
+              "id": 159943329126,
+              "name": "Kobudo Security",
+              "status": "completed",
+              "conclusion": "success",
+              "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/22#issuecomment-8058203208",
+              "external_id": "kobudo-review:v1:1507841567:22:ba389dedf4b4dc1b1d29ff013d4158bcee96e19c",
+              "app": "kobudo-security-staging",
+              "output": {
+                "title": "Revisión de PR sin hallazgos",
+                "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+                "has_text": false,
+                "annotations_count": 0
+              }
+            }
+          ]
+        }
+      },
+      {
+        "key": "php",
+        "vertical": "php",
+        "prNumber": 23,
+        "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/23",
+        "branch": "verify/slice1-20261225061540-16e4-recheck-php",
+        "filePath": "extension-verify/recheck/php_app.php",
+        "expectedRuleIds": [
+          "php-dynamic-code-execution",
+          "php-command-injection"
+        ],
+        "initial": {
+          "headSha": "afa455442540b8abd535f8e02305409871a7218a",
+          "commitUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/commit/afa455442540b8abd535f8e02305409871a7218a",
+          "comment": {
+            "id": 8058217075,
+            "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/23#issuecomment-8058217075",
+            "login": "kobudo-security-staging[bot]",
+            "created_at": "2026-12-25T06:18:50Z",
+            "updated_at": "2026-12-25T06:18:50Z",
+            "body_sha256": "755eec2e655e55c1189fe841e90f9032b7de8d8085ed7260c96a86a4ebf709a2",
+            "body_bytes": 2101,
+            "marker_present": true,
+            "active_findings_announced": true,
+            "no_findings_notice": false,
+            "has_code_fence": false
+          },
+          "check": {
+            "id": 159943436112,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "neutral",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/23#issuecomment-8058217075",
+            "external_id": "kobudo-review:v1:1507841567:23:afa455442540b8abd535f8e02305409871a7218a",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR con hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 5 hallazgos activos. Por severidad: Alta 5, Media 0, Baja 0.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          },
+          "commentCount": 1,
+          "checks": [
+            {
+              "id": 159943436112,
+              "name": "Kobudo Security",
+              "status": "completed",
+              "conclusion": "neutral",
+              "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/23#issuecomment-8058217075",
+              "external_id": "kobudo-review:v1:1507841567:23:afa455442540b8abd535f8e02305409871a7218a",
+              "app": "kobudo-security-staging",
+              "output": {
+                "title": "Revisión de PR con hallazgos",
+                "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 5 hallazgos activos. Por severidad: Alta 5, Media 0, Baja 0.",
+                "has_text": false,
+                "annotations_count": 0
+              }
+            }
+          ]
+        },
+        "correction": {
+          "headSha": "05901f6c66428e772af56302bb6d0a708b874332",
+          "commitUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/commit/05901f6c66428e772af56302bb6d0a708b874332",
+          "comment": {
+            "id": 8058217075,
+            "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/23#issuecomment-8058217075",
+            "login": "kobudo-security-staging[bot]",
+            "created_at": "2026-12-25T06:18:50Z",
+            "updated_at": "2026-12-25T06:19:03Z",
+            "body_sha256": "fdc5647844cb57d9611a8548e122c0240c6bc11e4900ee139a04af3c7f32f039",
+            "body_bytes": 244,
+            "marker_present": true,
+            "active_findings_announced": false,
+            "no_findings_notice": true,
+            "has_code_fence": false
+          },
+          "check": {
+            "id": 159943526315,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/23#issuecomment-8058217075",
+            "external_id": "kobudo-review:v1:1507841567:23:05901f6c66428e772af56302bb6d0a708b874332",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          },
+          "commentCount": 1,
+          "checks": [
+            {
+              "id": 159943526315,
+              "name": "Kobudo Security",
+              "status": "completed",
+              "conclusion": "success",
+              "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/23#issuecomment-8058217075",
+              "external_id": "kobudo-review:v1:1507841567:23:05901f6c66428e772af56302bb6d0a708b874332",
+              "app": "kobudo-security-staging",
+              "output": {
+                "title": "Revisión de PR sin hallazgos",
+                "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+                "has_text": false,
+                "annotations_count": 0
+              }
+            }
+          ]
+        },
+        "followup": {
+          "headSha": "c94ba373c547e85313c091a64d6cc5d503f7cc65",
+          "commitUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/commit/c94ba373c547e85313c091a64d6cc5d503f7cc65",
+          "comment": {
+            "id": 8058217075,
+            "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/23#issuecomment-8058217075",
+            "login": "kobudo-security-staging[bot]",
+            "created_at": "2026-12-25T06:18:50Z",
+            "updated_at": "2026-12-25T06:19:16Z",
+            "body_sha256": "fdc5647844cb57d9611a8548e122c0240c6bc11e4900ee139a04af3c7f32f039",
+            "body_bytes": 244,
+            "marker_present": true,
+            "active_findings_announced": false,
+            "no_findings_notice": true,
+            "has_code_fence": false
+          },
+          "check": {
+            "id": 159943616635,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/23#issuecomment-8058217075",
+            "external_id": "kobudo-review:v1:1507841567:23:c94ba373c547e85313c091a64d6cc5d503f7cc65",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          },
+          "commentCount": 1,
+          "checks": [
+            {
+              "id": 159943616635,
+              "name": "Kobudo Security",
+              "status": "completed",
+              "conclusion": "success",
+              "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/23#issuecomment-8058217075",
+              "external_id": "kobudo-review:v1:1507841567:23:c94ba373c547e85313c091a64d6cc5d503f7cc65",
+              "app": "kobudo-security-staging",
+              "output": {
+                "title": "Revisión de PR sin hallazgos",
+                "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+                "has_text": false,
+                "annotations_count": 0
+              }
+            }
+          ]
+        }
+      },
+      {
+        "key": "sql-rls",
+        "vertical": "sql-rls",
+        "prNumber": 24,
+        "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/24",
+        "branch": "verify/slice1-20261225061540-16e4-recheck-sql-rls",
+        "filePath": "extension-verify/recheck/rls_migration.sql",
+        "expectedRuleIds": [
+          "sql-table-without-rls",
+          "sql-permissive-rls-policy",
+          "sql-migration-rls-removal"
+        ],
+        "initial": {
+          "headSha": "170ebede46cd53c612d95ea2f641c2813103fe03",
+          "commitUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/commit/170ebede46cd53c612d95ea2f641c2813103fe03",
+          "comment": {
+            "id": 8058231872,
+            "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/24#issuecomment-8058231872",
+            "login": "kobudo-security-staging[bot]",
+            "created_at": "2026-12-25T06:19:32Z",
+            "updated_at": "2026-12-25T06:19:32Z",
+            "body_sha256": "a229ea62fae68a619eece3e9ad91e2d027f2cc34b317933ee2fde8b552f87500",
+            "body_bytes": 2269,
+            "marker_present": true,
+            "active_findings_announced": true,
+            "no_findings_notice": false,
+            "has_code_fence": false
+          },
+          "check": {
+            "id": 159943721211,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "neutral",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/24#issuecomment-8058231872",
+            "external_id": "kobudo-review:v1:1507841567:24:170ebede46cd53c612d95ea2f641c2813103fe03",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR con hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 5 hallazgos activos. Por severidad: Alta 5, Media 0, Baja 0.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          },
+          "commentCount": 1,
+          "checks": [
+            {
+              "id": 159943721211,
+              "name": "Kobudo Security",
+              "status": "completed",
+              "conclusion": "neutral",
+              "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/24#issuecomment-8058231872",
+              "external_id": "kobudo-review:v1:1507841567:24:170ebede46cd53c612d95ea2f641c2813103fe03",
+              "app": "kobudo-security-staging",
+              "output": {
+                "title": "Revisión de PR con hallazgos",
+                "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 5 hallazgos activos. Por severidad: Alta 5, Media 0, Baja 0.",
+                "has_text": false,
+                "annotations_count": 0
+              }
+            }
+          ]
+        },
+        "correction": {
+          "headSha": "7c1310a23c1aedd283434d8426239faed70a93fb",
+          "commitUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/commit/7c1310a23c1aedd283434d8426239faed70a93fb",
+          "comment": {
+            "id": 8058231872,
+            "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/24#issuecomment-8058231872",
+            "login": "kobudo-security-staging[bot]",
+            "created_at": "2026-12-25T06:19:32Z",
+            "updated_at": "2026-12-25T06:19:45Z",
+            "body_sha256": "fdc5647844cb57d9611a8548e122c0240c6bc11e4900ee139a04af3c7f32f039",
+            "body_bytes": 244,
+            "marker_present": true,
+            "active_findings_announced": false,
+            "no_findings_notice": true,
+            "has_code_fence": false
+          },
+          "check": {
+            "id": 159943813794,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/24#issuecomment-8058231872",
+            "external_id": "kobudo-review:v1:1507841567:24:7c1310a23c1aedd283434d8426239faed70a93fb",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          },
+          "commentCount": 1,
+          "checks": [
+            {
+              "id": 159943813794,
+              "name": "Kobudo Security",
+              "status": "completed",
+              "conclusion": "success",
+              "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/24#issuecomment-8058231872",
+              "external_id": "kobudo-review:v1:1507841567:24:7c1310a23c1aedd283434d8426239faed70a93fb",
+              "app": "kobudo-security-staging",
+              "output": {
+                "title": "Revisión de PR sin hallazgos",
+                "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+                "has_text": false,
+                "annotations_count": 0
+              }
+            }
+          ]
+        },
+        "followup": {
+          "headSha": "4a51d9b709ddd4b61cc78227cca65042f0496842",
+          "commitUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/commit/4a51d9b709ddd4b61cc78227cca65042f0496842",
+          "comment": {
+            "id": 8058231872,
+            "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/24#issuecomment-8058231872",
+            "login": "kobudo-security-staging[bot]",
+            "created_at": "2026-12-25T06:19:32Z",
+            "updated_at": "2026-12-25T06:19:55Z",
+            "body_sha256": "fdc5647844cb57d9611a8548e122c0240c6bc11e4900ee139a04af3c7f32f039",
+            "body_bytes": 244,
+            "marker_present": true,
+            "active_findings_announced": false,
+            "no_findings_notice": true,
+            "has_code_fence": false
+          },
+          "check": {
+            "id": 159943888091,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/24#issuecomment-8058231872",
+            "external_id": "kobudo-review:v1:1507841567:24:4a51d9b709ddd4b61cc78227cca65042f0496842",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          },
+          "commentCount": 1,
+          "checks": [
+            {
+              "id": 159943888091,
+              "name": "Kobudo Security",
+              "status": "completed",
+              "conclusion": "success",
+              "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/24#issuecomment-8058231872",
+              "external_id": "kobudo-review:v1:1507841567:24:4a51d9b709ddd4b61cc78227cca65042f0496842",
+              "app": "kobudo-security-staging",
+              "output": {
+                "title": "Revisión de PR sin hallazgos",
+                "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+                "has_text": false,
+                "annotations_count": 0
+              }
+            }
+          ]
+        }
+      },
+      {
+        "key": "sql-grants",
+        "vertical": "sql-grants",
+        "prNumber": 25,
+        "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/25",
+        "branch": "verify/slice1-20261225061540-16e4-recheck-sql-grants",
+        "filePath": "extension-verify/recheck/grants_migration.sql",
+        "expectedRuleIds": [
+          "sql-excessive-privilege-grant",
+          "sql-security-definer-search-path"
+        ],
+        "initial": {
+          "headSha": "a4aee055dadcd10c5a35023220699ff1620b9016",
+          "commitUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/commit/a4aee055dadcd10c5a35023220699ff1620b9016",
+          "comment": {
+            "id": 8058245552,
+            "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/25#issuecomment-8058245552",
+            "login": "kobudo-security-staging[bot]",
+            "created_at": "2026-12-25T06:20:11Z",
+            "updated_at": "2026-12-25T06:20:11Z",
+            "body_sha256": "e4287402bb1eb673f121382237067083b72716f4dda27e08085964def3c0a70d",
+            "body_bytes": 1448,
+            "marker_present": true,
+            "active_findings_announced": true,
+            "no_findings_notice": false,
+            "has_code_fence": false
+          },
+          "check": {
+            "id": 159943996280,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "neutral",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/25#issuecomment-8058245552",
+            "external_id": "kobudo-review:v1:1507841567:25:a4aee055dadcd10c5a35023220699ff1620b9016",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR con hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 3 hallazgos activos. Por severidad: Alta 3, Media 0, Baja 0.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          },
+          "commentCount": 1,
+          "checks": [
+            {
+              "id": 159943996280,
+              "name": "Kobudo Security",
+              "status": "completed",
+              "conclusion": "neutral",
+              "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/25#issuecomment-8058245552",
+              "external_id": "kobudo-review:v1:1507841567:25:a4aee055dadcd10c5a35023220699ff1620b9016",
+              "app": "kobudo-security-staging",
+              "output": {
+                "title": "Revisión de PR con hallazgos",
+                "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 3 hallazgos activos. Por severidad: Alta 3, Media 0, Baja 0.",
+                "has_text": false,
+                "annotations_count": 0
+              }
+            }
+          ]
+        },
+        "correction": {
+          "headSha": "b6b4142f340cba383579d1f1c668699feefbb997",
+          "commitUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/commit/b6b4142f340cba383579d1f1c668699feefbb997",
+          "comment": {
+            "id": 8058245552,
+            "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/25#issuecomment-8058245552",
+            "login": "kobudo-security-staging[bot]",
+            "created_at": "2026-12-25T06:20:11Z",
+            "updated_at": "2026-12-25T06:20:22Z",
+            "body_sha256": "fdc5647844cb57d9611a8548e122c0240c6bc11e4900ee139a04af3c7f32f039",
+            "body_bytes": 244,
+            "marker_present": true,
+            "active_findings_announced": false,
+            "no_findings_notice": true,
+            "has_code_fence": false
+          },
+          "check": {
+            "id": 159944076820,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/25#issuecomment-8058245552",
+            "external_id": "kobudo-review:v1:1507841567:25:b6b4142f340cba383579d1f1c668699feefbb997",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          },
+          "commentCount": 1,
+          "checks": [
+            {
+              "id": 159944076820,
+              "name": "Kobudo Security",
+              "status": "completed",
+              "conclusion": "success",
+              "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/25#issuecomment-8058245552",
+              "external_id": "kobudo-review:v1:1507841567:25:b6b4142f340cba383579d1f1c668699feefbb997",
+              "app": "kobudo-security-staging",
+              "output": {
+                "title": "Revisión de PR sin hallazgos",
+                "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+                "has_text": false,
+                "annotations_count": 0
+              }
+            }
+          ]
+        },
+        "followup": {
+          "headSha": "0278e8ea50fe689d2cf0aa3acd82f0b8236f0335",
+          "commitUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/commit/0278e8ea50fe689d2cf0aa3acd82f0b8236f0335",
+          "comment": {
+            "id": 8058245552,
+            "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/25#issuecomment-8058245552",
+            "login": "kobudo-security-staging[bot]",
+            "created_at": "2026-12-25T06:20:11Z",
+            "updated_at": "2026-12-25T06:20:32Z",
+            "body_sha256": "fdc5647844cb57d9611a8548e122c0240c6bc11e4900ee139a04af3c7f32f039",
+            "body_bytes": 244,
+            "marker_present": true,
+            "active_findings_announced": false,
+            "no_findings_notice": true,
+            "has_code_fence": false
+          },
+          "check": {
+            "id": 159944153197,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/25#issuecomment-8058245552",
+            "external_id": "kobudo-review:v1:1507841567:25:0278e8ea50fe689d2cf0aa3acd82f0b8236f0335",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          },
+          "commentCount": 1,
+          "checks": [
+            {
+              "id": 159944153197,
+              "name": "Kobudo Security",
+              "status": "completed",
+              "conclusion": "success",
+              "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/25#issuecomment-8058245552",
+              "external_id": "kobudo-review:v1:1507841567:25:0278e8ea50fe689d2cf0aa3acd82f0b8236f0335",
+              "app": "kobudo-security-staging",
+              "output": {
+                "title": "Revisión de PR sin hallazgos",
+                "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+                "has_text": false,
+                "annotations_count": 0
+              }
+            }
+          ]
+        }
+      },
+      {
+        "key": "client-credentials",
+        "vertical": "client-credentials",
+        "prNumber": 26,
+        "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/26",
+        "branch": "verify/slice1-20261225061540-16e4-recheck-client-credentials",
+        "filePath": "extension-verify/recheck/client_public/.env.example",
+        "expectedRuleIds": [
+          "client-exposed-privileged-credential"
+        ],
+        "initial": {
+          "headSha": "b11197137fc23da358257763ef3b4ffbe0f7f2fe",
+          "commitUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/commit/b11197137fc23da358257763ef3b4ffbe0f7f2fe",
+          "comment": {
+            "id": 8058259047,
+            "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/26#issuecomment-8058259047",
+            "login": "kobudo-security-staging[bot]",
+            "created_at": "2026-12-25T06:20:50Z",
+            "updated_at": "2026-12-25T06:20:50Z",
+            "body_sha256": "4e0fc154e5674aa7063a74b0324349c98a1ec31d1be63023fe2bf1ff28a9c596",
+            "body_bytes": 1134,
+            "marker_present": true,
+            "active_findings_announced": true,
+            "no_findings_notice": false,
+            "has_code_fence": false
+          },
+          "check": {
+            "id": 159944277578,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "neutral",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/26#issuecomment-8058259047",
+            "external_id": "kobudo-review:v1:1507841567:26:b11197137fc23da358257763ef3b4ffbe0f7f2fe",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR con hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 2 hallazgos activos. Por severidad: Alta 2, Media 0, Baja 0.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          },
+          "commentCount": 1,
+          "checks": [
+            {
+              "id": 159944277578,
+              "name": "Kobudo Security",
+              "status": "completed",
+              "conclusion": "neutral",
+              "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/26#issuecomment-8058259047",
+              "external_id": "kobudo-review:v1:1507841567:26:b11197137fc23da358257763ef3b4ffbe0f7f2fe",
+              "app": "kobudo-security-staging",
+              "output": {
+                "title": "Revisión de PR con hallazgos",
+                "summary": "Se revisó el diff actual (1 archivo revisado) y se encontraron 2 hallazgos activos. Por severidad: Alta 2, Media 0, Baja 0.",
+                "has_text": false,
+                "annotations_count": 0
+              }
+            }
+          ]
+        },
+        "correction": {
+          "headSha": "40ddc5fff443bf4e1afa19be443500fd71549dcb",
+          "commitUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/commit/40ddc5fff443bf4e1afa19be443500fd71549dcb",
+          "comment": {
+            "id": 8058259047,
+            "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/26#issuecomment-8058259047",
+            "login": "kobudo-security-staging[bot]",
+            "created_at": "2026-12-25T06:20:50Z",
+            "updated_at": "2026-12-25T06:21:03Z",
+            "body_sha256": "fdc5647844cb57d9611a8548e122c0240c6bc11e4900ee139a04af3c7f32f039",
+            "body_bytes": 244,
+            "marker_present": true,
+            "active_findings_announced": false,
+            "no_findings_notice": true,
+            "has_code_fence": false
+          },
+          "check": {
+            "id": 159944369101,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/26#issuecomment-8058259047",
+            "external_id": "kobudo-review:v1:1507841567:26:40ddc5fff443bf4e1afa19be443500fd71549dcb",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          },
+          "commentCount": 1,
+          "checks": [
+            {
+              "id": 159944369101,
+              "name": "Kobudo Security",
+              "status": "completed",
+              "conclusion": "success",
+              "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/26#issuecomment-8058259047",
+              "external_id": "kobudo-review:v1:1507841567:26:40ddc5fff443bf4e1afa19be443500fd71549dcb",
+              "app": "kobudo-security-staging",
+              "output": {
+                "title": "Revisión de PR sin hallazgos",
+                "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+                "has_text": false,
+                "annotations_count": 0
+              }
+            }
+          ]
+        },
+        "followup": {
+          "headSha": "159381c0b62c6e460a9233c3b13cf07360c6c236",
+          "commitUrl": "https://github.com/Samyproto28/kobudo-staging-fixture/commit/159381c0b62c6e460a9233c3b13cf07360c6c236",
+          "comment": {
+            "id": 8058259047,
+            "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/26#issuecomment-8058259047",
+            "login": "kobudo-security-staging[bot]",
+            "created_at": "2026-12-25T06:20:50Z",
+            "updated_at": "2026-12-25T06:21:14Z",
+            "body_sha256": "fdc5647844cb57d9611a8548e122c0240c6bc11e4900ee139a04af3c7f32f039",
+            "body_bytes": 244,
+            "marker_present": true,
+            "active_findings_announced": false,
+            "no_findings_notice": true,
+            "has_code_fence": false
+          },
+          "check": {
+            "id": 159944447344,
+            "name": "Kobudo Security",
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/26#issuecomment-8058259047",
+            "external_id": "kobudo-review:v1:1507841567:26:159381c0b62c6e460a9233c3b13cf07360c6c236",
+            "app": "kobudo-security-staging",
+            "output": {
+              "title": "Revisión de PR sin hallazgos",
+              "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+              "has_text": false,
+              "annotations_count": 0
+            }
+          },
+          "commentCount": 1,
+          "checks": [
+            {
+              "id": 159944447344,
+              "name": "Kobudo Security",
+              "status": "completed",
+              "conclusion": "success",
+              "details_url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/26#issuecomment-8058259047",
+              "external_id": "kobudo-review:v1:1507841567:26:159381c0b62c6e460a9233c3b13cf07360c6c236",
+              "app": "kobudo-security-staging",
+              "output": {
+                "title": "Revisión de PR sin hallazgos",
+                "summary": "Se revisó el diff actual (1 archivo revisado) sin hallazgos activos.",
+                "has_text": false,
+                "annotations_count": 0
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "cleanup": {
+    "closedPrs": [
+      26,
+      25,
+      24,
+      23,
+      22,
+      21,
+      20
+    ],
+    "deletedBranches": [
+      "verify/slice1-20261225061540-16e4-recheck-client-credentials",
+      "verify/slice1-20261225061540-16e4-recheck-sql-grants",
+      "verify/slice1-20261225061540-16e4-recheck-sql-rls",
+      "verify/slice1-20261225061540-16e4-recheck-php",
+      "verify/slice1-20261225061540-16e4-recheck-python",
+      "verify/slice1-20261225061540-16e4-clean",
+      "verify/slice1-20261225061540-16e4-findings"
+    ],
+    "errors": []
+  },
+  "error": null
+}

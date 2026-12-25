@@ -1,0 +1,210 @@
+{
+  "capturedAt": "2026-12-25T06:16:45.911Z",
+  "runId": "20261225061540-16e4",
+  "repo": "Samyproto28/kobudo-staging-fixture",
+  "mainSha": "350b5f542e44efbdcefcb54776944ccd6808c04f",
+  "legacy": [
+    {
+      "key": "legacy-js-resolved",
+      "number": 1,
+      "state": "open",
+      "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/1",
+      "title": "Fixture: unsafe HTML sink (template fix).",
+      "headBranch": "fixture/template-html-sink",
+      "headSha": "d0fef523e65a265d06647f87bb0e841343e16c26",
+      "expectedRuleIds": [],
+      "mode": "existing-read-only",
+      "expect": "resolved-success",
+      "commentCount": 1,
+      "latestCheckConclusion": "success",
+      "synthetic": true
+    },
+    {
+      "key": "legacy-contextual-sql",
+      "number": 2,
+      "state": "open",
+      "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/2",
+      "title": "Fixture: contextual SQL injection.",
+      "headBranch": "fixture/contextual-sql",
+      "headSha": "f942b557d0b662b02008700f079967a702961e71",
+      "expectedRuleIds": [],
+      "mode": "existing-read-only",
+      "expect": "record-only",
+      "commentCount": 0,
+      "latestCheckConclusion": null,
+      "synthetic": true
+    },
+    {
+      "key": "legacy-clean",
+      "number": 3,
+      "state": "open",
+      "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/3",
+      "title": "Fixture: clean change.",
+      "headBranch": "fixture/clean",
+      "headSha": "c01c37767e5a53ca1b783ae35bcf14d5e7cfa9c8",
+      "expectedRuleIds": [],
+      "mode": "existing-read-only",
+      "expect": "success",
+      "commentCount": 1,
+      "latestCheckConclusion": "success",
+      "synthetic": true
+    }
+  ],
+  "fixtures": [
+    {
+      "key": "python-positive",
+      "vertical": "python",
+      "kind": "positive",
+      "number": 10,
+      "state": "open",
+      "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/10",
+      "title": "Fixture: Python dynamic code and command injection (positive)",
+      "headBranch": "fixture/extension-python-positive",
+      "headSha": "0b116a826bd3694c0e86aff712b33fc99e52ff8c",
+      "filePath": "extension-verify/python/unsafe_app.py",
+      "expectedRuleIds": [
+        "py-dynamic-code-execution",
+        "py-command-injection"
+      ],
+      "synthetic": true
+    },
+    {
+      "key": "python-negative",
+      "vertical": "python",
+      "kind": "negative",
+      "number": 11,
+      "state": "open",
+      "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/11",
+      "title": "Fixture: safe Python patterns (negative)",
+      "headBranch": "fixture/extension-python-negative",
+      "headSha": "2c99ccafd9afa2cf3f7f0607ac7d1040bda598fe",
+      "filePath": "extension-verify/python/safe_app.py",
+      "expectedRuleIds": [],
+      "synthetic": true
+    },
+    {
+      "key": "php-positive",
+      "vertical": "php",
+      "kind": "positive",
+      "number": 12,
+      "state": "open",
+      "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/12",
+      "title": "Fixture: PHP dynamic code and command injection (positive)",
+      "headBranch": "fixture/extension-php-positive",
+      "headSha": "2e4d8d887ab9c92951372697b725c162a99a0955",
+      "filePath": "extension-verify/php/unsafe_app.php",
+      "expectedRuleIds": [
+        "php-dynamic-code-execution",
+        "php-command-injection"
+      ],
+      "synthetic": true
+    },
+    {
+      "key": "php-negative",
+      "vertical": "php",
+      "kind": "negative",
+      "number": 13,
+      "state": "open",
+      "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/13",
+      "title": "Fixture: safe PHP patterns (negative)",
+      "headBranch": "fixture/extension-php-negative",
+      "headSha": "2e224a9e34dd6f8493b802540cdbede7500c891e",
+      "filePath": "extension-verify/php/safe_app.php",
+      "expectedRuleIds": [],
+      "synthetic": true
+    },
+    {
+      "key": "sql-rls-positive",
+      "vertical": "sql-rls",
+      "kind": "positive",
+      "number": 14,
+      "state": "open",
+      "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/14",
+      "title": "Fixture: SQL RLS, policy and migration issues (positive)",
+      "headBranch": "fixture/extension-sql-rls-positive",
+      "headSha": "ac6237a51e25ff6c5e1d1931e2d9579a7b598220",
+      "filePath": "extension-verify/sql/rls_positive.sql",
+      "expectedRuleIds": [
+        "sql-table-without-rls",
+        "sql-permissive-rls-policy",
+        "sql-migration-rls-removal"
+      ],
+      "synthetic": true
+    },
+    {
+      "key": "sql-rls-negative",
+      "vertical": "sql-rls",
+      "kind": "negative",
+      "number": 15,
+      "state": "open",
+      "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/15",
+      "title": "Fixture: RLS enabled with a real policy predicate (negative)",
+      "headBranch": "fixture/extension-sql-rls-negative",
+      "headSha": "2b3121bae2e994c586fbe267a1765052c066ab33",
+      "filePath": "extension-verify/sql/rls_negative.sql",
+      "expectedRuleIds": [],
+      "synthetic": true
+    },
+    {
+      "key": "sql-grants-positive",
+      "vertical": "sql-grants",
+      "kind": "positive",
+      "number": 16,
+      "state": "open",
+      "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/16",
+      "title": "Fixture: excessive grants and unsafe SECURITY DEFINER (positive)",
+      "headBranch": "fixture/extension-sql-grants-positive",
+      "headSha": "fcfbd79ecd8a254aba156d1162dbc9a2deea3504",
+      "filePath": "extension-verify/sql/grants_positive.sql",
+      "expectedRuleIds": [
+        "sql-excessive-privilege-grant",
+        "sql-security-definer-search-path"
+      ],
+      "synthetic": true
+    },
+    {
+      "key": "sql-grants-negative",
+      "vertical": "sql-grants",
+      "kind": "negative",
+      "number": 17,
+      "state": "open",
+      "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/17",
+      "title": "Fixture: scoped grant and hardened SECURITY DEFINER (negative)",
+      "headBranch": "fixture/extension-sql-grants-negative",
+      "headSha": "90c1e35cd9f1ff4f813c05c231a247e5e8cb4472",
+      "filePath": "extension-verify/sql/grants_negative.sql",
+      "expectedRuleIds": [],
+      "synthetic": true
+    },
+    {
+      "key": "client-credentials-positive",
+      "vertical": "client-credentials",
+      "kind": "positive",
+      "number": 18,
+      "state": "open",
+      "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/18",
+      "title": "Fixture: public client privileged credential exposure (positive)",
+      "headBranch": "fixture/extension-client-credentials-positive",
+      "headSha": "09f88d6832a9e49a458e2731bd408500cfe0ddc5",
+      "filePath": "extension-verify/client-public/.env.example",
+      "expectedRuleIds": [
+        "client-exposed-privileged-credential"
+      ],
+      "synthetic": true
+    },
+    {
+      "key": "client-credentials-negative",
+      "vertical": "client-credentials",
+      "kind": "negative",
+      "number": 19,
+      "state": "open",
+      "url": "https://github.com/Samyproto28/kobudo-staging-fixture/pull/19",
+      "title": "Fixture: public anon config and server-only privileged values (negative)",
+      "headBranch": "fixture/extension-client-credentials-negative",
+      "headSha": "0cf979eabdd27fc6d7174f11e8404758ec89e5b1",
+      "filePath": "extension-verify/client-server-only/.env.example",
+      "expectedRuleIds": [],
+      "synthetic": true
+    }
+  ]
+}
