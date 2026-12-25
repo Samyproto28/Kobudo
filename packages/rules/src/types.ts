@@ -4,6 +4,8 @@ export type RuleId =
   | "js-dynamic-code-execution"
   | "js-command-injection"
   | "js-unsafe-html-sink"
+  | "py-dynamic-code-execution"
+  | "py-command-injection"
   | "sql-table-without-rls"
   | "sql-permissive-rls-policy"
   | "sql-migration-rls-removal";

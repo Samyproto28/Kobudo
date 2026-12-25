@@ -1,4 +1,5 @@
 const JS_TS_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"] as const;
+const PYTHON_EXTENSIONS = [".py"] as const;
 const SQL_EXTENSIONS = [".sql"] as const;
 
 function hasExtension(path: string, extensions: readonly string[]): boolean {
@@ -7,6 +8,10 @@ function hasExtension(path: string, extensions: readonly string[]): boolean {
 
 export function isJsTsPath(path: string): boolean {
   return hasExtension(path, JS_TS_EXTENSIONS);
+}
+
+export function isPythonPath(path: string): boolean {
+  return hasExtension(path, PYTHON_EXTENSIONS);
 }
 
 export function isSqlPath(path: string): boolean {
