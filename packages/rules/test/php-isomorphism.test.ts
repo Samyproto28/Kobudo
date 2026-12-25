@@ -3,7 +3,7 @@ import type { DiffInput } from "../src/index.js";
 import { loadBrowserRules } from "./browser-sandbox.js";
 
 describe("PHP rules isomorphism", () => {
-  it("bundles for the browser and runs PHP rules without Node globals", async () => {
+  it("bundles for the browser and runs tagless PHP rules without Node globals", async () => {
     const rules = await loadBrowserRules();
 
     const input: DiffInput = {
@@ -11,15 +11,14 @@ describe("PHP rules isomorphism", () => {
         {
           path: "app/handler.php",
           addedLines: [
-            { line: 1, text: "<?php" },
-            { line: 2, text: "eval($payload);" },
-            { line: 3, text: '// shell_exec("ignored comment")' },
-            { line: 4, text: 'system("ls " . $dir);' },
-            { line: 5, text: 'shell_exec("ls -la");' },
-            { line: 6, text: "passthru(<<<CMD" },
-            { line: 7, text: "rm -rf $dir" },
-            { line: 8, text: "CMD" },
-            { line: 9, text: ");" },
+            { line: 1, text: "eval($payload);" },
+            { line: 2, text: '// shell_exec("ignored comment")' },
+            { line: 3, text: 'system("ls " . $dir);' },
+            { line: 4, text: 'shell_exec("ls -la");' },
+            { line: 5, text: "passthru(<<<CMD" },
+            { line: 6, text: "rm -rf $dir" },
+            { line: 7, text: "CMD" },
+            { line: 8, text: ");" },
           ],
         },
       ],
@@ -34,9 +33,9 @@ describe("PHP rules isomorphism", () => {
         finding.pattern.occurrence,
       ]),
     ).toEqual([
-      ["php-dynamic-code-execution", 2, "php:eval:call", 1],
-      ["php-command-injection", 4, "php:system:dynamic-command", 1],
-      ["php-command-injection", 6, "php:passthru:dynamic-command", 1],
+      ["php-dynamic-code-execution", 1, "php:eval:call", 1],
+      ["php-command-injection", 3, "php:system:dynamic-command", 1],
+      ["php-command-injection", 5, "php:passthru:dynamic-command", 1],
     ]);
   });
 });

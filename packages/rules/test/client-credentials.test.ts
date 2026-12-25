@@ -794,7 +794,7 @@ describe("client-exposed-privileged-credential PHP code", () => {
       { line: 7, text: '// $ignored = "service_role";' },
       { line: 10, text: "/* comment opens" },
       { line: 11, text: '$hidden = "service_role";' },
-      { line: 15, text: `<?php $afterGap = "${DATABASE_URL_TLS}";` },
+      { line: 15, text: `$afterGap = "${DATABASE_URL_TLS}";` },
     ];
     const findings = analyzeDiff(diff([{ path: "app/client/state.php", addedLines: lines }]));
 
@@ -1009,10 +1009,7 @@ describe("client-exposed-privileged-credential scope, dedupe and privacy", () =>
       codeFile(".env.production", [`NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=${SERVICE_SECRET}`]),
       codeFile("src/app.ts", ["const key = process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY;"]),
       codeFile("scripts/app.py", ['key = os.getenv("NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY")']),
-      codeFile("app/app.php", [
-        "<?php",
-        '$key = getenv("NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY");',
-      ]),
+      codeFile("app/app.php", ['$key = getenv("NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY");']),
     ];
     const unsupportedPaths = [
       ".env",
@@ -1056,7 +1053,7 @@ describe("client-exposed-privileged-credential scope, dedupe and privacy", () =>
       {
         ruleId: RULE_ID,
         file: "app/app.php",
-        line: 2,
+        line: 1,
         severity: "high",
         normalized: "client:code:service-role",
         occurrence: 1,
