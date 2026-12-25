@@ -19,15 +19,16 @@ Opening a pull request in the staging fixture repository produces a deterministi
 
 Preconditions:
 
-- `doctor.mjs` exits `0`; the App is installed with exact permissions and staging webhook URL.
+- `doctor.mjs --run-id "$RUN_ID"` exits `0`; the App is installed with exact permissions and staging webhook URL.
 - `gh` is authenticated as a user with write access to `Samyproto28/kobudo-staging-fixture`.
 - Main branch exists in the fixture repo; no fixture PR is reused for an initial finding assertion.
+- The run's persistent fixtures were seeded with `node .claude/skills/verify/scripts/seed-fixtures.mjs --run-id "$RUN_ID"` so `verification/evidence/slice-1-esqueleto/extension-$RUN_ID/fixture-prs.json` exists.
 
-- **Run the findings path.** Create a disposable `verify/slice1-<run-id>-findings` branch and PR with `src/verify-html-sink.ts` containing `el.innerHTML = message;`. Run `node .claude/skills/verify/scripts/verify-staging.mjs --evidence-dir verification/evidence/slice-1-esqueleto`. Require one marker comment containing `Hallazgos activos: 1.`, `js-unsafe-html-sink`, the file and line, explanation and impact, and no raw code block.
-- **Assert the findings Check.** Read `GET repos/Samyproto28/kobudo-staging-fixture/commits/<head-sha>/check-runs` with `gh api`. Require one `Kobudo Security` Check with `status: completed`, `conclusion: neutral`, title `Revisión de PR con hallazgos`, summary with severity counts, `details_url` equal to the comment URL and no `output.text`.
+- **Run the findings path.** Create a disposable `verify/slice1-<run-id>-findings` branch and PR with `src/verify-html-sink.ts` containing `el.innerHTML = message;`. Run `node .claude/skills/verify/scripts/verify-staging.mjs --run-id "$RUN_ID"`. Require one marker comment containing `Hallazgos activos: 1.`, `js-unsafe-html-sink`, the file and line, explanation and impact, and no raw code block or raw source line. Results go to `verification/evidence/slice-1-esqueleto/extension-$RUN_ID/result.json` and `summary.md`.
+- **Assert the findings Check.** Read `GET repos/Samyproto28/kobudo-staging-fixture/commits/<head-sha>/check-runs` with `gh api`. Require one `Kobudo Security` Check with `status: completed`, `conclusion: neutral`, title `Revisión de PR con hallazgos`, summary with severity counts, `details_url` equal to the comment URL and no `output.text` or annotations.
 - **Run the clean path.** Let the harness open a disposable `verify/slice1-<run-id>-clean` branch and PR with safe TypeScript. Require one marker comment saying the review completed without findings, and one completed `Kobudo Security` Check with `conclusion: success`, title `Revisión de PR sin hallazgos` and `details_url` equal to the comment URL.
 - **Confirm the single comment.** Query `gh api repos/Samyproto28/kobudo-staging-fixture/issues/<pr>/comments --jq '[.[] | select(.body | contains("<!-- kobudo-security:review -->"))] | length'`. Expect `1` for each verification PR.
-- **Inspect evidence.** Read `verification/evidence/slice-1-esqueleto/result.json` and `summary.md`; require every assertion `ok: true` and cleanup errors empty.
+- **Inspect evidence.** Read `verification/evidence/slice-1-esqueleto/extension-$RUN_ID/result.json` and `summary.md`; require every assertion `ok: true` and cleanup errors empty. Evidence contains comment IDs, URLs, SHAs, safe flags or hashes and Check conclusions, never full comment bodies, raw code or secrets.
 
 ## Gotchas
 
@@ -37,3 +38,4 @@ Preconditions:
 - A resolved finding is terminal for that PR. Reusing fixture PR #1 after its correction cannot test the initial finding path; create a fresh disposable PR.
 - `verify-staging.mjs` closes verification PRs and deletes branches in cleanup, but comment and Check URLs remain as evidence on the closed PRs.
 - `output.text` must stay empty; V1 Check is basic and exposes no structured JSON for agents.
+- Never write this run's evidence into the historical `verification/evidence/slice-1-esqueleto/doctor.json`, `result.json`, `summary.md` or `fixture-prs.json`; the run-id folder is always `extension-$RUN_ID`.
