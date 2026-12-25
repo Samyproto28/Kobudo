@@ -275,7 +275,7 @@ describe("Seam 2 first review: signed webhook -> job -> worker pass -> single co
             patch: "@@ -0,0 +1 @@\n+eval(ignoredExtension);",
           },
           {
-            path: "scripts/tool.py",
+            path: "scripts/tool.txt",
             patch: "@@ -0,0 +1 @@\n+exec(command);",
           },
           {

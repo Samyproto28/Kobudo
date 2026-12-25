@@ -187,7 +187,7 @@ describe("analyzeDiff", () => {
     const unsupported = [
       "README.md",
       "data.json",
-      "scripts/run.py",
+      "scripts/run.pyc",
       "src/App.vue",
       "styles/app.css",
       "src/notes.txt",
@@ -402,6 +402,8 @@ describe("analyzeDiff", () => {
       "js-unsafe-html-sink",
       "php-command-injection",
       "php-dynamic-code-execution",
+      "py-command-injection",
+      "py-dynamic-code-execution",
       "sql-migration-rls-removal",
       "sql-permissive-rls-policy",
       "sql-table-without-rls",

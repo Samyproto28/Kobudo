@@ -507,6 +507,14 @@ describe("PHP rules integration in analyzeDiff", () => {
         occurrence: 1,
       },
       {
+        ruleId: "py-dynamic-code-execution",
+        file: "scripts/tool.py",
+        line: 1,
+        severity: "high",
+        normalized: "py:eval:call",
+        occurrence: 1,
+      },
+      {
         ruleId: "js-dynamic-code-execution",
         file: "src/handler.ts",
         line: 1,
@@ -795,6 +803,16 @@ const ALLOWED_NORMALIZED = new Set([
   "php:passthru:dynamic-command",
   "php:popen:dynamic-command",
   "php:proc_open:dynamic-command",
+  "py:eval:call",
+  "py:exec:call",
+  "py:compile:call",
+  "py:os.system:dynamic-command",
+  "py:os.popen:dynamic-command",
+  "py:subprocess.run:dynamic-command",
+  "py:subprocess.Popen:dynamic-command",
+  "py:subprocess.call:dynamic-command",
+  "py:subprocess.check_call:dynamic-command",
+  "py:subprocess.check_output:dynamic-command",
   "sql:table-public:no-rls",
   "sql:policy:using-true:anon",
   "sql:policy:using-true:authenticated",
@@ -930,14 +948,17 @@ describe("seeded property/fuzz on arbitrary DiffInput", () => {
         ).toBe(expectedOccurrence);
 
         const isPhp = finding.file.endsWith(".php");
+        const isPy = finding.file.endsWith(".py");
         const isSql = finding.file.endsWith(".sql");
         const isJs = JS_EXTENSIONS.some((extension) => finding.file.endsWith(extension));
         expect(
-          isPhp || isSql || isJs,
+          isPhp || isPy || isSql || isJs,
           `seed ${seed} unsupported path ${finding.file}`,
         ).toBe(true);
         if (isPhp) {
           expect(finding.ruleId.startsWith("php-"), `seed ${seed} php dispatch`).toBe(true);
+        } else if (isPy) {
+          expect(finding.ruleId.startsWith("py-"), `seed ${seed} py dispatch`).toBe(true);
         } else if (isSql) {
           expect(finding.ruleId.startsWith("sql-"), `seed ${seed} sql dispatch`).toBe(true);
         } else {

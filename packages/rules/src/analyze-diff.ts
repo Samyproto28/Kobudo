@@ -1,17 +1,14 @@
-import { isJsTsPath, isPhpPath, isSqlPath } from "./file-kinds.js";
+import { isJsTsPath, isPhpPath, isPythonPath, isSqlPath } from "./file-kinds.js";
 import { RULES } from "./rules/index.js";
 import type { DiffInput, RuleFinding, RuleId } from "./types.js";
 
-const PHP_RULE_IDS: ReadonlySet<RuleId> = new Set<RuleId>([
-  "php-dynamic-code-execution",
-  "php-command-injection",
-]);
-
-const SQL_RULE_IDS: ReadonlySet<RuleId> = new Set<RuleId>([
-  "sql-table-without-rls",
-  "sql-permissive-rls-policy",
-  "sql-migration-rls-removal",
-]);
+function ruleSupportsPath(ruleId: RuleId, path: string): boolean {
+  if (ruleId.startsWith("js-")) return isJsTsPath(path);
+  if (ruleId.startsWith("php-")) return isPhpPath(path);
+  if (ruleId.startsWith("py-")) return isPythonPath(path);
+  if (ruleId.startsWith("sql-")) return isSqlPath(path);
+  return false;
+}
 
 function compareStrings(a: string, b: string): number {
   if (a < b) return -1;
@@ -20,26 +17,16 @@ function compareStrings(a: string, b: string): number {
 }
 
 export function analyzeDiff(input: DiffInput): readonly RuleFinding[] {
-  const jsInput: DiffInput = {
-    files: input.files.filter((file) => isJsTsPath(file.path)),
-  };
-  const phpInput: DiffInput = {
-    files: input.files.filter((file) => isPhpPath(file.path)),
-  };
-  const sqlInput: DiffInput = {
-    files: input.files.filter((file) => isSqlPath(file.path)),
-  };
-
   const seen = new Set<string>();
   const findings: RuleFinding[] = [];
 
   for (const rule of RULES) {
-    const scopedInput = SQL_RULE_IDS.has(rule.id)
-      ? sqlInput
-      : PHP_RULE_IDS.has(rule.id)
-        ? phpInput
-        : jsInput;
-    for (const match of rule.evaluate(scopedInput)) {
+    const filesForRule = input.files.filter((file) =>
+      ruleSupportsPath(rule.id, file.path),
+    );
+    if (filesForRule.length === 0) continue;
+
+    for (const match of rule.evaluate({ files: filesForRule })) {
       const dedupeKey = [
         match.ruleId,
         match.file,

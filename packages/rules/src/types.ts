@@ -6,6 +6,8 @@ export type RuleId =
   | "js-unsafe-html-sink"
   | "php-dynamic-code-execution"
   | "php-command-injection"
+  | "py-dynamic-code-execution"
+  | "py-command-injection"
   | "sql-table-without-rls"
   | "sql-permissive-rls-policy"
   | "sql-migration-rls-removal";
