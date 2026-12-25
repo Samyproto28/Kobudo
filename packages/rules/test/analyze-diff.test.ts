@@ -187,7 +187,7 @@ describe("analyzeDiff", () => {
     const unsupported = [
       "README.md",
       "data.json",
-      "scripts/run.py",
+      "scripts/run.pyc",
       "src/App.vue",
       "styles/app.css",
       "src/notes.txt",
@@ -395,11 +395,21 @@ describe("analyzeDiff", () => {
     ]);
   });
 
-  it("exposes the three high-severity rules with canonical in-memory descriptors", () => {
+  it("exposes the high-severity rules with canonical in-memory descriptors", () => {
     expect(RULES.map((rule) => rule.id).sort()).toEqual([
+      "client-exposed-privileged-credential",
       "js-command-injection",
       "js-dynamic-code-execution",
       "js-unsafe-html-sink",
+      "php-command-injection",
+      "php-dynamic-code-execution",
+      "py-command-injection",
+      "py-dynamic-code-execution",
+      "sql-excessive-privilege-grant",
+      "sql-migration-rls-removal",
+      "sql-permissive-rls-policy",
+      "sql-security-definer-search-path",
+      "sql-table-without-rls",
     ]);
     expect(RULES.every((rule) => rule.severity === "high")).toBe(true);
 

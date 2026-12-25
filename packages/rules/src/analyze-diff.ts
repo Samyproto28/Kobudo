@@ -1,12 +1,6 @@
 import { RULES } from "./rules/index.js";
 import type { DiffInput, RuleFinding } from "./types.js";
 
-const SUPPORTED_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"] as const;
-
-function isSupportedFile(path: string): boolean {
-  return SUPPORTED_EXTENSIONS.some((extension) => path.endsWith(extension));
-}
-
 function compareStrings(a: string, b: string): number {
   if (a < b) return -1;
   if (a > b) return 1;
@@ -14,15 +8,11 @@ function compareStrings(a: string, b: string): number {
 }
 
 export function analyzeDiff(input: DiffInput): readonly RuleFinding[] {
-  const supportedInput: DiffInput = {
-    files: input.files.filter((file) => isSupportedFile(file.path)),
-  };
-
   const seen = new Set<string>();
   const findings: RuleFinding[] = [];
 
   for (const rule of RULES) {
-    for (const match of rule.evaluate(supportedInput)) {
+    for (const match of rule.evaluate(input)) {
       const dedupeKey = [
         match.ruleId,
         match.file,

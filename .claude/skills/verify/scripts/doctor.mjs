@@ -11,11 +11,19 @@ import {
   loadEnvLocal,
   parseCliArgs,
   resolveBaseUrl,
+  resolveDoctorOutput,
   resolveRepo,
   writeTextFile,
 } from './lib.mjs';
 
 const args = parseCliArgs(process.argv.slice(2));
+let doctorOutput;
+try {
+  doctorOutput = resolveDoctorOutput(args);
+} catch (error) {
+  process.stderr.write(`doctor: ${error.message}\n`);
+  process.exit(1);
+}
 const baseUrl = resolveBaseUrl(args);
 const repo = resolveRepo(args);
 const checks = [];
@@ -234,12 +242,13 @@ const result = {
   checkedAt: new Date().toISOString(),
   baseUrl,
   repo,
+  runId: doctorOutput.runId,
   checks,
 };
 
 const output = `${JSON.stringify(result, null, 2)}\n`;
-if (typeof args.out === 'string') {
-  writeTextFile(args.out, output);
+if (doctorOutput.outputPath) {
+  writeTextFile(doctorOutput.outputPath, output);
 }
 process.stdout.write(output);
 process.exit(result.ok ? 0 : 1);

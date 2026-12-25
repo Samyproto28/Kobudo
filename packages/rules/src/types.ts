@@ -3,7 +3,17 @@ export type Severity = "high" | "medium" | "low";
 export type RuleId =
   | "js-dynamic-code-execution"
   | "js-command-injection"
-  | "js-unsafe-html-sink";
+  | "js-unsafe-html-sink"
+  | "php-dynamic-code-execution"
+  | "php-command-injection"
+  | "py-dynamic-code-execution"
+  | "py-command-injection"
+  | "sql-table-without-rls"
+  | "sql-permissive-rls-policy"
+  | "sql-excessive-privilege-grant"
+  | "sql-security-definer-search-path"
+  | "sql-migration-rls-removal"
+  | "client-exposed-privileged-credential";
 
 export interface AddedLine {
   readonly line: number;

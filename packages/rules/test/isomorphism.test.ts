@@ -1,10 +1,9 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import vm from "node:vm";
-import { build } from "esbuild";
 import { describe, expect, it } from "vitest";
-import type { DiffInput, RuleFinding } from "../src/index.js";
+import type { DiffInput } from "../src/index.js";
+import { loadBrowserRules } from "./browser-sandbox.js";
 
 const packageRoot = fileURLToPath(new URL("..", import.meta.url));
 const sourceRoot = path.join(packageRoot, "src");
@@ -78,7 +77,8 @@ describe("isomorphism", () => {
     const files = await listSourceFiles();
     expect(files.length).toBeGreaterThan(0);
 
-    const specifierPattern = /(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s*)["']([^"']+)["']/g;
+    const specifierPattern =
+      /(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+)["']([^"']+)["']/g;
     const forbiddenIdentifier =
       /\b(process|Buffer|global|require|__dirname|__filename|module|exports|fetch|XMLHttpRequest|WebSocket|EventSource|crypto|performance|setTimeout|setInterval|setImmediate|queueMicrotask|Date|Deno|Bun|localStorage|sessionStorage|document|window|navigator|importScripts)\b/;
 
@@ -98,28 +98,7 @@ describe("isomorphism", () => {
   });
 
   it("bundles for the browser and runs without Node globals", async () => {
-    const result = await build({
-      entryPoints: [path.join(sourceRoot, "index.ts")],
-      bundle: true,
-      format: "iife",
-      globalName: "KobudoRules",
-      platform: "browser",
-      write: false,
-      logLevel: "silent",
-    });
-    const bundle = result.outputFiles?.[0]?.text;
-    expect(bundle).toBeDefined();
-
-    const sandbox: Record<string, unknown> = {};
-    vm.createContext(sandbox);
-    expect(vm.runInContext("typeof process", sandbox)).toBe("undefined");
-    expect(vm.runInContext("typeof require", sandbox)).toBe("undefined");
-    vm.runInContext(bundle ?? "", sandbox);
-
-    const rules = sandbox.KobudoRules as {
-      analyzeDiff(input: DiffInput): readonly RuleFinding[];
-    };
-    expect(typeof rules.analyzeDiff).toBe("function");
+    const rules = await loadBrowserRules();
 
     const input: DiffInput = {
       files: [

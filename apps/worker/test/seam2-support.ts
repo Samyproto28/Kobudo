@@ -1,4 +1,5 @@
 import { createHash, createHmac } from "node:crypto";
+import { expect } from "vitest";
 import { handleGitHubWebhook } from "../src/application/handle-github-webhook.js";
 import {
   processNextReviewJob,
@@ -25,6 +26,7 @@ export const HMAC_SECRET = "dummy-finding-hmac-secret-ticket05";
 export const HEAD_A = "a".repeat(40);
 export const HEAD_B = "b".repeat(40);
 export const HEAD_C = "c".repeat(40);
+export const HEAD_D = "d".repeat(40);
 export const REF: RepoPullRequestRef = {
   installationId: 101,
   repositoryId: 202,
@@ -77,6 +79,25 @@ export function makeSnapshot(
   headSha: string = HEAD_A,
 ): PullRequestSnapshot {
   return { ref: REF, headSha, htmlUrl: PR_HTML_URL, files };
+}
+
+export interface AddedFileInput {
+  readonly path: string;
+  readonly lines: readonly string[];
+}
+
+export function makeAddedFilePatch(lines: readonly string[]): string {
+  return [`@@ -0,0 +1,${lines.length} @@`, ...lines.map((line) => `+${line}`)].join("\n");
+}
+
+export function makeFileSnapshot(
+  files: readonly AddedFileInput[],
+  headSha: string = HEAD_A,
+): PullRequestSnapshot {
+  return makeSnapshot(
+    files.map((file) => ({ path: file.path, patch: makeAddedFilePatch(file.lines) })),
+    headSha,
+  );
 }
 
 export function expectedFingerprint(normalized: string): string {
@@ -198,4 +219,44 @@ export async function createSeam2Context(): Promise<Seam2Context> {
     jobRow,
     close: () => db.close(),
   };
+}
+
+export function expectNoLeaks(
+  label: string,
+  text: string,
+  forbidden: readonly string[],
+): void {
+  for (const value of forbidden) {
+    expect(text, `${label} leaked raw value ${value}`).not.toContain(value);
+  }
+}
+
+export async function readDatabaseDump(context: Seam2Context): Promise<string> {
+  const tables = await Promise.all([
+    context.db.client.query("SELECT * FROM jobs"),
+    context.db.client.query("SELECT * FROM review_runs"),
+    context.db.client.query("SELECT * FROM pull_request_states"),
+    context.db.client.query("SELECT * FROM findings"),
+  ]);
+  return JSON.stringify(tables.map((table) => table.rows));
+}
+
+export function analyticsRecorderDump(context: Seam2Context): string {
+  return JSON.stringify({
+    events: context.analyticsRecorder.events,
+    violations: context.analyticsRecorder.violations,
+  });
+}
+
+export function capturedLogsDump(context: Seam2Context): string {
+  return JSON.stringify(context.logEvents);
+}
+
+export function githubEvidenceDump(context: Seam2Context): string {
+  return JSON.stringify({
+    comments: context.github.commentsFor(REF),
+    checks: context.github.checksFor(REF),
+    commentCalls: context.github.commentCalls,
+    checkCalls: context.github.checkCalls,
+  });
 }
