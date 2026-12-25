@@ -250,6 +250,126 @@ function assertNoFindingsComment(prefix, rawComment, comment) {
   });
 }
 
+
+function findCompletedCheck(checks, conclusion) {
+  return checks.find((check) => check.status === 'completed' && check.conclusion === conclusion) ?? null;
+}
+
+function assertCommentSingle(name, count, comments) {
+  assert(name, count === 1, { count, ids: comments.map((comment) => comment.id) });
+}
+
+function assertSingleCheck(name, checks) {
+  assert(name, checks.length === 1, {
+    count: checks.length,
+    ids: checks.map((check) => check.id),
+  });
+}
+
+function assertCompletedCheck(name, check, conclusion) {
+  assert(name, check?.status === 'completed' && check?.conclusion === conclusion, {
+    checkId: check?.id ?? null,
+    status: check?.status ?? null,
+    conclusion: check?.conclusion ?? null,
+  });
+}
+
+function assertSuccessCheckPresent(name, checks) {
+  assert(name, findCompletedCheck(checks, 'success') !== null, {
+    checkIds: checks.map((check) => check.id),
+    conclusions: checks.map((check) => check.conclusion),
+  });
+}
+
+function assertCheckDetailsUrlIsComment(name, check, comment) {
+  assert(
+    name,
+    Boolean(check && comment) && check.details_url === comment.url,
+    { detailsUrl: check?.details_url ?? null, commentUrl: comment?.url ?? null },
+  );
+}
+
+function assertCheckNoStructuredOutput(name, check) {
+  assert(name, checkNoStructuredOutput(check), checkOutputSummary(check));
+}
+
+function assertCheckExternalIdForHead(name, check, headSha) {
+  assert(name, check?.external_id?.endsWith(headSha) === true, {
+    externalId: check?.external_id ?? null,
+    headSha,
+  });
+}
+
+function assertCommentExplanationAndImpact(name, rawComment, comment) {
+  const hasExplanation = rawComment.body.includes('**Explicación:**');
+  const hasImpact = rawComment.body.includes('**Impacto:**');
+  assert(name, hasExplanation && hasImpact, {
+    commentId: comment?.id ?? null,
+    hasExplanation,
+    hasImpact,
+  });
+}
+
+function assertCommentRuleIds(name, rawComment, expectedRuleIds) {
+  const presentRules = expectedRuleIds.filter((ruleId) =>
+    commentMentionsRule(rawComment.body, ruleId),
+  );
+  assert(name, presentRules.length === expectedRuleIds.length, {
+    expected: expectedRuleIds,
+    present: presentRules,
+  });
+}
+
+function assertCommentLocations(name, rawComment, expectedFiles) {
+  const presentLocations = expectedFiles.filter((filePath) =>
+    commentMentionsLocation(rawComment.body, filePath),
+  );
+  assert(name, presentLocations.length === expectedFiles.length, {
+    expected: expectedFiles,
+    present: presentLocations,
+  });
+}
+
+function assertOldHeadCheckPreserved(name, checks, initialCheck) {
+  assert(
+    name,
+    checks.some((check) => check.id === initialCheck?.id && check.conclusion === 'neutral'),
+    {
+      oldHeadChecks: checks.map((check) => ({
+        id: check.id,
+        status: check.status,
+        conclusion: check.conclusion,
+        external_id: check.external_id,
+      })),
+    },
+  );
+}
+
+function assertPriorHeadChecksPreserved(name, checks, initialCheck, correctionCheck) {
+  assert(
+    name,
+    checks.some((check) => check.id === initialCheck?.id && check.conclusion === 'neutral') &&
+      checks.some(
+        (check) => check.id === correctionCheck?.id && check.conclusion === 'success',
+      ),
+    {
+      preservedChecks: checks.map((check) => ({
+        id: check.id,
+        status: check.status,
+        conclusion: check.conclusion,
+        external_id: check.external_id,
+      })),
+    },
+  );
+}
+
+function assertNewHeadCheckSuccess(name, check, previousCheck) {
+  assert(name, Boolean(check) && check.id !== previousCheck?.id, {
+    followupCheckId: check?.id ?? null,
+    correctedCheckId: previousCheck?.id ?? null,
+  });
+}
+
 async function createBranch(branch, sha) {
   assertDisposableVerifyBranch(branch);
   ghApi(repoPath('/git/refs'), {
@@ -407,10 +527,7 @@ async function assertPersistentFixture(definition, entry) {
   const comment = snapshot.comments[0] ?? null;
   const check = snapshot.checks[0] ?? null;
 
-  assert(`${prefix}_comment_single`, snapshot.rawComments.length === 1, {
-    count: snapshot.rawComments.length,
-    ids: snapshot.comments.map((item) => item.id),
-  });
+  assertCommentSingle(`${prefix}_comment_single`, snapshot.rawComments.length, snapshot.comments);
   const markerPresent = rawComment.body.includes(REVIEW_COMMENT_MARKER);
   assert(`${prefix}_comment_marker`, markerPresent, {
     commentId: comment?.id ?? null,
@@ -423,85 +540,26 @@ async function assertPersistentFixture(definition, entry) {
       commentId: comment?.id ?? null,
       activeFindingsAnnounced: activeAnnounced,
     });
-    const presentRules = definition.expectedRuleIds.filter((ruleId) =>
-      commentMentionsRule(rawComment.body, ruleId),
-    );
-    assert(
-      `${prefix}_comment_rule_ids`,
-      presentRules.length === definition.expectedRuleIds.length,
-      { expected: definition.expectedRuleIds, present: presentRules },
-    );
+    assertCommentRuleIds(`${prefix}_comment_rule_ids`, rawComment, definition.expectedRuleIds);
     const expectedFiles = definition.expectedFiles ?? [definition.filePath];
-    const presentLocations = expectedFiles.filter((filePath) =>
-      commentMentionsLocation(rawComment.body, filePath),
+    assertCommentLocations(`${prefix}_comment_locations`, rawComment, expectedFiles);
+    assertCommentExplanationAndImpact(
+      `${prefix}_comment_explanation_and_impact`,
+      rawComment,
+      comment,
     );
-    assert(`${prefix}_comment_locations`, presentLocations.length === expectedFiles.length, {
-      expected: expectedFiles,
-      present: presentLocations,
-    });
-    const hasExplanation = rawComment.body.includes('**Explicación:**');
-    const hasImpact = rawComment.body.includes('**Impacto:**');
-    assert(`${prefix}_comment_explanation_and_impact`, hasExplanation && hasImpact, {
-      commentId: comment?.id ?? null,
-      hasExplanation,
-      hasImpact,
-    });
     assertCommentHasNoForbidden(prefix, rawComment, comment, definition);
-    assert(`${prefix}_check_single`, snapshot.checks.length === 1, {
-      count: snapshot.checks.length,
-      ids: snapshot.checks.map((item) => item.id),
-    });
-    assert(
-      `${prefix}_check_neutral_completed`,
-      check?.status === 'completed' && check?.conclusion === 'neutral',
-      {
-        checkId: check?.id ?? null,
-        status: check?.status ?? null,
-        conclusion: check?.conclusion ?? null,
-      },
-    );
-    assert(
-      `${prefix}_check_details_url_is_comment`,
-      Boolean(check && comment) && check.details_url === comment.url,
-      {
-        detailsUrl: check?.details_url ?? null,
-        commentUrl: comment?.url ?? null,
-      },
-    );
-    assert(
-      `${prefix}_check_no_structured_output`,
-      checkNoStructuredOutput(check),
-      checkOutputSummary(check),
-    );
+    assertSingleCheck(`${prefix}_check_single`, snapshot.checks);
+    assertCompletedCheck(`${prefix}_check_neutral_completed`, check, 'neutral');
+    assertCheckDetailsUrlIsComment(`${prefix}_check_details_url_is_comment`, check, comment);
+    assertCheckNoStructuredOutput(`${prefix}_check_no_structured_output`, check);
   } else {
     assertNoFindingsComment(prefix, rawComment, comment);
     assertCommentHasNoForbidden(prefix, rawComment, comment, definition);
-    assert(`${prefix}_check_single`, snapshot.checks.length === 1, {
-      count: snapshot.checks.length,
-      ids: snapshot.checks.map((item) => item.id),
-    });
-    assert(
-      `${prefix}_check_success_completed`,
-      check?.status === 'completed' && check?.conclusion === 'success',
-      {
-        checkId: check?.id ?? null,
-        status: check?.status ?? null,
-        conclusion: check?.conclusion ?? null,
-      },
-    );
-    assert(
-      `${prefix}_check_details_url_is_comment`,
-      Boolean(check && comment) && check.details_url === comment.url,
-      {
-        detailsUrl: check?.details_url ?? null,
-        commentUrl: comment?.url ?? null,
-      },
-    );
-    assert(
-      `${prefix}_check_no_structured_output`,
-      checkNoStructuredOutput(check),
-      checkOutputSummary(check),
-    );
+    assertSingleCheck(`${prefix}_check_single`, snapshot.checks);
+    assertCompletedCheck(`${prefix}_check_success_completed`, check, 'success');
+    assertCheckDetailsUrlIsComment(`${prefix}_check_details_url_is_comment`, check, comment);
+    assertCheckNoStructuredOutput(`${prefix}_check_no_structured_output`, check);
   }
 
   result.evidence.persistentFixtures.push({
@@ -556,10 +614,7 @@ async function assertLegacyFixture(definition, entry) {
     comment = snapshot.comments[0] ?? null;
     check = snapshot.checks[0] ?? null;
     checks = snapshot.checks;
-    assert(`${prefix}_comment_single`, rawCount === 1, {
-      count: rawCount,
-      ids: snapshot.comments.map((item) => item.id),
-    });
+    assertCommentSingle(`${prefix}_comment_single`, rawCount, snapshot.comments);
     const noFindings = rawComment.body.includes('sin hallazgos');
     const activeAnnounced = rawComment.body.includes('Hallazgos activos:');
     assert(`${prefix}_comment_no_findings`, noFindings && !activeAnnounced, {
@@ -567,29 +622,10 @@ async function assertLegacyFixture(definition, entry) {
       hasNoFindingsNotice: noFindings,
       activeFindingsAnnounced: activeAnnounced,
     });
-    assert(`${prefix}_check_single`, snapshot.checks.length === 1, {
-      count: snapshot.checks.length,
-      ids: snapshot.checks.map((item) => item.id),
-    });
-    assert(
-      `${prefix}_check_success_completed`,
-      check?.status === 'completed' && check?.conclusion === 'success',
-      {
-        checkId: check?.id ?? null,
-        status: check?.status ?? null,
-        conclusion: check?.conclusion ?? null,
-      },
-    );
-    assert(
-      `${prefix}_check_details_url_is_comment`,
-      Boolean(check && comment) && check.details_url === comment.url,
-      { detailsUrl: check?.details_url ?? null, commentUrl: comment?.url ?? null },
-    );
-    assert(
-      `${prefix}_check_no_structured_output`,
-      checkNoStructuredOutput(check),
-      checkOutputSummary(check),
-    );
+    assertSingleCheck(`${prefix}_check_single`, snapshot.checks);
+    assertCompletedCheck(`${prefix}_check_success_completed`, check, 'success');
+    assertCheckDetailsUrlIsComment(`${prefix}_check_details_url_is_comment`, check, comment);
+    assertCheckNoStructuredOutput(`${prefix}_check_no_structured_output`, check);
   } else {
     const rawComments = getRawKobudoComments(pr.number);
     rawCount = rawComments.length;
@@ -648,10 +684,7 @@ async function runFindingsFlow(mainSha) {
   );
   const initialRaw = initial.rawComments[0] ?? { body: '' };
   const initialComment = initial.comments[0] ?? null;
-  assert('findings_comment_single', initial.rawComments.length === 1, {
-    count: initial.rawComments.length,
-    ids: initial.comments.map((comment) => comment.id),
-  });
+  assertCommentSingle('findings_comment_single', initial.rawComments.length, initial.comments);
   const reportsOneFinding = initialRaw.body.includes('Hallazgos activos: 1.');
   assert('findings_comment_reports_one_finding', reportsOneFinding, {
     commentId: initialComment?.id ?? null,
@@ -667,13 +700,11 @@ async function runFindingsFlow(mainSha) {
     commentId: initialComment?.id ?? null,
     hasLocation,
   });
-  const hasExplanation = initialRaw.body.includes('**Explicación:**');
-  const hasImpact = initialRaw.body.includes('**Impacto:**');
-  assert('findings_comment_explanation_and_impact', hasExplanation && hasImpact, {
-    commentId: initialComment?.id ?? null,
-    hasExplanation,
-    hasImpact,
-  });
+  assertCommentExplanationAndImpact(
+    'findings_comment_explanation_and_impact',
+    initialRaw,
+    initialComment,
+  );
   const hasRawSource = initialRaw.body.includes('el.innerHTML = message');
   const hasCodeFence = initialRaw.body.includes('```');
   assert('findings_comment_no_raw_code', !hasRawSource && !hasCodeFence, {
@@ -681,30 +712,15 @@ async function runFindingsFlow(mainSha) {
     hasRawSource,
     hasCodeFence,
   });
-  assert('findings_check_single', initial.checks.length === 1, {
-    count: initial.checks.length,
-    ids: initial.checks.map((check) => check.id),
-  });
+  assertSingleCheck('findings_check_single', initial.checks);
   const initialCheck = initial.checks[0] ?? null;
-  assert(
-    'findings_check_neutral_completed',
-    initialCheck?.status === 'completed' && initialCheck?.conclusion === 'neutral',
-    {
-      checkId: initialCheck?.id ?? null,
-      status: initialCheck?.status ?? null,
-      conclusion: initialCheck?.conclusion ?? null,
-    },
-  );
-  assert(
+  assertCompletedCheck('findings_check_neutral_completed', initialCheck, 'neutral');
+  assertCheckDetailsUrlIsComment(
     'findings_check_details_url_is_comment',
-    Boolean(initialCheck && initialComment) && initialCheck.details_url === initialComment.url,
-    { detailsUrl: initialCheck?.details_url ?? null, commentUrl: initialComment?.url ?? null },
+    initialCheck,
+    initialComment,
   );
-  assert(
-    'findings_check_no_structured_output',
-    checkNoStructuredOutput(initialCheck),
-    checkOutputSummary(initialCheck),
-  );
+  assertCheckNoStructuredOutput('findings_check_no_structured_output', initialCheck);
 
   result.evidence.findingsPr = {
     number: findingsPr.number,
@@ -748,43 +764,24 @@ async function runFindingsFlow(mainSha) {
     before: initialComment?.id ?? null,
     after: correctedComment?.id ?? null,
   });
-  assert('correction_comment_single', corrected.rawComments.length === 1, {
-    count: corrected.rawComments.length,
-    ids: corrected.comments.map((comment) => comment.id),
-  });
+  assertCommentSingle('correction_comment_single', corrected.rawComments.length, corrected.comments);
   assertNoFindingsComment('correction', correctedRaw, correctedComment);
-  const correctedCheck =
-    corrected.checks.find((check) => check.status === 'completed' && check.conclusion === 'success') ??
-    null;
-  assert('correction_check_success', Boolean(correctedCheck), {
-    checkIds: corrected.checks.map((check) => check.id),
-    conclusions: corrected.checks.map((check) => check.conclusion),
-  });
-  assert(
+  const correctedCheck = findCompletedCheck(corrected.checks, 'success');
+  assertSuccessCheckPresent('correction_check_success', corrected.checks);
+  assertCheckDetailsUrlIsComment(
     'correction_check_details_url_is_same_comment',
-    Boolean(correctedCheck && initialComment) && correctedCheck.details_url === initialComment.url,
-    {
-      detailsUrl: correctedCheck?.details_url ?? null,
-      commentUrl: initialComment?.url ?? null,
-    },
+    correctedCheck,
+    initialComment,
   );
-  const correctedNewHead = correctedCheck?.external_id?.endsWith(correctedFile.commitSha) === true;
-  assert('correction_check_new_head', correctedNewHead, {
-    externalId: correctedCheck?.external_id ?? null,
-    headSha: correctedFile.commitSha,
-  });
-  const oldHeadChecks = getKobudoChecks(seeded.commitSha);
-  assert(
+  assertCheckExternalIdForHead(
+    'correction_check_new_head',
+    correctedCheck,
+    correctedFile.commitSha,
+  );
+  assertOldHeadCheckPreserved(
     'old_head_check_preserved',
-    oldHeadChecks.some((check) => check.id === initialCheck?.id && check.conclusion === 'neutral'),
-    {
-      oldHeadChecks: oldHeadChecks.map((check) => ({
-        id: check.id,
-        status: check.status,
-        conclusion: check.conclusion,
-        external_id: check.external_id,
-      })),
-    },
+    getKobudoChecks(seeded.commitSha),
+    initialCheck,
   );
 
   result.evidence.findingsPr.correction = {
@@ -821,10 +818,7 @@ async function runFindingsFlow(mainSha) {
     before: initialComment?.id ?? null,
     after: followupComment?.id ?? null,
   });
-  assert('followup_comment_single', followup.rawComments.length === 1, {
-    count: followup.rawComments.length,
-    ids: followup.comments.map((comment) => comment.id),
-  });
+  assertCommentSingle('followup_comment_single', followup.rawComments.length, followup.comments);
   const followupNoFindings = followupRaw.body.includes('sin hallazgos');
   const followupActiveAnnounced = followupRaw.body.includes('Hallazgos activos:');
   assert('followup_no_reopened_finding', followupNoFindings && !followupActiveAnnounced, {
@@ -832,37 +826,13 @@ async function runFindingsFlow(mainSha) {
     hasNoFindingsNotice: followupNoFindings,
     activeFindingsAnnounced: followupActiveAnnounced,
   });
-  const followupCheck =
-    followup.checks.find((check) => check.status === 'completed' && check.conclusion === 'success') ??
-    null;
-  assert(
-    'followup_check_success_new_head',
-    Boolean(followupCheck) && followupCheck.id !== correctedCheck?.id,
-    {
-      followupCheckId: followupCheck?.id ?? null,
-      correctedCheckId: correctedCheck?.id ?? null,
-    },
-  );
-  const preservedAfterFollowup = [
-    ...getKobudoChecks(seeded.commitSha),
-    ...getKobudoChecks(correctedFile.commitSha),
-  ];
-  assert(
+  const followupCheck = findCompletedCheck(followup.checks, 'success');
+  assertNewHeadCheckSuccess('followup_check_success_new_head', followupCheck, correctedCheck);
+  assertPriorHeadChecksPreserved(
     'prior_head_checks_preserved',
-    preservedAfterFollowup.some(
-      (check) => check.id === initialCheck?.id && check.conclusion === 'neutral',
-    ) &&
-      preservedAfterFollowup.some(
-        (check) => check.id === correctedCheck?.id && check.conclusion === 'success',
-      ),
-    {
-      preservedChecks: preservedAfterFollowup.map((check) => ({
-        id: check.id,
-        status: check.status,
-        conclusion: check.conclusion,
-        external_id: check.external_id,
-      })),
-    },
+    [...getKobudoChecks(seeded.commitSha), ...getKobudoChecks(correctedFile.commitSha)],
+    initialCheck,
+    correctedCheck,
   );
 
   result.evidence.findingsPr.followup = {
@@ -904,35 +874,17 @@ async function runCleanFlow(mainSha) {
   );
   const cleanRaw = clean.rawComments[0] ?? { body: '' };
   const cleanComment = clean.comments[0] ?? null;
-  assert('clean_comment_single', clean.rawComments.length === 1, {
-    count: clean.rawComments.length,
-    ids: clean.comments.map((comment) => comment.id),
-  });
+  assertCommentSingle('clean_comment_single', clean.rawComments.length, clean.comments);
   assertNoFindingsComment('clean', cleanRaw, cleanComment);
-  assert('clean_check_single', clean.checks.length === 1, {
-    count: clean.checks.length,
-    ids: clean.checks.map((check) => check.id),
-  });
+  assertSingleCheck('clean_check_single', clean.checks);
   const cleanCheck = clean.checks[0] ?? null;
-  assert(
-    'clean_check_success_completed',
-    cleanCheck?.status === 'completed' && cleanCheck?.conclusion === 'success',
-    {
-      checkId: cleanCheck?.id ?? null,
-      status: cleanCheck?.status ?? null,
-      conclusion: cleanCheck?.conclusion ?? null,
-    },
-  );
-  assert(
+  assertCompletedCheck('clean_check_success_completed', cleanCheck, 'success');
+  assertCheckDetailsUrlIsComment(
     'clean_check_details_url_is_comment',
-    Boolean(cleanCheck && cleanComment) && cleanCheck.details_url === cleanComment.url,
-    { detailsUrl: cleanCheck?.details_url ?? null, commentUrl: cleanComment?.url ?? null },
+    cleanCheck,
+    cleanComment,
   );
-  assert(
-    'clean_check_no_structured_output',
-    checkNoStructuredOutput(cleanCheck),
-    checkOutputSummary(cleanCheck),
-  );
+  assertCheckNoStructuredOutput('clean_check_no_structured_output', cleanCheck);
 
   result.evidence.cleanPr = {
     number: cleanPr.number,
@@ -980,54 +932,34 @@ async function runExtensionRecheck(vertical, mainSha) {
   const initialRaw = initial.rawComments[0] ?? { body: '' };
   const initialComment = initial.comments[0] ?? null;
   const initialCheck = initial.checks[0] ?? null;
-  assert(`${prefix}_initial_comment_single`, initial.rawComments.length === 1, {
-    count: initial.rawComments.length,
-    ids: initial.comments.map((comment) => comment.id),
-  });
-  const presentRules = vertical.expectedRuleIds.filter((ruleId) =>
-    commentMentionsRule(initialRaw.body, ruleId),
+  assertCommentSingle(
+    `${prefix}_initial_comment_single`,
+    initial.rawComments.length,
+    initial.comments,
   );
-  assert(
-    `${prefix}_initial_comment_rule_ids`,
-    presentRules.length === vertical.expectedRuleIds.length,
-    { expected: vertical.expectedRuleIds, present: presentRules },
-  );
+  assertCommentRuleIds(`${prefix}_initial_comment_rule_ids`, initialRaw, vertical.expectedRuleIds);
   const hasLocation = commentMentionsLocation(initialRaw.body, vertical.filePath);
   assert(`${prefix}_initial_comment_location`, hasLocation, {
     commentId: initialComment?.id ?? null,
     expectedFile: vertical.filePath,
     hasLocation,
   });
-  const hasExplanation = initialRaw.body.includes('**Explicación:**');
-  const hasImpact = initialRaw.body.includes('**Impacto:**');
-  assert(`${prefix}_initial_comment_explanation_and_impact`, hasExplanation && hasImpact, {
-    commentId: initialComment?.id ?? null,
-    hasExplanation,
-    hasImpact,
-  });
+  assertCommentExplanationAndImpact(
+    `${prefix}_initial_comment_explanation_and_impact`,
+    initialRaw,
+    initialComment,
+  );
   assertCommentHasNoForbidden(`${prefix}_initial`, initialRaw, initialComment, vertical);
-  assert(`${prefix}_initial_check_single`, initial.checks.length === 1, {
-    count: initial.checks.length,
-    ids: initial.checks.map((check) => check.id),
-  });
-  assert(
-    `${prefix}_initial_check_neutral_completed`,
-    initialCheck?.status === 'completed' && initialCheck?.conclusion === 'neutral',
-    {
-      checkId: initialCheck?.id ?? null,
-      status: initialCheck?.status ?? null,
-      conclusion: initialCheck?.conclusion ?? null,
-    },
-  );
-  assert(
+  assertSingleCheck(`${prefix}_initial_check_single`, initial.checks);
+  assertCompletedCheck(`${prefix}_initial_check_neutral_completed`, initialCheck, 'neutral');
+  assertCheckDetailsUrlIsComment(
     `${prefix}_initial_check_details_url_is_comment`,
-    Boolean(initialCheck && initialComment) && initialCheck.details_url === initialComment.url,
-    { detailsUrl: initialCheck?.details_url ?? null, commentUrl: initialComment?.url ?? null },
+    initialCheck,
+    initialComment,
   );
-  assert(
+  assertCheckNoStructuredOutput(
     `${prefix}_initial_check_no_structured_output`,
-    checkNoStructuredOutput(initialCheck),
-    checkOutputSummary(initialCheck),
+    initialCheck,
   );
 
   const corrected = await putFile({
@@ -1059,49 +991,31 @@ async function runExtensionRecheck(vertical, mainSha) {
     before: initialComment?.id ?? null,
     after: correctionComment?.id ?? null,
   });
-  assert(`${prefix}_correction_comment_single`, correction.rawComments.length === 1, {
-    count: correction.rawComments.length,
-    ids: correction.comments.map((comment) => comment.id),
-  });
+  assertCommentSingle(
+    `${prefix}_correction_comment_single`,
+    correction.rawComments.length,
+    correction.comments,
+  );
   assertNoFindingsComment(`${prefix}_correction`, correctionRaw, correctionComment);
-  assert(`${prefix}_correction_check_success`, Boolean(correctionCheck), {
-    checkIds: correction.checks.map((check) => check.id),
-    conclusions: correction.checks.map((check) => check.conclusion),
-  });
-  assert(
+  assertSuccessCheckPresent(`${prefix}_correction_check_success`, correction.checks);
+  assertCheckDetailsUrlIsComment(
     `${prefix}_correction_check_details_url_is_same_comment`,
-    Boolean(correctionCheck && initialComment) &&
-      correctionCheck.details_url === initialComment.url,
-    {
-      detailsUrl: correctionCheck?.details_url ?? null,
-      commentUrl: initialComment?.url ?? null,
-    },
+    correctionCheck,
+    initialComment,
   );
-  const correctionNewHead =
-    correctionCheck?.external_id?.endsWith(corrected.commitSha) === true;
-  assert(`${prefix}_correction_check_new_head`, correctionNewHead, {
-    externalId: correctionCheck?.external_id ?? null,
-    headSha: corrected.commitSha,
-  });
-  assert(
+  assertCheckExternalIdForHead(
+    `${prefix}_correction_check_new_head`,
+    correctionCheck,
+    corrected.commitSha,
+  );
+  assertCheckNoStructuredOutput(
     `${prefix}_correction_check_no_structured_output`,
-    checkNoStructuredOutput(correctionCheck),
-    checkOutputSummary(correctionCheck),
+    correctionCheck,
   );
-  const oldHeadChecks = getKobudoChecks(seeded.commitSha);
-  assert(
+  assertOldHeadCheckPreserved(
     `${prefix}_old_head_check_preserved`,
-    oldHeadChecks.some(
-      (check) => check.id === initialCheck?.id && check.conclusion === 'neutral',
-    ),
-    {
-      oldHeadChecks: oldHeadChecks.map((check) => ({
-        id: check.id,
-        status: check.status,
-        conclusion: check.conclusion,
-        external_id: check.external_id,
-      })),
-    },
+    getKobudoChecks(seeded.commitSha),
+    initialCheck,
   );
 
   const followup = await putFile({
@@ -1133,52 +1047,32 @@ async function runExtensionRecheck(vertical, mainSha) {
     before: initialComment?.id ?? null,
     after: followupComment?.id ?? null,
   });
-  assert(`${prefix}_followup_comment_single`, followupReview.rawComments.length === 1, {
-    count: followupReview.rawComments.length,
-    ids: followupReview.comments.map((comment) => comment.id),
-  });
+  assertCommentSingle(
+    `${prefix}_followup_comment_single`,
+    followupReview.rawComments.length,
+    followupReview.comments,
+  );
   assertNoFindingsComment(`${prefix}_followup`, followupRaw, followupComment);
-  assert(
+  assertNewHeadCheckSuccess(
     `${prefix}_followup_check_success_new_head`,
-    Boolean(followupCheck) && followupCheck.id !== correctionCheck?.id,
-    {
-      followupCheckId: followupCheck?.id ?? null,
-      correctionCheckId: correctionCheck?.id ?? null,
-    },
+    followupCheck,
+    correctionCheck,
   );
-  assert(
+  assertCheckDetailsUrlIsComment(
     `${prefix}_followup_check_details_url_is_same_comment`,
-    Boolean(followupCheck && initialComment) && followupCheck.details_url === initialComment.url,
-    {
-      detailsUrl: followupCheck?.details_url ?? null,
-      commentUrl: initialComment?.url ?? null,
-    },
+    followupCheck,
+    initialComment,
   );
-  const followupNewHead = followupCheck?.external_id?.endsWith(followup.commitSha) === true;
-  assert(`${prefix}_followup_check_new_head`, followupNewHead, {
-    externalId: followupCheck?.external_id ?? null,
-    headSha: followup.commitSha,
-  });
-  const preservedAfterFollowup = [
-    ...getKobudoChecks(seeded.commitSha),
-    ...getKobudoChecks(corrected.commitSha),
-  ];
-  assert(
+  assertCheckExternalIdForHead(
+    `${prefix}_followup_check_new_head`,
+    followupCheck,
+    followup.commitSha,
+  );
+  assertPriorHeadChecksPreserved(
     `${prefix}_prior_head_checks_preserved`,
-    preservedAfterFollowup.some(
-      (check) => check.id === initialCheck?.id && check.conclusion === 'neutral',
-    ) &&
-      preservedAfterFollowup.some(
-        (check) => check.id === correctionCheck?.id && check.conclusion === 'success',
-      ),
-    {
-      preservedChecks: preservedAfterFollowup.map((check) => ({
-        id: check.id,
-        status: check.status,
-        conclusion: check.conclusion,
-        external_id: check.external_id,
-      })),
-    },
+    [...getKobudoChecks(seeded.commitSha), ...getKobudoChecks(corrected.commitSha)],
+    initialCheck,
+    correctionCheck,
   );
 
   result.evidence.extensionRechecks.push({
