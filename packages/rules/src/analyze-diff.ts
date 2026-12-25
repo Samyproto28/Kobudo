@@ -1,15 +1,11 @@
+import { isJsTsPath, isPythonPath, isSqlPath } from "./file-kinds.js";
 import { RULES } from "./rules/index.js";
 import type { DiffInput, RuleFinding, RuleId } from "./types.js";
 
-const JAVASCRIPT_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"] as const;
-
-function hasAnyExtension(path: string, extensions: readonly string[]): boolean {
-  return extensions.some((extension) => path.endsWith(extension));
-}
-
 function ruleSupportsPath(ruleId: RuleId, path: string): boolean {
-  if (ruleId.startsWith("js-")) return hasAnyExtension(path, JAVASCRIPT_EXTENSIONS);
-  if (ruleId.startsWith("py-")) return path.endsWith(".py");
+  if (ruleId.startsWith("js-")) return isJsTsPath(path);
+  if (ruleId.startsWith("py-")) return isPythonPath(path);
+  if (ruleId.startsWith("sql-")) return isSqlPath(path);
   return false;
 }
 

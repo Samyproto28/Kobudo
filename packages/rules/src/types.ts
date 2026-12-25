@@ -5,7 +5,10 @@ export type RuleId =
   | "js-command-injection"
   | "js-unsafe-html-sink"
   | "py-dynamic-code-execution"
-  | "py-command-injection";
+  | "py-command-injection"
+  | "sql-table-without-rls"
+  | "sql-permissive-rls-policy"
+  | "sql-migration-rls-removal";
 
 export interface AddedLine {
   readonly line: number;

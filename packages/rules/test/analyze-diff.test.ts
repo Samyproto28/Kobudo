@@ -395,13 +395,16 @@ describe("analyzeDiff", () => {
     ]);
   });
 
-  it("exposes the five high-severity rules with canonical in-memory descriptors", () => {
+  it("exposes the high-severity rules with canonical in-memory descriptors", () => {
     expect(RULES.map((rule) => rule.id).sort()).toEqual([
       "js-command-injection",
       "js-dynamic-code-execution",
       "js-unsafe-html-sink",
       "py-command-injection",
       "py-dynamic-code-execution",
+      "sql-migration-rls-removal",
+      "sql-permissive-rls-policy",
+      "sql-table-without-rls",
     ]);
     expect(RULES.every((rule) => rule.severity === "high")).toBe(true);
 
