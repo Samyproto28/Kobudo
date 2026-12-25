@@ -84,6 +84,30 @@ Las reglas de SQL/PostgreSQL/Supabase se aplican a archivos `.sql` y migraciones
 - **Casos positivos:** creación o alteración de política con condición trivial para `anon`, para `authenticated`, para `PUBLIC` o sin lista de roles; keywords en mayúsculas o minúsculas; identificadores entre comillas; condición con paréntesis anidados, cast booleano o igualdad constante; varias cláusulas o roles expuestos en una misma política.
 - **Casos negativos:** políticas con predicados reales o compuestos no triviales; condiciones falsas o no constantes; políticas restringidas solo a roles no expuestos como `service_role`; cambios de política sin condición; comentarios, strings y bloques dollar-quoted; sentencias sin terminador o truncadas por un hueco.
 
+### `sql-excessive-privilege-grant`
+
+- **ID:** `sql-excessive-privilege-grant`.
+- **Lenguaje/input:** SQL/PostgreSQL/Supabase (`.sql` y migraciones).
+- **Severidad orientativa:** `high`.
+- **Patrón/descriptor canónico:** `sql:grant:all:<rol>`, `sql:grant:global:<rol>`, `sql:grant:write:<rol>` y `sql:grant:default:<rol>`, donde `<rol>` es solo `anon`, `authenticated` o `public`. Cada sentencia produce como máximo un Hallazgo por rol expuesto con prioridad determinista: `default` para `ALTER DEFAULT PRIVILEGES`, luego `all` si incluye `ALL`, luego `global` para `ON ALL TABLES/SEQUENCES/FUNCTIONS/PROCEDURES/ROUTINES IN SCHEMA` y finalmente `write` si incluye al menos un privilegio distinto de los de solo lectura (`SELECT`, `CONNECT`, `TEMPORARY`/`TEMP`).
+- **Evidencia estática:** sentencia completa de concesión de privilegios parseada por el lexer/parser SQL subset que resuelve listas de privilegios con listas de columnas anidadas, destinos de tabla, vista, función, procedimiento, rutina o secuencia, alcance global por esquema, listas de roles, `ALTER DEFAULT PRIVILEGES` y opciones finales. Solo marca cuando el rol expuesto recibe privilegios excesivos sobre objetos soportados y la sentencia está terminada; nunca usa regex sobre texto crudo.
+- **Explicación llana:** el diff agrega una concesión de privilegios excesivos, globales o predeterminados a un rol expuesto.
+- **Impacto:** un rol expuesto podría modificar objetos o datos, ejecutar funciones o dejar accesibles los objetos futuros fuera de lo previsto.
+- **Casos positivos:** `GRANT ALL` sobre tablas, vistas, funciones o secuencias; concesiones globales sobre todos los objetos de un esquema; privilegios de escritura, DDL o ejecución como `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN`, `EXECUTE` o `USAGE`; `ALTER DEFAULT PRIVILEGES` con `GRANT` a un rol expuesto; múltiples roles expuestos en una sentencia; listas de privilegios con listas de columnas; identificadores entre comillas, esquemas calificados, mayúsculas o minúsculas arbitrarias, opciones `WITH GRANT OPTION`/`GRANTED BY`, sentencias multilínea y varias sentencias en un archivo.
+- **Casos negativos:** `GRANT SELECT` acotado, con o sin lista de columnas; concesiones solo a roles no expuestos como `service_role`; objetos no soportados como esquemas, bases de datos o tipos; `REVOKE`; concesiones de rol sin destino de objeto; comentarios, strings y bloques dollar-quoted; sentencias malformadas, sin terminador o truncadas por un hueco de líneas agregadas.
+
+### `sql-security-definer-search-path`
+
+- **ID:** `sql-security-definer-search-path`.
+- **Lenguaje/input:** SQL/PostgreSQL/Supabase (`.sql` y migraciones).
+- **Severidad orientativa:** `high`.
+- **Patrón/descriptor canónico:** `sql:security-definer:search-path-missing` (sin nombre de función ni cuerpo).
+- **Evidencia estática:** sentencia completa de creación de función o procedimiento con `SECURITY DEFINER` (incluida la forma `EXTERNAL SECURITY DEFINER`) que no fija una cláusula de ruta de búsqueda fija y endurecida. La ruta es endurecida cuando existe al menos una cláusula de configuración de ruta de búsqueda y todas sus cláusulas son listas fijas no vacías sin `pg_temp`, variantes `pg_temp_*`, `$user` ni `DEFAULT`; `FROM CURRENT`, listas dinámicas o malformadas se consideran inseguras. El cuerpo dollar-quoted permanece opaco y la sentencia se analiza sobre tokens.
+- **Explicación llana:** el diff agrega una función o procedimiento con privilegios elevados que no fija una ruta de búsqueda fija y segura.
+- **Impacto:** la función podría resolver objetos mediante una ruta de búsqueda manipulable y ejecutarse con privilegios elevados.
+- **Casos positivos:** función o procedimiento con `SECURITY DEFINER` sin cláusula de ruta de búsqueda; ruta de búsqueda que incluye `pg_temp`, variantes `pg_temp_*` o `$user` con o sin comillas; ruta vacía, `DEFAULT`, `FROM CURRENT` o valor dinámico; varias cláusulas donde alguna es insegura; `CREATE OR REPLACE`, `EXTERNAL SECURITY DEFINER`, nombres calificados o entre comillas, `RETURNS TABLE`, opciones en orden distinto, definiciones multilínea y cuerpo dollar-quoted con punto y coma internos.
+- **Casos negativos:** `SECURITY DEFINER` con ruta de búsqueda fija y endurecida como `SET search_path = pg_catalog, public` o listas equivalentes sin `pg_temp` ni `$user`, usando `=` o `TO`, mayúsculas o minúsculas, comillas o lista en string; `SECURITY INVOKER` o ausencia de `SECURITY DEFINER`; `ALTER FUNCTION`; comentarios, strings y cuerpos dollar-quoted que solo mencionan las palabras clave; sentencias sin terminador o truncadas por un hueco de líneas agregadas; encabezados de función malformados.
+
 ### `sql-migration-rls-removal`
 
 - **Lenguaje/input:** SQL/PostgreSQL/Supabase (`.sql` y migraciones).
