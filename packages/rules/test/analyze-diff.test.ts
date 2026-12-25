@@ -402,8 +402,10 @@ describe("analyzeDiff", () => {
       "js-unsafe-html-sink",
       "py-command-injection",
       "py-dynamic-code-execution",
+      "sql-excessive-privilege-grant",
       "sql-migration-rls-removal",
       "sql-permissive-rls-policy",
+      "sql-security-definer-search-path",
       "sql-table-without-rls",
     ]);
     expect(RULES.every((rule) => rule.severity === "high")).toBe(true);

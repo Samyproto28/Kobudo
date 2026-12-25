@@ -8,6 +8,8 @@ export type RuleId =
   | "py-command-injection"
   | "sql-table-without-rls"
   | "sql-permissive-rls-policy"
+  | "sql-excessive-privilege-grant"
+  | "sql-security-definer-search-path"
   | "sql-migration-rls-removal";
 
 export interface AddedLine {
